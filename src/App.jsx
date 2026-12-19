@@ -1,0 +1,69 @@
+import { Routes, Route, Link } from 'react-router-dom'
+import Layout from './components/Layout.jsx'
+import ProtectedRoute from './components/ProtectedRoute.jsx'
+import AdminRoute from './components/AdminRoute.jsx'
+import TopicPage from './components/TopicPage.jsx'
+import CourseOverview from './components/CourseOverview.jsx'
+import { courses, allTopics } from './data/pages.js'
+
+import Login from './pages/Login.jsx'
+import Home from './pages/Home.jsx'
+import MyFees from './pages/MyFees.jsx'
+import Quiz from './pages/quiz/Quiz.jsx'
+import Leaderboard from './pages/quiz/Leaderboard.jsx'
+import AdminDashboard from './pages/admin/AdminDashboard.jsx'
+import Students from './pages/admin/Students.jsx'
+import StudentDetail from './pages/admin/StudentDetail.jsx'
+import AddStudent from './pages/admin/AddStudent.jsx'
+
+function NotFound() {
+  return (
+    <>
+      <h1 className="page-title">Page not found</h1>
+      <p className="page-sub">
+        <Link to="/">Back to Home</Link>
+      </p>
+    </>
+  )
+}
+
+function App() {
+  return (
+    <Routes>
+      <Route path="/login" element={<Login />} />
+
+      <Route element={<ProtectedRoute />}>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
+
+          {courses.map((course) => (
+            <Route
+              key={course.id}
+              path={course.path}
+              element={<CourseOverview key={course.id} courseId={course.id} />}
+            />
+          ))}
+
+          {allTopics.map((topic) => (
+            <Route key={topic.path} path={topic.path} element={<TopicPage />} />
+          ))}
+
+          <Route path="/quiz" element={<Quiz />} />
+          <Route path="/leaderboard" element={<Leaderboard />} />
+          <Route path="/my-fees" element={<MyFees />} />
+
+          <Route element={<AdminRoute />}>
+            <Route path="/admin" element={<AdminDashboard />} />
+            <Route path="/admin/students" element={<Students />} />
+            <Route path="/admin/students/new" element={<AddStudent />} />
+            <Route path="/admin/students/:id" element={<StudentDetail />} />
+          </Route>
+
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Route>
+    </Routes>
+  )
+}
+
+export default App
