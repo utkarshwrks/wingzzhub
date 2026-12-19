@@ -5,18 +5,21 @@ import AdminRoute from './components/AdminRoute.jsx'
 import TopicPage from './components/TopicPage.jsx'
 import CourseOverview from './components/CourseOverview.jsx'
 import { courses, allTopics } from './data/pages.js'
+import { libraryKinds, kindOrder } from './data/library.js'
 
 import Login from './pages/Login.jsx'
 import Home from './pages/Home.jsx'
 import MyFees from './pages/MyFees.jsx'
 import Quiz from './pages/quiz/Quiz.jsx'
 import Leaderboard from './pages/quiz/Leaderboard.jsx'
+import LibraryPage from './pages/library/LibraryPage.jsx'
 import AdminDashboard from './pages/admin/AdminDashboard.jsx'
 import Students from './pages/admin/Students.jsx'
 import StudentDetail from './pages/admin/StudentDetail.jsx'
 import AddStudent from './pages/admin/AddStudent.jsx'
 import Fees from './pages/admin/Fees.jsx'
 import AdminTeam from './pages/admin/AdminTeam.jsx'
+import LibraryManager from './pages/admin/LibraryManager.jsx'
 
 function NotFound() {
   return (
@@ -50,6 +53,14 @@ function App() {
             <Route key={topic.path} path={topic.path} element={<TopicPage />} />
           ))}
 
+          {kindOrder.map((kind) => (
+            <Route
+              key={kind}
+              path={libraryKinds[kind].path}
+              element={<LibraryPage key={kind} kind={kind} />}
+            />
+          ))}
+
           <Route path="/quiz" element={<Quiz />} />
           <Route path="/leaderboard" element={<Leaderboard />} />
           <Route path="/my-fees" element={<MyFees />} />
@@ -61,6 +72,7 @@ function App() {
             <Route path="/admin/students/:id" element={<StudentDetail />} />
             <Route path="/admin/fees" element={<Fees />} />
             <Route path="/admin/team" element={<AdminTeam />} />
+            <Route path="/admin/library" element={<LibraryManager />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

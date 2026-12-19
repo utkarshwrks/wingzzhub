@@ -25,8 +25,6 @@ export const courses = [
       { slug: 'gd-bank', title: 'GD Knowledge Bank', icon: '🏦', description: 'Facts, data and points to strengthen your GD.' },
       { slug: 'guidelines', title: 'Notes & Guidelines', icon: '📝', description: 'Notes and guidelines for better communication.' },
       { slug: 'tips', title: 'Tips', icon: '💡', description: 'Quick tips to improve speaking and confidence.' },
-      { slug: 'reading', title: 'Reading & Newsletter', icon: '📰', description: 'Read the WINGZ Newsletter and build a reading habit.' },
-      { slug: 'articles', title: 'Articles', icon: '📄', description: 'Handpicked articles to read and discuss.' },
     ],
   },
   {
