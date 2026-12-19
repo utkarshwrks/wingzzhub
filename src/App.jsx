@@ -15,6 +15,8 @@ import AdminDashboard from './pages/admin/AdminDashboard.jsx'
 import Students from './pages/admin/Students.jsx'
 import StudentDetail from './pages/admin/StudentDetail.jsx'
 import AddStudent from './pages/admin/AddStudent.jsx'
+import Fees from './pages/admin/Fees.jsx'
+import AdminTeam from './pages/admin/AdminTeam.jsx'
 
 function NotFound() {
   return (
@@ -57,6 +59,8 @@ function App() {
             <Route path="/admin/students" element={<Students />} />
             <Route path="/admin/students/new" element={<AddStudent />} />
             <Route path="/admin/students/:id" element={<StudentDetail />} />
+            <Route path="/admin/fees" element={<Fees />} />
+            <Route path="/admin/team" element={<AdminTeam />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

@@ -18,6 +18,22 @@ const adminGroup = {
     { to: '/admin/students', icon: '🎓', label: 'Students' },
     { to: '/admin/students/new', icon: '➕', label: 'Add Student' },
     { to: '/admin/fees', icon: '💰', label: 'Fees' },
+    { to: '/admin/reviews', icon: '📝', label: 'Resume & LinkedIn Reviews' },
+    { to: '/admin/quizzes', icon: '🧠', label: 'Quizzes' },
+    { to: '/admin/library', icon: '📚', label: 'Library Manager' },
+    { to: '/admin/team', icon: '👥', label: 'Admin Team' },
+  ],
+}
+
+const libraryGroup = {
+  id: 'library',
+  heading: 'Library',
+  icon: '📖',
+  links: [
+    { to: '/library/newsletter', icon: '📰', label: 'WINGZ Newsletter' },
+    { to: '/library/articles', icon: '📄', label: 'Articles' },
+    { to: '/library/youtube', icon: '▶️', label: 'YouTube Channels' },
+    { to: '/library/novels', icon: '📕', label: 'Novels' },
   ],
 }
 
@@ -69,6 +85,7 @@ function Sidebar({ isOpen, onClose }) {
     homeGroup,
     ...(isAdmin ? [adminGroup] : []),
     ...courseGroups,
+    libraryGroup,
     practiceGroup,
     accountGroup,
   ]
