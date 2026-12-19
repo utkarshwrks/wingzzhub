@@ -2,30 +2,33 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase.js'
 import { useAdminData } from '../../hooks/useAdminData.js'
+import { courses } from '../../data/pages.js'
 import { rupees, formatDate } from '../../lib/fees.js'
 import { accessBadge, enrollmentLabel } from '../../lib/students.js'
-import { keysToEnrollments } from '../../lib/levels.js'
 import EnrollmentPicker from '../../components/EnrollmentPicker.jsx'
 import ResetPasswordCard from './ResetPasswordCard.jsx'
 import DevicesCard from './DevicesCard.jsx'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 const modes = ['Cash', 'UPI', 'Bank Transfer', 'Card', 'Other']
+const courseTitle = (id) => courses.find((c) => c.id === id)?.title ?? id
 
 function StudentEditor({ student, reload }) {
-  const currentCourses = student.enrollments.map((e) => e.course)
+  const currentIds = student.enrollments.map((e) => e.course)
 
   const [form, setForm] = useState({
     full_name: student.full_name || '',
     phone: student.phone || '',
     status: student.status,
     access_till: student.access_till || '',
-    total_fee: String(student.total_fee ?? 0),
     next_due_date: student.next_due_date || '',
   })
-  const [picked, setPicked] = useState(currentCourses)
+  const [picked, setPicked] = useState(
+    Object.fromEntries(student.enrollments.map((e) => [e.course, String(e.fee ?? 0)]))
+  )
   const [pay, setPay] = useState({
     amount: '',
+    course: student.enrollments.length === 1 ? student.enrollments[0].course : '',
     mode: 'UPI',
     paid_on: today(),
     note: '',
@@ -41,26 +44,41 @@ function StudentEditor({ student, reload }) {
   const ok = (text) => setMsg({ type: 'ok', text })
   const fail = (text) => setMsg({ type: 'err', text })
 
+  const pickedTotal = Object.values(picked).reduce(
+    (sum, fee) => sum + (Number(fee) || 0),
+    0
+  )
+
   const saveStudent = async (e) => {
     e.preventDefault()
     setMsg(null)
 
     if (!form.full_name.trim()) return fail('The name cannot be empty.')
 
-    const fee = Number(form.total_fee)
-    if (Number.isNaN(fee) || fee < 0) return fail('Please enter a valid total fee.')
+    const entries = Object.entries(picked)
+    if (entries.length === 0) return fail('Please select at least one course.')
 
-    if (picked.length === 0) return fail('Please select at least one course.')
+    for (const [, fee] of entries) {
+      const number = Number(fee || 0)
+      if (Number.isNaN(number) || number < 0) {
+        return fail('Please enter a valid fee for each selected course.')
+      }
+    }
 
-    const toAdd = picked.filter((c) => !currentCourses.includes(c))
-    const toRemove = currentCourses.filter((c) => !picked.includes(c))
+    const removed = currentIds.filter((id) => !(id in picked))
 
-    if (toRemove.length > 0) {
+    if (removed.length > 0) {
       const go = window.confirm(
         'Removed courses will disappear from the student\u2019s app. Continue?'
       )
       if (!go) return
     }
+
+    const rows = entries.map(([course, fee]) => ({
+      student_id: student.id,
+      course,
+      fee: Number(fee || 0),
+    }))
 
     setBusy(true)
 
@@ -71,9 +89,8 @@ function StudentEditor({ student, reload }) {
         phone: form.phone.trim() || null,
         status: form.status,
         access_till: form.access_till || null,
-        total_fee: fee,
         next_due_date: form.next_due_date || null,
-        course: enrollmentLabel(keysToEnrollments(picked)),
+        course: enrollmentLabel(rows),
       })
       .eq('id', student.id)
 
@@ -82,27 +99,25 @@ function StudentEditor({ student, reload }) {
       return fail('Could not save: ' + error.message)
     }
 
-    if (toAdd.length > 0) {
-      const { error: addError } = await supabase
-        .from('enrollments')
-        .insert(toAdd.map((course) => ({ student_id: student.id, course })))
+    const saved = await supabase
+      .from('enrollments')
+      .upsert(rows, { onConflict: 'student_id,course' })
 
-      if (addError) {
-        setBusy(false)
-        return fail('The courses could not be added: ' + addError.message)
-      }
+    if (saved.error) {
+      setBusy(false)
+      return fail('The courses could not be saved: ' + saved.error.message)
     }
 
-    if (toRemove.length > 0) {
-      const { error: removeError } = await supabase
+    if (removed.length > 0) {
+      const del = await supabase
         .from('enrollments')
         .delete()
         .eq('student_id', student.id)
-        .in('course', toRemove)
+        .in('course', removed)
 
-      if (removeError) {
+      if (del.error) {
         setBusy(false)
-        return fail('The courses could not be removed: ' + removeError.message)
+        return fail('The courses could not be removed: ' + del.error.message)
       }
     }
 
@@ -155,6 +170,7 @@ function StudentEditor({ student, reload }) {
     const { error } = await supabase.from('payments').insert({
       student_id: student.id,
       amount,
+      course: pay.course || null,
       mode: pay.mode,
       paid_on: pay.paid_on,
       note: pay.note.trim() || null,
@@ -162,7 +178,7 @@ function StudentEditor({ student, reload }) {
     setBusy(false)
 
     if (error) return fail('Could not add the payment: ' + error.message)
-    setPay({ amount: '', mode: pay.mode, paid_on: today(), note: '' })
+    setPay({ ...pay, amount: '', paid_on: today(), note: '' })
     ok('Payment added.')
     reload()
   }
@@ -284,17 +300,6 @@ function StudentEditor({ student, reload }) {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Total fees (₹)</label>
-            <input
-              className="form-input"
-              type="number"
-              min="0"
-              value={form.total_fee}
-              onChange={(e) => setField('total_fee', e.target.value)}
-            />
-          </div>
-
-          <div className="form-group">
             <label className="form-label">Next due date</label>
             <input
               className="form-input"
@@ -305,12 +310,17 @@ function StudentEditor({ student, reload }) {
           </div>
         </div>
 
-        <h2 style={{ margin: '18px 0 8px', fontSize: '1.05rem' }}>Courses</h2>
+        <h2 style={{ margin: '18px 0 8px', fontSize: '1.05rem' }}>Courses and fees</h2>
         <p className="form-hint" style={{ marginBottom: '10px' }}>
           Only the ticked courses show in the student&apos;s app. All three
-          levels open inside each course.
+          levels open inside each course. The total fee is the sum of the
+          course fees.
         </p>
         <EnrollmentPicker value={picked} onChange={setPicked} />
+
+        <p style={{ marginTop: '14px' }}>
+          <strong>Total fees: {rupees(pickedTotal)}</strong>
+        </p>
 
         <div className="form-actions">
           <button className="btn btn-primary" type="submit" disabled={busy}>
@@ -328,7 +338,7 @@ function StudentEditor({ student, reload }) {
       </form>
 
       <ResetPasswordCard student={student} />
-            <DevicesCard student={student} />
+      <DevicesCard student={student} />
 
       <h2 className="section-title">Add payment</h2>
       <form className="form-card" onSubmit={addPayment}>
@@ -343,6 +353,22 @@ function StudentEditor({ student, reload }) {
               value={pay.amount}
               onChange={(e) => setPayField('amount', e.target.value)}
             />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label">For course</label>
+            <select
+              className="form-input"
+              value={pay.course}
+              onChange={(e) => setPayField('course', e.target.value)}
+            >
+              <option value="">General (not for a specific course)</option>
+              {currentIds.map((id) => (
+                <option key={id} value={id}>
+                  {courseTitle(id)}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="form-group">
@@ -391,11 +417,12 @@ function StudentEditor({ student, reload }) {
         <div className="empty-box">No payments have been made yet.</div>
       ) : (
         <div className="table-wrap">
-          <table className="data-table">
+          <table className="data-table" style={{ minWidth: '640px' }}>
             <thead>
               <tr>
                 <th>Date</th>
                 <th>Amount</th>
+                <th>Course</th>
                 <th>Paid via</th>
                 <th>Note</th>
                 <th></th>
@@ -406,6 +433,7 @@ function StudentEditor({ student, reload }) {
                 <tr key={p.id}>
                   <td>{formatDate(p.paid_on)}</td>
                   <td>{rupees(p.amount)}</td>
+                  <td>{p.course ? courseTitle(p.course) : 'General'}</td>
                   <td>
                     <span className="badge badge-grey">{p.mode}</span>
                   </td>

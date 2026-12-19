@@ -23,6 +23,10 @@ import Fees from './pages/admin/Fees.jsx'
 import AdminTeam from './pages/admin/AdminTeam.jsx'
 import LibraryManager from './pages/admin/LibraryManager.jsx'
 import Reviews from './pages/admin/Reviews.jsx'
+import Quizzes from './pages/admin/Quizzes.jsx'
+import QuizEditor from './pages/admin/QuizEditor.jsx'
+import CoursesPage from './pages/admin/CoursesPage.jsx'
+import CourseReport from './pages/admin/CourseReport.jsx'
 
 const customTopicPaths = ['/campus-placement/resume', '/campus-placement/linkedin']
 
@@ -81,9 +85,13 @@ function App() {
             <Route path="/admin/students/new" element={<AddStudent />} />
             <Route path="/admin/students/:id" element={<StudentDetail />} />
             <Route path="/admin/fees" element={<Fees />} />
+            <Route path="/admin/courses" element={<CoursesPage />} />
+            <Route path="/admin/courses/:id" element={<CourseReport />} />
             <Route path="/admin/team" element={<AdminTeam />} />
             <Route path="/admin/library" element={<LibraryManager />} />
             <Route path="/admin/reviews" element={<Reviews />} />
+            <Route path="/admin/quizzes" element={<Quizzes />} />
+            <Route path="/admin/quizzes/:id" element={<QuizEditor />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useAdminData } from '../../hooks/useAdminData.js'
 import { rupees, formatDate } from '../../lib/fees.js'
 import { accessBadge } from '../../lib/students.js'
+import CourseCards from '../../components/CourseCards.jsx'
 
 function AdminDashboard() {
   const { students, loading, error } = useAdminData()
@@ -88,6 +89,8 @@ function AdminDashboard() {
         </div>
       </div>
 
+      <h2 className="section-title">Courses</h2>
+      <CourseCards students={students} />
       <h2 className="section-title">Fees pending (top 5)</h2>
       {pendingList.length === 0 ? (
         <div className="empty-box">No pending fees. 🎉</div>

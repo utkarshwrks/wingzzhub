@@ -18,6 +18,8 @@ const adminGroup = {
     { to: '/admin/students', icon: '🎓', label: 'Students' },
     { to: '/admin/students/new', icon: '➕', label: 'Add Student' },
     { to: '/admin/fees', icon: '💰', label: 'Fees' },
+    { to: '/admin/courses', icon: '📈', label: 'Course Reports' },
+    { to: '/admin/content', icon: '🗂️', label: 'Content Manager' },
     { to: '/admin/reviews', icon: '📝', label: 'Resume & LinkedIn Reviews' },
     { to: '/admin/quizzes', icon: '🧠', label: 'Quizzes' },
     { to: '/admin/library', icon: '📚', label: 'Library Manager' },

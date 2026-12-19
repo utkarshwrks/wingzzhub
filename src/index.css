@@ -953,3 +953,42 @@ textarea.form-input {
   pointer-events: none;
   opacity: 0.09;
 }
+
+/* ---------- Part 6 ---------- */
+.timer {
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.timer.low {
+  color: #a12727;
+}
+
+/* ---------- Part 7 ---------- */
+.course-box {
+  background: var(--white);
+  border: 2px solid var(--light-grey);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+
+.course-box.selected {
+  border-color: var(--black);
+  background: var(--bg);
+}
+
+.course-box-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.course-box-head input {
+  width: 20px;
+  height: 20px;
+}
+
+.course-fee {
+  margin-top: 12px;
+}

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import NotesCard from '../components/NotesCard.jsx'
-import { lastWeekTopper } from '../data/demo.js'
+import ToppersBanner from '../components/ToppersBanner.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { useAccess } from '../hooks/useAccess.js'
 import { usePayments } from '../hooks/usePayments.js'
@@ -19,16 +19,7 @@ function Home() {
         <p>Welcome back to WINGZHub. Keep learning, keep growing.</p>
       </div>
 
-      <div className="topper-banner">
-        <span className="trophy">🏆</span>
-        <div>
-          <strong>Last week&apos;s topper: {lastWeekTopper.name}</strong>
-          <span>
-            Scored {lastWeekTopper.score}/{lastWeekTopper.total} in the quiz of{' '}
-            {lastWeekTopper.week}
-          </span>
-        </div>
-      </div>
+      <ToppersBanner />
 
       <div className="stat-grid">
         <div className="stat-card">

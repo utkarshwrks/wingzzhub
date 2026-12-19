@@ -18,7 +18,7 @@ export const courses = [
     path: '/communication',
     title: 'Communication',
     icon: '🎤',
-    description: 'Speak with confidence: extempore, GD, tips and reading.',
+    description: 'Speak with confidence: extempore, GD, notes and tips.',
     topics: [
       { slug: 'extempore', title: 'Extempore', icon: '🗣️', description: 'Topics and structure for speaking on the spot.' },
       { slug: 'gd-topics', title: 'GD Topics', icon: '💬', description: 'Latest and evergreen group discussion topics.' },
@@ -56,6 +56,22 @@ export const courses = [
       { slug: 'technical', title: 'Technical Round', icon: '⚙️', description: 'Technical round questions and topics.' },
       { slug: 'resume', title: 'Resume Preparation', icon: '📄', description: 'Build a strong resume step by step.' },
       { slug: 'linkedin', title: 'LinkedIn Building', icon: '🔗', description: 'Create a LinkedIn profile that recruiters notice.' },
+    ],
+  },
+  {
+    id: 'ielts-preparation',
+    path: '/ielts-preparation',
+    title: 'IELTS Preparation',
+    icon: '🌍',
+    description: 'Prepare for all four IELTS modules with practice and strategies.',
+    topics: [
+      { slug: 'listening', title: 'Listening', icon: '🎧', description: 'Listening practice, question types and tips.' },
+      { slug: 'reading', title: 'Reading', icon: '📖', description: 'Reading passages and question strategies.' },
+      { slug: 'writing-task-1', title: 'Writing Task 1', icon: '📊', description: 'Describe graphs, charts, maps and processes.' },
+      { slug: 'writing-task-2', title: 'Writing Task 2', icon: '✍️', description: 'Essay structures, topics and sample answers.' },
+      { slug: 'speaking', title: 'Speaking', icon: '🎤', description: 'Speaking parts 1, 2 and 3 with sample questions.' },
+      { slug: 'vocabulary', title: 'IELTS Vocabulary', icon: '🔤', description: 'Topic-wise vocabulary and useful phrases.' },
+      { slug: 'strategies', title: 'Strategies & Tips', icon: '💡', description: 'Time management and band score tips.' },
     ],
   },
 ]

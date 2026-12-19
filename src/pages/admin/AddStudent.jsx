@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { callAdminFunction } from '../../lib/adminApi.js'
-import { keysToEnrollments } from '../../lib/levels.js'
 import { enrollmentLabel } from '../../lib/students.js'
+import { rupees } from '../../lib/fees.js'
 import EnrollmentPicker from '../../components/EnrollmentPicker.jsx'
 
 function makePassword() {
@@ -17,14 +17,13 @@ const emptyForm = () => ({
   email: '',
   phone: '',
   password: makePassword(),
-  total_fee: '',
   access_till: '',
   next_due_date: '',
 })
 
 function AddStudent() {
   const [form, setForm] = useState(emptyForm)
-  const [picked, setPicked] = useState([])
+  const [picked, setPicked] = useState({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [created, setCreated] = useState(null)
@@ -33,25 +32,37 @@ function AddStudent() {
   const setField = (name, value) =>
     setForm((prev) => ({ ...prev, [name]: value }))
 
+  const totalFee = Object.values(picked).reduce(
+    (sum, fee) => sum + (Number(fee) || 0),
+    0
+  )
+
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
-    const fee = Number(form.total_fee || 0)
+    const entries = Object.entries(picked)
 
     if (!form.full_name.trim()) return setError('Please enter the student name.')
     if (!form.email.trim()) return setError('Please enter the email.')
     if (form.password.length < 8) {
       return setError('The password must be at least 8 characters.')
     }
-    if (Number.isNaN(fee) || fee < 0) {
-      return setError('Please enter a valid total fee.')
-    }
-    if (picked.length === 0) {
+    if (entries.length === 0) {
       return setError('Please select at least one course.')
     }
 
-    const enrollments = keysToEnrollments(picked)
+    for (const [, fee] of entries) {
+      const number = Number(fee || 0)
+      if (Number.isNaN(number) || number < 0) {
+        return setError('Please enter a valid fee for each selected course.')
+      }
+    }
+
+    const enrollments = entries.map(([course, fee]) => ({
+      course,
+      fee: Number(fee || 0),
+    }))
 
     setBusy(true)
     const result = await callAdminFunction({
@@ -62,7 +73,6 @@ function AddStudent() {
       password: form.password,
       course: enrollmentLabel(enrollments),
       enrollments,
-      total_fee: fee,
       access_till: form.access_till,
       next_due_date: form.next_due_date,
     })
@@ -81,7 +91,7 @@ function AddStudent() {
   const addAnother = () => {
     setCreated(null)
     setCopied(false)
-    setPicked([])
+    setPicked({})
     setForm(emptyForm())
   }
 
@@ -207,19 +217,8 @@ function AddStudent() {
               </button>
             </div>
             <div className="form-hint">
-              At least 8 characters. Use &quot;New&quot; for a random password.
+              At least 8 characters. The student must change it on the first login.
             </div>
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Total fees (₹)</label>
-            <input
-              className="form-input"
-              type="number"
-              min="0"
-              value={form.total_fee}
-              onChange={(e) => setField('total_fee', e.target.value)}
-            />
           </div>
 
           <div className="form-group">
@@ -245,10 +244,15 @@ function AddStudent() {
 
         <h2 style={{ margin: '18px 0 8px', fontSize: '1.05rem' }}>Courses *</h2>
         <p className="form-hint" style={{ marginBottom: '10px' }}>
-          Tick the courses this student has taken. Only these will show in the
-          student&apos;s app, and all three levels open inside each course.
+          Tick the courses this student has taken and enter the fee for each
+          course. Only these courses will show in the student&apos;s app, and
+          all three levels open inside each course.
         </p>
         <EnrollmentPicker value={picked} onChange={setPicked} />
+
+        <p style={{ marginTop: '14px' }}>
+          <strong>Total fees: {rupees(totalFee)}</strong>
+        </p>
 
         <div className="form-actions">
           <button className="btn btn-primary" type="submit" disabled={busy}>
