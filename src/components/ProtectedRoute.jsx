@@ -1,5 +1,7 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+import ChangePassword from './ChangePassword.jsx'
+import DeviceGuard from './DeviceGuard.jsx'
 
 function getAccessIssue(student) {
   if (!student) return 'no-profile'
@@ -67,7 +69,19 @@ function ProtectedRoute() {
     }
   }
 
-  return <Outlet />
+  if (student?.must_change_password) {
+    return <ChangePassword />
+  }
+
+  if (isAdmin) {
+    return <Outlet />
+  }
+
+  return (
+    <DeviceGuard>
+      <Outlet />
+    </DeviceGuard>
+  )
 }
 
 export default ProtectedRoute

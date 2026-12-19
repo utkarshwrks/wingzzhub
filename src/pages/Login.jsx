@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext.jsx'
+
+const REASON_KEY = 'wingz_logout_reason'
 
 function Login() {
   const { session, loading, signIn } = useAuth()
@@ -9,6 +11,11 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [notice] = useState(() => sessionStorage.getItem(REASON_KEY))
+
+  useEffect(() => {
+    sessionStorage.removeItem(REASON_KEY)
+  }, [])
 
   if (!loading && session) {
     return <Navigate to="/" replace />
@@ -43,17 +50,14 @@ function Login() {
         <p className="login-sub">Login to continue your learning</p>
 
         <form onSubmit={handleSubmit}>
+          {notice && (
+            <div className="alert alert-err" style={{ textAlign: 'left' }}>
+              {notice}
+            </div>
+          )}
+
           {error && (
-            <div
-              className="badge badge-red"
-              style={{
-                display: 'block',
-                marginBottom: '14px',
-                padding: '10px',
-                borderRadius: '10px',
-                textAlign: 'left',
-              }}
-            >
+            <div className="alert alert-err" style={{ textAlign: 'left' }}>
               {error}
             </div>
           )}
@@ -107,7 +111,7 @@ function Login() {
 
         <p className="login-note">
           Access is only for WINGZ Academy students. Forgot your password or
-          not able to login? Contact WINGZ Academy.
+          not able to log in? Contact WINGZ Academy.
         </p>
       </div>
     </div>

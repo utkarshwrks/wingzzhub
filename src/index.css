@@ -944,3 +944,12 @@ textarea.form-input {
   resize: vertical;
   font-family: inherit;
 }
+
+/* ---------- Part 5 ---------- */
+.watermark {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  opacity: 0.09;
+}

@@ -7,6 +7,7 @@ import { accessBadge, enrollmentLabel } from '../../lib/students.js'
 import { keysToEnrollments } from '../../lib/levels.js'
 import EnrollmentPicker from '../../components/EnrollmentPicker.jsx'
 import ResetPasswordCard from './ResetPasswordCard.jsx'
+import DevicesCard from './DevicesCard.jsx'
 
 const today = () => new Date().toLocaleDateString('en-CA')
 const modes = ['Cash', 'UPI', 'Bank Transfer', 'Card', 'Other']
@@ -327,6 +328,7 @@ function StudentEditor({ student, reload }) {
       </form>
 
       <ResetPasswordCard student={student} />
+            <DevicesCard student={student} />
 
       <h2 className="section-title">Add payment</h2>
       <form className="form-card" onSubmit={addPayment}>
