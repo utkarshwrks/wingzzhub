@@ -25,6 +25,7 @@ import LibraryManager from './pages/admin/LibraryManager.jsx'
 import Reviews from './pages/admin/Reviews.jsx'
 import Quizzes from './pages/admin/Quizzes.jsx'
 import QuizEditor from './pages/admin/QuizEditor.jsx'
+import ContentManager from './pages/admin/ContentManager.jsx'
 import CoursesPage from './pages/admin/CoursesPage.jsx'
 import CourseReport from './pages/admin/CourseReport.jsx'
 
@@ -92,6 +93,7 @@ function App() {
             <Route path="/admin/reviews" element={<Reviews />} />
             <Route path="/admin/quizzes" element={<Quizzes />} />
             <Route path="/admin/quizzes/:id" element={<QuizEditor />} />
+            <Route path="/admin/content" element={<ContentManager />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

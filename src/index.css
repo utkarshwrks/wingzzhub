@@ -992,3 +992,41 @@ textarea.form-input {
 .course-fee {
   margin-top: 12px;
 }
+
+/* ---------- Part 8 ---------- */
+.content-card {
+  background: var(--white);
+  border: 1px solid var(--light-grey);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+}
+
+.content-card h3 {
+  margin-bottom: 10px;
+}
+
+.rich h4 {
+  margin: 14px 0 6px;
+  font-size: 1.02rem;
+}
+
+.rich p {
+  margin: 0 0 10px;
+}
+
+.rich ul {
+  margin: 0 0 10px 20px;
+}
+
+.content-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+a.btn {
+  display: inline-block;
+  text-decoration: none;
+}
