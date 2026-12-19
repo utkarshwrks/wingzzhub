@@ -13,6 +13,8 @@ import MyFees from './pages/MyFees.jsx'
 import Quiz from './pages/quiz/Quiz.jsx'
 import Leaderboard from './pages/quiz/Leaderboard.jsx'
 import LibraryPage from './pages/library/LibraryPage.jsx'
+import ResumePage from './pages/placement/ResumePage.jsx'
+import LinkedinPage from './pages/placement/LinkedinPage.jsx'
 import AdminDashboard from './pages/admin/AdminDashboard.jsx'
 import Students from './pages/admin/Students.jsx'
 import StudentDetail from './pages/admin/StudentDetail.jsx'
@@ -20,6 +22,9 @@ import AddStudent from './pages/admin/AddStudent.jsx'
 import Fees from './pages/admin/Fees.jsx'
 import AdminTeam from './pages/admin/AdminTeam.jsx'
 import LibraryManager from './pages/admin/LibraryManager.jsx'
+import Reviews from './pages/admin/Reviews.jsx'
+
+const customTopicPaths = ['/campus-placement/resume', '/campus-placement/linkedin']
 
 function NotFound() {
   return (
@@ -49,9 +54,14 @@ function App() {
             />
           ))}
 
-          {allTopics.map((topic) => (
-            <Route key={topic.path} path={topic.path} element={<TopicPage />} />
-          ))}
+          {allTopics
+            .filter((topic) => !customTopicPaths.includes(topic.path))
+            .map((topic) => (
+              <Route key={topic.path} path={topic.path} element={<TopicPage />} />
+            ))}
+
+          <Route path="/campus-placement/resume" element={<ResumePage />} />
+          <Route path="/campus-placement/linkedin" element={<LinkedinPage />} />
 
           {kindOrder.map((kind) => (
             <Route
@@ -73,6 +83,7 @@ function App() {
             <Route path="/admin/fees" element={<Fees />} />
             <Route path="/admin/team" element={<AdminTeam />} />
             <Route path="/admin/library" element={<LibraryManager />} />
+            <Route path="/admin/reviews" element={<Reviews />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />

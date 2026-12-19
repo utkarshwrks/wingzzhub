@@ -937,3 +937,10 @@ body {
 .course-option-icon {
   font-size: 1.6rem;
 }
+
+/* ---------- Part 4 ---------- */
+textarea.form-input {
+  min-height: 120px;
+  resize: vertical;
+  font-family: inherit;
+}
