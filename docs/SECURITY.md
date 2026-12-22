@@ -40,7 +40,7 @@ Status words used below:
 | No public source maps, no debug logs | `next.config.ts` (`productionBrowserSourceMaps: false`, `removeConsole`) | **Tested**: e2e "the production build ships no source maps"; lint forbids `console.log` |
 | Production bundle is minified | Next.js default | **Verified** |
 | Admin screens are not rendered for non-admins | `apps/web/src/app/admin/layout.tsx` | **Verified**: a student opening `/admin` gets "not found"; see limitation below |
-| Secret scanning fails the build | `.github/workflows/ci.yml`, `.gitleaks.toml` | **Built, untested**: could not be run locally and the repository has no remote yet |
+| Secret scanning fails the build | `.github/workflows/ci.yml`, `.gitleaks.toml` | **Tested** in CI: scans the whole history and the working tree on every push |
 
 **Limitation, stated honestly.** Next.js serves script files as public static files. The server never sends a non-admin a page that references the admin scripts, but someone who guesses a script's hashed file name could download it. Those files contain form layout and labels only: no data, no secrets, no rules. Every admin action is enforced by the API. Fully hiding the files would need them served through an authenticated route, which is not done.
 
@@ -119,8 +119,8 @@ No technical measure stops a determined enrolled student from recording their sc
 | Every admin write logged | `ctx.audit()` in each admin write; the audit log is append-only for the API role | **Tested**: `test_audit_log_is_append_only_and_admin_readable` and per-route assertions |
 | Passwords, tokens and full personal data never logged | Logs carry the route template (not the URL), user id and request id | **Tested** in `test_units.py`. Reviewed by reading the code; there is no automated scan of all log calls |
 | Lockfiles | `uv.lock`, `pnpm-lock.yaml`; CI installs with `--frozen` | Done |
-| Dependency audit in CI | `pip-audit`, `pnpm audit` | Ran locally on 23 Dec 2026: no known vulnerabilities in either. In CI: **built, untested** |
-| Automatic update alerts | `.github/dependabot.yml` | **Built, untested**: activates when the repository is on GitHub |
+| Dependency audit in CI | `pip-audit`, `pnpm audit` | Runs in CI on every push; no known vulnerabilities in either as of 23 Dec 2026 |
+| Automatic update alerts | `.github/dependabot.yml` | Active on GitHub |
 
 ## Attack tests
 
@@ -139,7 +139,7 @@ No technical measure stops a determined enrolled student from recording their sc
 | Self-promotion to admin | `test_student_cannot_promote_themselves`, `test_user_cannot_change_their_own_role_through_profile_update` | Refused |
 | SQL injection strings | `test_sql_injection_attempts_are_inert` | Treated as text |
 
-Totals at the time of writing: API 108 tests, web 128 unit tests, 9 end-to-end checks, all passing locally.
+Totals at the time of writing: API 108 tests, web 128 unit tests, 9 end-to-end checks, all passing in CI.
 
 In addition, these were run by hand against the development Supabase project. A new account whose sign-up metadata claimed `role: admin` came out as a plain `user`. With a real student's token: calling Supabase's own data API for our tables (nothing returned), opening `/admin` (not found), calling the admin API through the gateway (403), and using the session after logout (401).
 
@@ -152,7 +152,7 @@ In addition, these were run by hand against the development Supabase project. A 
 | A03 Injection | **Addressed, tested** | Bound parameters only; strict validation; no raw HTML; CSP |
 | A04 Insecure design | **Addressed** | Threat model above; deny by default; server decides everything |
 | A05 Security misconfiguration | **Mostly addressed** | Headers, docs off in production, generic errors, config validated at start-up. Depends on dashboard settings (email confirmation, token rotation) that code cannot enforce: listed under "Before going live" |
-| A06 Vulnerable components | **Addressed** | Lockfiles, audits, Dependabot. CI not yet run |
+| A06 Vulnerable components | **Addressed** | Lockfiles, audits in CI, Dependabot |
 | A07 Identification and authentication failures | **Mostly addressed** | Verified tokens, immediate revocation, rate limits, forced password change, 10-character minimum. CAPTCHA and leaked-password checks need switching on. No two-factor sign-in for admins yet |
 | A08 Software and data integrity | **Addressed** | Locked dependencies; CI runs with read-only permissions; migrations are versioned and recorded |
 | A09 Logging and monitoring failures | **Partly addressed** | Audit log, access log, denied-request logs and flags exist. Nobody is alerted yet: there is no notification when a flag is raised, and the review screen is Phase 2 |
@@ -177,7 +177,7 @@ In addition, these were run by hand against the development Supabase project. A 
 
 In rough order of importance:
 
-1. **CI has never run.** The repository has no GitHub remote, so "CI green" is not yet true. Every step except the secret scan and the Docker build was run locally and passes.
+1. **Sign-up emails are not sent yet.** Sign-up, confirmation links and password reset work, but the project has no email sender for real addresses.
 2. **CAPTCHA, Google sign-in and real email sending are not switched on.** They need accounts and keys (DECISIONS.md, "To switch on").
 3. **No file uploads and no real storage.** Content-type sniffing and size limits must be part of the upload endpoint when it is written.
 4. **No video player, so no video watermark.**
