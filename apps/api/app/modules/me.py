@@ -9,8 +9,14 @@ from uuid import UUID
 from fastapi import APIRouter, Header, Request
 from pydantic import Field
 
-from app.auth.context import BaseCtxDep, Ctx, CtxDep, Role, hash_device_id
-from app.core.errors import bad_request, error_responses, rate_limited, unavailable
+from app.auth.context import BaseCtxDep, Ctx, CtxDep, Role, hash_device_id, log_denied
+from app.core.errors import (
+    bad_request,
+    error_responses,
+    forbidden,
+    rate_limited,
+    unavailable,
+)
 from app.core.schemas import RequestModel, ResponseModel
 from app.integrations.supabase_admin import AuthAdminError
 
@@ -107,7 +113,21 @@ async def get_me(ctx: BaseCtxDep) -> Me:
 @router.patch(
     "", response_model=Me, responses=error_responses(401, 403, 422), summary="Update my details"
 )
-async def update_me(body: UpdateMe, ctx: CtxDep) -> Me:
+async def update_me(body: UpdateMe, request: Request, ctx: CtxDep) -> Me:
+    """General users and staff may change their own name and phone.
+
+    A student's name and phone are printed in the watermark and shown on the
+    leaderboard, so only the academy changes them: 403 `managed_by_academy`.
+    """
+    changed = sorted(body.model_fields_set & {"full_name", "phone"})
+    changed = [name for name in changed if getattr(body, name) is not None]
+    if not changed:
+        return await _load_me(ctx)
+    if ctx.principal.role == "student":
+        log_denied(request, "managed_by_academy", ctx.principal.user_id)
+        raise forbidden(
+            "managed_by_academy", "Ask WINGZ Academy to change your name or phone number."
+        )
     row = await ctx.db.fetchrow(
         """
         update app.profiles
@@ -118,6 +138,13 @@ async def update_me(body: UpdateMe, ctx: CtxDep) -> Me:
         ctx.principal.user_id,
         body.full_name,
         body.phone,
+    )
+    # Which fields, never their values.
+    await ctx.audit(
+        "profile.updated",
+        entity_type="profile",
+        entity_id=ctx.principal.user_id,
+        details={"fields": changed},
     )
     me = await _load_me(ctx)
     if row is not None:

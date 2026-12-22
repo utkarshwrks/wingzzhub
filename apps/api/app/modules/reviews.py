@@ -7,6 +7,7 @@ module turns it into a submission. A LinkedIn profile is just a link.
 from __future__ import annotations
 
 import logging
+import re
 from datetime import datetime
 from typing import Literal
 from urllib.parse import urlsplit
@@ -50,10 +51,15 @@ class SubmitLinkedIn(RequestModel):
         return linkedin_url(value)
 
 
+_HOST_RE = re.compile(r"[a-z0-9.-]+")
+
+
 def linkedin_url(value: str) -> str:
     """An https link on linkedin.com (or a subdomain), and nothing cleverer."""
     message = "Enter your LinkedIn profile link, starting with https://www.linkedin.com/"
-    if any(c.isspace() or ord(c) < 32 for c in value):
+    # No whitespace, control characters or backslashes anywhere: browsers read
+    # "\\" as "/", so "https://evil.example\\.linkedin.com/" is not LinkedIn.
+    if any(c.isspace() or ord(c) < 32 or ord(c) == 127 or c == "\\" for c in value):
         raise ValueError(message)
     try:
         parts = urlsplit(value)
@@ -64,6 +70,7 @@ def linkedin_url(value: str) -> str:
     on_linkedin = host == "linkedin.com" or host.endswith(".linkedin.com")
     if (
         parts.scheme.lower() != "https"
+        or _HOST_RE.fullmatch(host) is None
         or not on_linkedin
         or parts.username is not None
         or parts.password is not None

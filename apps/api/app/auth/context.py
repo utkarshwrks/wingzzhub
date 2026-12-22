@@ -117,13 +117,19 @@ async def _base_ctx(
     async with state.pool.acquire() as conn, conn.transaction():
         # One round trip: tell row-level security who is calling, and load the
         # caller's role, status and whether this session still exists.
+        # auth_context answers only for the caller the transaction is bound
+        # to. It is given the values set_config has just returned, so the
+        # database must run set_config first: the order is not left to the
+        # query planner.
         row = await conn.fetchrow(
             """
-            with caller as (
+            with caller as materialized (
               select set_config('app.user_id', $1::uuid::text, true) as user_id,
                      set_config('app.session_id', $2::uuid::text, true) as session_id
             )
-            select ac.* from caller, lateral app.auth_context($1::uuid, $2::uuid) ac
+            select ac.*
+            from caller,
+                 lateral app.auth_context(caller.user_id::uuid, caller.session_id::uuid) ac
             where caller.user_id is not null
             """,
             claims.user_id,

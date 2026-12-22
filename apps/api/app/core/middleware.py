@@ -20,7 +20,9 @@ from app.core.ratelimit import RateLimiter
 logger = logging.getLogger("wingz.access")
 
 _REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
-_UNLIMITED_PATHS = ("/api/v1/health",)
+# Liveness only (an exact match). The readiness check opens a database
+# connection, so it is rate limited like everything else.
+_UNLIMITED_PATHS = frozenset({"/api/v1/health"})
 
 
 def resolve_client_ip(scope: Scope, headers: Headers, settings: Settings) -> str:
@@ -100,8 +102,16 @@ class RequestMiddleware:
                 await respond(413, "payload_too_large", "The request is too large.", {})
                 return
 
-            # 2. Per-IP rate limit.
-            if not path.startswith(_UNLIMITED_PATHS):
+            # 2. No NUL characters in the address. Postgres cannot hold one in
+            # text, so a search box or an id carrying one is refused here
+            # rather than by the database.
+            query: bytes = scope.get("query_string", b"")
+            if "\x00" in path or b"%00" in query or b"\x00" in query:
+                await respond(422, "invalid_request", "The request is not valid.", {})
+                return
+
+            # 3. Per-IP rate limit.
+            if path not in _UNLIMITED_PATHS:
                 allowed, retry_after = self.ip_limiter.hit(f"ip:{client_ip}")
                 if not allowed:
                     await respond(

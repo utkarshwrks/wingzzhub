@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import io
 import uuid
+import zipfile
 from typing import Any
 from uuid import UUID
 
@@ -20,6 +22,7 @@ from tests.conftest import (
     PDF_BYTES,
     PNG_BYTES,
     FakeStorage,
+    PartRefusedError,
     World,
     send_parts,
     start_upload,
@@ -398,14 +401,21 @@ async def test_oversize_file_is_rejected(
     assert too_big.status_code == 422
     assert too_big.json()["error"]["code"] == "file_size_not_allowed"
 
-    # Announced small, sent big: caught when storage is asked what it holds.
+    # Announced small, sent big. First line: the part URL is signed for the
+    # announced size, so storage refuses the bigger body outright.
     started = await start_upload(client, student, PDF_BYTES, **RESUME)
     urls = await client.post(
         f"{API}/uploads/{started.json()['upload_id']}/parts",
         json={"part_numbers": [1]},
         headers=student.headers,
     )
-    storage.put_part(urls.json()["parts"][0]["url"], PDF_BYTES + bytes(6 * 1024 * 1024))
+    part_url = urls.json()["parts"][0]["url"]
+    oversized = PDF_BYTES + bytes(6 * 1024 * 1024)
+    with pytest.raises(PartRefusedError):
+        storage.put_part(part_url, oversized)
+    # Second line, should storage ever let it in: caught when storage is asked
+    # what it holds.
+    storage.put_part(part_url, oversized, enforce_size=False)
     upload_id = started.json()["upload_id"]
     done = await client.post(f"{API}/uploads/{upload_id}/complete", headers=student.headers)
     assert done.status_code == 422
@@ -685,10 +695,18 @@ async def test_upload_requests_are_validated_strictly(
 # --- Content sniffing -------------------------------------------------------------
 
 
-def _zip_with(*names: bytes) -> tuple[bytes, bytes]:
-    head = b"PK\x03\x04" + bytes(26) + names[0]
-    tail = b"".join(b"PK\x01\x02" + bytes(42) + name for name in names) + b"PK\x05\x06" + bytes(18)
-    return head, tail
+def _zip(*names: str) -> bytes:
+    """A real zip archive holding these (empty-ish) entries."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name in names:
+            archive.writestr(name, f"<x>{name}</x>")
+    return out.getvalue()
+
+
+def _whole(data: bytes) -> tuple[bytes, bytes]:
+    """(head, tail) of a small file: both are simply the file."""
+    return data, data
 
 
 @pytest.mark.parametrize(
@@ -707,17 +725,30 @@ def _zip_with(*names: bytes) -> tuple[bytes, bytes]:
         (b"\xff\xf1\x50\x80" + bytes(20), b"", "audio/aac"),
         (b"RIFF\x24\x00\x00\x00WAVEfmt ", b"", "audio/wav"),
         (b"OggS\x00\x02" + bytes(20), b"", "audio/ogg"),
-        (*_zip_with(b"[Content_Types].xml", b"word/document.xml"), DOCX),
+        (*_whole(_zip("[Content_Types].xml", "word/document.xml")), DOCX),
         (
-            *_zip_with(b"[Content_Types].xml", b"ppt/presentation.xml"),
+            *_whole(_zip("[Content_Types].xml", "ppt/presentation.xml")),
             "application/vnd.openxmlformats-officedocument.presentationml.presentation",
         ),
         (
-            *_zip_with(b"[Content_Types].xml", b"xl/workbook.xml"),
+            *_whole(_zip("[Content_Types].xml", "xl/workbook.xml")),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         ),
-        (*_zip_with(b"evil.exe"), "application/zip"),
-        (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(20), b"", "application/msword"),
+        (*_whole(_zip("evil.exe")), "application/zip"),
+        # Names the right entries but lists none: not a document, not even a zip.
+        (
+            *_whole(
+                b"PK\x03\x04MZ\x90\x00 not a zip [Content_Types].xml word/document.xml" + bytes(50)
+            ),
+            None,
+        ),
+        # A Word document with macros is not a Word document here.
+        (
+            *_whole(_zip("[Content_Types].xml", "word/document.xml", "word/vbaProject.bin")),
+            "application/zip",
+        ),
+        # Any OLE container (.doc, .xls, .ppt, .msi): named, and allowed nowhere.
+        (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + bytes(20), b"", "application/x-ole-storage"),
         ("Plain notes, with a rupee sign ₹ and Hindi: नमस्ते".encode(), b"", "text/plain"),
         (HTML_BYTES, b"", "text/plain"),
         (EXE_BYTES, b"", None),
@@ -737,8 +768,7 @@ async def test_word_document_is_checked_by_its_table_of_contents(
     client: httpx.AsyncClient, world: World, storage: FakeStorage, admin_db: asyncpg.Pool[Any]
 ) -> None:
     student = await world.student("campus-placement")
-    head, tail = _zip_with(b"[Content_Types].xml", b"word/document.xml")
-    docx = head + bytes(300) + tail
+    docx = _zip("[Content_Types].xml", "word/document.xml", "docProps/core.xml")
     fields = {"purpose": "resume", "filename": "cv.docx", "content_type": DOCX}
 
     upload_id, done = await upload_file(client, storage, student, docx, **fields)
@@ -746,9 +776,6 @@ async def test_word_document_is_checked_by_its_table_of_contents(
     assert done.json()["content_type"] == DOCX
 
     # Any other zip called a Word document is thrown away.
-    head, tail = _zip_with(b"payload.exe")
-    upload_id, done = await upload_file(
-        client, storage, student, head + bytes(300) + tail, **fields
-    )
+    upload_id, done = await upload_file(client, storage, student, _zip("payload.exe"), **fields)
     assert done.status_code == 422
     assert not storage.holds(await _key(admin_db, upload_id))

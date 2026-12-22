@@ -10,6 +10,7 @@ from typing import Any
 
 import asyncpg
 import httpx
+import pytest
 from fastapi import FastAPI
 
 from tests.conftest import AsApi, World, api_routes
@@ -361,12 +362,14 @@ async def test_payments_cannot_be_edited_or_deleted_by_any_route(
             )
             assert response.status_code in (404, 405), f"{method} {path}"
 
-    # Even an admin's own database statements match nothing: there is no
-    # update or delete rule for payments at all.
-    await as_api.run(
-        admin, "update app.payments set amount = 1 where id = $1", uuid.UUID(payment["id"])
-    )
-    await as_api.run(admin, "delete from app.payments where id = $1", uuid.UUID(payment["id"]))
+    # Even an admin's own database statements are refused: the API's database
+    # role has no right to update or delete a payment at all.
+    with pytest.raises(asyncpg.InsufficientPrivilegeError):
+        await as_api.run(
+            admin, "update app.payments set amount = 1 where id = $1", uuid.UUID(payment["id"])
+        )
+    with pytest.raises(asyncpg.InsufficientPrivilegeError):
+        await as_api.run(admin, "delete from app.payments where id = $1", uuid.UUID(payment["id"]))
     row = await admin_db.fetchrow(
         "select amount from app.payments where id = $1", uuid.UUID(payment["id"])
     )

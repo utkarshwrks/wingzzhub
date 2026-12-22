@@ -5,10 +5,11 @@ video never passes through the API, shows real progress, and continues from the
 parts already stored after a dropped connection or a refresh.
 
 What the browser is trusted with: nothing. It never chooses or learns the
-object's name. The size and type it declares are only a first filter; when the
-upload is completed the API asks storage what it really holds, reads the
-file's first bytes to see what it really is, and deletes it on the spot if
-either disagrees with the rules. Every object is registered in `app.uploads`
+object's name. The size and type it declares are only a first filter: each
+part URL accepts exactly the bytes that part should have, and when the upload
+is completed the API asks storage what it really holds, reads the file's own
+bytes to see what it really is, and deletes it on the spot if either
+disagrees with the rules. Every object is registered in `app.uploads`
 before storage is asked to accept it, so a save that fails half-way can always
 be found and removed.
 """
@@ -17,6 +18,7 @@ from __future__ import annotations
 
 import codecs
 import math
+import struct
 from datetime import datetime, timedelta
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -44,6 +46,7 @@ from app.integrations.storage import (
     StorageMissingError,
     UploadedPart,
     purge_discarded_uploads,
+    sweep_stale_uploads,
 )
 
 router = APIRouter(tags=["Uploads"])
@@ -58,8 +61,10 @@ MAX_PART_URLS_PER_CALL = 20
 # Uploads not finished and attached within this time are swept away.
 UPLOAD_LIFETIME = timedelta(hours=24)
 SNIFF_HEAD_BYTES = 512
-# A zip's table of contents sits at its end; enough to hold a document's.
+# A zip's table of contents sits at its end. This is enough to hold a
+# document's; when it is not, the table is read again in full, up to the cap.
 SNIFF_TAIL_BYTES = 64 * 1024
+MAX_ZIP_DIRECTORY_BYTES = 4 * MIB
 
 Purpose = Literal["lesson_asset", "resume"]
 FileKind = Literal["video", "audio", "pdf", "file"]
@@ -73,7 +78,12 @@ UploadStatusName = Literal["initiated", "completed", "attached", "discarded", "d
 _DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 _PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 _XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-_OLE = ("application/msword", "application/vnd.ms-powerpoint", "application/vnd.ms-excel")
+_ZIP = "application/zip"
+# Every legacy Office file (.doc, .ppt, .xls) is an OLE container, and so is an
+# .msi installer. Which one it is cannot be told from a few bytes, and they are
+# the usual carrier of macros, so none of them is accepted (see the upload
+# rules): the sniffer names the container and no rule allows it.
+_OLE = "application/x-ole-storage"
 _MP4 = ("video/mp4", "audio/mp4", "audio/x-m4a")
 _M4A = ("audio/mp4", "audio/x-m4a")
 _UNKNOWN = "application/octet-stream"
@@ -116,22 +126,117 @@ def _mpeg_audio(data: bytes) -> tuple[str, ...]:
     return ("audio/mpeg",)
 
 
-def _zip_document(tail: bytes) -> tuple[str, ...]:
-    if b"[Content_Types].xml" in tail:
-        if b"word/document.xml" in tail:
-            return (_DOCX,)
-        if b"ppt/presentation.xml" in tail:
-            return (_PPTX,)
-        if b"xl/workbook.xml" in tail:
-            return (_XLSX,)
-    return ("application/zip",)
+# --- zip: the real table of contents, not a search for file names -----------
+_ZIP_LOCAL = b"PK\x03\x04"
+_ZIP_ENTRY = b"PK\x01\x02"
+_ZIP_END = b"PK\x05\x06"
+_ZIP_END_SIZE = 22
+_ZIP_ENTRY_SIZE = 46
+_ZIP_MAX_COMMENT = 0xFFFF
+# What makes a zip one of the Office documents: both entries must really be
+# listed in its table of contents.
+_ZIP_DOCUMENTS: tuple[tuple[str, str], ...] = (
+    ("word/document.xml", _DOCX),
+    ("ppt/presentation.xml", _PPTX),
+    ("xl/workbook.xml", _XLSX),
+)
 
 
-def sniff_content_types(head: bytes, tail: bytes = b"") -> tuple[str, ...]:  # noqa: PLR0911, PLR0912
+def _zip_end(tail: bytes) -> tuple[int, int, int, int] | None:
+    """The end-of-archive record in the last bytes of a file.
+
+    Returns (where the record starts in `tail`, number of entries, size of the
+    table of contents, its offset in the file), or None if there is no record
+    that ends exactly where the file ends.
+    """
+    lowest = max(0, len(tail) - _ZIP_END_SIZE - _ZIP_MAX_COMMENT)
+    at = tail.rfind(_ZIP_END, lowest)
+    while at >= 0:
+        if at + _ZIP_END_SIZE <= len(tail):
+            disk, cd_disk, here, total, cd_size, cd_offset, comment = struct.unpack_from(
+                "<HHHHIIH", tail, at + 4
+            )
+            if at + _ZIP_END_SIZE + comment == len(tail):
+                # One disk, and not ZIP64 (whose real numbers live elsewhere):
+                # no document we accept is anywhere near 4 GB or 65,535 entries.
+                if disk or cd_disk or here != total or total == 0xFFFF or cd_offset == 0xFFFFFFFF:
+                    return None
+                return at, total, cd_size, cd_offset
+        at = tail.rfind(_ZIP_END, lowest, at) if at > lowest else -1
+    return None
+
+
+def zip_directory_bytes(tail: bytes) -> int | None:
+    """How many bytes from the end of the file hold the whole table of contents.
+
+    None if the file's last bytes are not the end of a zip archive.
+    """
+    end = _zip_end(tail)
+    if end is None:
+        return None
+    at, _, cd_size, _ = end
+    return len(tail) - at + cd_size
+
+
+def zip_entry_names(tail: bytes, file_size: int) -> list[str] | None:
+    """The names listed in a zip's table of contents, read from the file's end.
+
+    `tail` is the last bytes of the file and must hold the whole table. None
+    means "not a well-formed zip archive" (or the table is not all in `tail`).
+    """
+    end = _zip_end(tail)
+    if end is None:
+        return None
+    at, total, cd_size, cd_offset = end
+    start = at - cd_size
+    # The table must sit right before the end record, and where the record
+    # says it is in the file.
+    if start < 0 or total < 1 or cd_offset != file_size - len(tail) + start:
+        return None
+    names: list[str] = []
+    position = start
+    for _ in range(total):
+        if position + _ZIP_ENTRY_SIZE > at or tail[position : position + 4] != _ZIP_ENTRY:
+            return None
+        flags = struct.unpack_from("<H", tail, position + 8)[0]
+        name_len, extra_len, comment_len = struct.unpack_from("<HHH", tail, position + 28)
+        name_end = position + _ZIP_ENTRY_SIZE + name_len
+        position = name_end + extra_len + comment_len
+        if position > at:
+            return None
+        raw = tail[name_end - name_len : name_end]
+        names.append(raw.decode("utf-8" if flags & 0x800 else "cp437", errors="replace"))
+    if position != at:
+        return None
+    return names
+
+
+def _zip_document(tail: bytes, file_size: int) -> tuple[str, ...]:
+    names = zip_entry_names(tail, file_size)
+    if names is None:
+        # Starts like a zip but is not one: not a kind of file we know.
+        return ()
+    listed = set(names)
+    lowered = [n.lower() for n in names]
+    # Macros: a .docm/.pptm/.xlsm, or one renamed to look like a plain document.
+    if any(n == "vbaproject.bin" or n.endswith("/vbaproject.bin") for n in lowered):
+        return (_ZIP,)
+    if "[Content_Types].xml" in listed:
+        for entry, content_type in _ZIP_DOCUMENTS:
+            if entry in listed:
+                return (content_type,)
+    return (_ZIP,)
+
+
+def sniff_content_types(  # noqa: PLR0911, PLR0912
+    head: bytes, tail: bytes = b"", size: int | None = None
+) -> tuple[str, ...]:
     """The content types these bytes can honestly be, most likely first.
 
-    `head` is the start of the file and `tail` its end (only looked at for
-    zip-based documents). An empty result means "not a kind of file we know".
+    `head` is the start of the file. `tail` is its end and `size` the file's
+    length; both matter only for zip-based documents, whose table of contents
+    is at the end (for a small file, `tail` may be the whole file). An empty
+    result means "not a kind of file we know".
     """
     if head.startswith(b"%PDF-"):
         return ("application/pdf",)
@@ -152,10 +257,11 @@ def sniff_content_types(head: bytes, tail: bytes = b"") -> tuple[str, ...]:  # n
         return ("audio/ogg",)
     if head.startswith(b"ID3"):
         return ("audio/mpeg", "audio/aac")
-    if head.startswith(b"PK\x03\x04"):
-        return _zip_document(tail or head)
+    if head.startswith(_ZIP_LOCAL):
+        end = tail or head
+        return _zip_document(end, len(end) if size is None else size)
     if head.startswith(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1"):
-        return _OLE
+        return (_OLE,)
     audio = _mpeg_audio(head)
     if audio:
         return audio
@@ -308,6 +414,24 @@ async def _load(ctx: Ctx, upload_id: UUID) -> asyncpg.Record:
     return row
 
 
+async def _load_locked(ctx: Ctx, upload_id: UUID) -> asyncpg.Record:
+    """The upload, with every other request that finishes or cancels it held back.
+
+    "Complete" and "cancel" both talk to storage between reading the row and
+    changing it. Without this, a cancel could delete the parts while a
+    complete was assembling them, or a complete could mark as finished an
+    object a cancel had just removed. The lock is per upload and lasts until
+    this request's transaction ends; the row is read again once it is held,
+    so it shows what the other request left behind.
+    """
+    await _load(ctx, upload_id)  # 404 first: nobody locks an upload they cannot see
+    await ctx.db.execute(
+        "select pg_advisory_xact_lock(hashtextextended('app.uploads:' || $1::uuid::text, 0))",
+        upload_id,
+    )
+    return await _load(ctx, upload_id)
+
+
 def _require_open(row: asyncpg.Record) -> str:
     if row["status"] != "initiated" or not row["multipart_id"]:
         raise conflict("upload_state", "This upload cannot be used. Please upload the file again.")
@@ -377,6 +501,9 @@ async def start_upload(body: StartUpload, request: Request, ctx: CtxDep) -> Uplo
         )
         if not allowed:
             raise rate_limited(retry_after)
+    else:
+        # Housekeeping that needs no button: see sweep_stale_uploads.
+        await sweep_stale_uploads(request.app.state.upload_sweeper, ctx.db, storage)
 
     # The database decides who may upload what, and names the object.
     row = await ctx.db.fetchrow(
@@ -451,8 +578,10 @@ async def create_part_urls(
                 part_number=n,
                 size_bytes=_part_size(size, n),
                 offset_bytes=(n - 1) * PART_SIZE_BYTES,
+                # Signed for exactly this part's size: storage refuses a
+                # body of any other length.
                 url=storage.presign_upload_part(
-                    row["storage_key"], multipart_id, n, PART_URL_TTL_SECONDS
+                    row["storage_key"], multipart_id, n, PART_URL_TTL_SECONDS, _part_size(size, n)
                 ),
             )
             for n in sorted(body.part_numbers)
@@ -532,10 +661,14 @@ async def _inspect(storage: Storage, key: str) -> tuple[int, tuple[str, ...]]:
         return 0, ()
     head = await storage.read_range(key, 0, min(SNIFF_HEAD_BYTES, size))
     tail = b""
-    if head.startswith(b"PK\x03\x04"):
+    if head.startswith(_ZIP_LOCAL):
         length = min(SNIFF_TAIL_BYTES, size)
         tail = await storage.read_range(key, size - length, length)
-    return size, sniff_content_types(head, tail)
+        # A document with very many entries: fetch its whole table of contents.
+        needed = zip_directory_bytes(tail)
+        if needed is not None and length < needed <= min(MAX_ZIP_DIRECTORY_BYTES, size):
+            tail = await storage.read_range(key, size - needed, needed)
+    return size, sniff_content_types(head, tail, size)
 
 
 @router.post(
@@ -549,7 +682,7 @@ async def complete_upload(
 ) -> UploadCompleted | JSONResponse:
     """A file that is not the size or the type it claimed is deleted at once (422)."""
     storage = _storage(request)
-    row = await _load(ctx, upload_id)
+    row = await _load_locked(ctx, upload_id)
     if row["status"] in ("completed", "attached"):
         return UploadCompleted(
             upload_id=upload_id,
@@ -611,7 +744,7 @@ async def complete_upload(
 async def discard_upload(upload_id: UUID, request: Request, ctx: CtxDep) -> UploadDiscarded:
     """An upload that is already in use (attached) cannot be cancelled: 409."""
     storage = _storage(request)
-    await _load(ctx, upload_id)
+    await _load_locked(ctx, upload_id)
     await ctx.db.execute("select app.discard_upload($1, 'cancelled')", upload_id)
     await purge_discarded_uploads(ctx.db, storage, only=upload_id)
     await _audit(ctx, "upload.discarded", upload_id)

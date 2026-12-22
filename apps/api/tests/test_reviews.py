@@ -405,6 +405,8 @@ async def test_staff_open_a_resume_through_a_short_lived_link(
     opened = await client.get(url, headers=trainer.headers)
     assert opened.status_code == 307
     assert opened.headers["location"].startswith("https://storage.test/resumes/")
+    # A file a student sent is saved, never opened inside the browser.
+    assert "disposition=attachment" in opened.headers["location"]
     assert opened.headers["cache-control"] == "no-store"
     assert (
         await admin_db.fetchval(
@@ -428,9 +430,9 @@ async def test_staff_open_a_resume_through_a_short_lived_link(
 
     # A link made for a submission opens nothing on the lesson-file route, and the reverse.
     token = url.split("token=")[1]
-    assert (
-        await client.get(f"{API}/media", params={"token": token}, headers=trainer.headers)
-    ).status_code == 404
+    wrong_door = await client.get(f"{API}/media", params={"token": token}, headers=trainer.headers)
+    assert wrong_door.status_code == 403
+    assert wrong_door.json()["error"]["code"] == "media_link_invalid"
     lesson = await world.lesson("spoken-english")
     lesson_link = await client.post(
         f"{API}/lesson-assets/{lesson['asset']}/link", headers=trainer.headers
@@ -439,7 +441,8 @@ async def test_staff_open_a_resume_through_a_short_lived_link(
     crossed = await client.get(
         f"{API}/staff/submission-files", params={"token": lesson_token}, headers=trainer.headers
     )
-    assert crossed.status_code == 404
+    assert crossed.status_code == 403
+    assert crossed.json()["error"]["code"] == "media_link_invalid"
 
     no_file = await client.post(f"{QUEUE}/{linkedin}/file-link", headers=trainer.headers)
     assert no_file.status_code == 400

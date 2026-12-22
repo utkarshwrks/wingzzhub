@@ -481,13 +481,14 @@ async def test_review_is_refused_before_submit_and_shows_the_key_only_after_the_
 
     await submit(client, student, attempt_id)
 
-    # Submitted, but the quiz is still open to others: right/wrong, no key.
+    # Submitted, but the quiz is still open to others: the score and their own
+    # choices, and nothing that says which choices were right.
     open_review = await client.get(url, headers=student.headers)
     assert open_review.status_code == 200
     body = open_review.json()
     assert body["key_available"] is False
     assert (body["score"], body["total"]) == (1, 3)
-    assert [i["is_correct"] for i in body["items"]] == [True, False, False]
+    assert [i["is_correct"] for i in body["items"]] == [None, None, None]
     assert [i["selected_index"] for i in body["items"]] == [CORRECT, 0, None]
     assert all(i["correct_index"] is None and i["explanation"] is None for i in body["items"])
     assert SECRET_EXPLANATION not in open_review.text
@@ -497,6 +498,7 @@ async def test_review_is_refused_before_submit_and_shows_the_key_only_after_the_
     closed_review = await client.get(url, headers=student.headers)
     body = closed_review.json()
     assert body["key_available"] is True
+    assert [i["is_correct"] for i in body["items"]] == [True, False, False]
     assert all(i["correct_index"] == CORRECT for i in body["items"])
     assert all(i["explanation"] == SECRET_EXPLANATION for i in body["items"])
 

@@ -19,7 +19,7 @@ from app.core import idempotency
 from app.core.errors import conflict, error_responses, not_found, unavailable
 from app.core.schemas import RequestModel, ResponseModel
 from app.integrations.supabase_admin import AuthAdminError
-from app.modules.admin_students import generate_password
+from app.modules.admin_students import generate_password, limit_account_creation
 
 router = APIRouter(prefix="/admin/team", tags=["admin: team"])
 
@@ -121,7 +121,7 @@ async def admin_list_team(ctx: AdminDep) -> list[TeamMember]:
     "",
     response_model=TeamMemberCreated,
     status_code=201,
-    responses=error_responses(401, 403, 409, 422, 503),
+    responses=error_responses(401, 403, 409, 422, 429, 503),
     summary="Create a new admin or trainer account",
 )
 async def admin_create_team_member(
@@ -140,6 +140,7 @@ async def admin_create_team_member(
     if replay is not None:
         response.status_code = 200
         return TeamMemberCreated(**replay, temporary_password=None, replayed=True)
+    limit_account_creation(request, ctx)
 
     if await ctx.db.fetchval("select 1 from app.profiles where email = $1", body.email):
         raise conflict(

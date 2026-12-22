@@ -214,6 +214,47 @@ def install_error_handlers(app: FastAPI) -> None:
         # API users (it names the bad field), so it is safe to pass on.
         return error_json(422, "invalid_request", _db_message(exc), _request_id(request))
 
+    @app.exception_handler(asyncpg.DataError)
+    async def _db_bad_data(request: Request, exc: asyncpg.DataError) -> JSONResponse:
+        # A value the database cannot store or convert (SQLSTATE class 22: a
+        # NUL character in text, a number out of range, ...). Request
+        # validation should have refused it first; this is the backstop. The
+        # database's own message can quote the value, so it is never passed on.
+        logger.warning(
+            "database_rejected_value",
+            extra={
+                "event": "database_rejected_value",
+                "sqlstate": getattr(exc, "sqlstate", None),
+                "path": request.url.path,
+            },
+        )
+        return error_json(
+            422,
+            "invalid_request",
+            "The request contains a value that is not valid.",
+            _request_id(request),
+        )
+
+    @app.exception_handler(asyncpg.CheckViolationError)
+    async def _db_check(request: Request, exc: asyncpg.CheckViolationError) -> JSONResponse:
+        # A table's check constraint refused the row. Routes that expect one
+        # catch it themselves and say what is wrong; here the answer is
+        # generic, and never the constraint's name or text.
+        logger.warning(
+            "database_check_failed",
+            extra={
+                "event": "database_check_failed",
+                "constraint": getattr(exc, "constraint_name", None),
+                "path": request.url.path,
+            },
+        )
+        return error_json(
+            422,
+            "invalid_request",
+            "The request contains a value that is not valid.",
+            _request_id(request),
+        )
+
     @app.exception_handler(asyncpg.PostgresError)
     async def _db_rule(request: Request, exc: asyncpg.PostgresError) -> JSONResponse:
         rule = DATABASE_RULES.get(getattr(exc, "sqlstate", None) or "")

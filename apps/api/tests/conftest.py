@@ -32,7 +32,12 @@ import pytest_asyncio
 from fastapi import FastAPI
 
 from app.core.config import Settings
-from app.integrations.storage import StorageError, StorageMissingError, UploadedPart
+from app.integrations.storage import (
+    Disposition,
+    StorageError,
+    StorageMissingError,
+    UploadedPart,
+)
 from app.integrations.supabase_admin import AuthAdminError
 from app.main import create_app
 
@@ -169,6 +174,10 @@ class FakeAuthAdmin:
         return None
 
 
+class PartRefusedError(Exception):
+    """Storage refused a PUT to a part URL (403 SignatureDoesNotMatch on real storage)."""
+
+
 class FakeStorage:
     """An in-memory stand-in for the private bucket, implementing the whole Storage protocol.
 
@@ -201,23 +210,32 @@ class FakeStorage:
         ttl_seconds: int,
         download_name: str | None = None,
         content_type: str | None = None,
+        disposition: Disposition = "inline",
     ) -> str:
-        return f"https://storage.test/{key}?expires_in={ttl_seconds}"
+        return f"https://storage.test/{key}?expires_in={ttl_seconds}&disposition={disposition}"
 
     def presign_upload_part(
-        self, key: str, multipart_id: str, part_number: int, ttl_seconds: int
+        self, key: str, multipart_id: str, part_number: int, ttl_seconds: int, size_bytes: int
     ) -> str:
         return (
             f"https://storage.test/{key}?uploadId={multipart_id}"
-            f"&partNumber={part_number}&expires_in={ttl_seconds}"
+            f"&partNumber={part_number}&expires_in={ttl_seconds}&size={size_bytes}"
         )
 
-    def put_part(self, url: str, data: bytes) -> None:
-        """What the browser does with a part URL: PUT the bytes straight to storage."""
+    def put_part(self, url: str, data: bytes, *, enforce_size: bool = True) -> None:
+        """What the browser does with a part URL: PUT the bytes straight to storage.
+
+        Like real storage with a signed Content-Length, the PUT is refused
+        unless the body is exactly the size the URL was issued for.
+        `enforce_size=False` plays a store that does not enforce it, to test
+        the API's own check when the upload is completed.
+        """
         parts = urlsplit(url)
         query = dict(parse_qsl(parts.query))
         key, stored = self.multiparts[query["uploadId"]]
         assert key == parts.path.lstrip("/"), "part URL does not match its upload"
+        if enforce_size and len(data) != int(query["size"]):
+            raise PartRefusedError(f"signed for {query['size']} bytes, got {len(data)}")
         stored[int(query["partNumber"])] = data
 
     async def create_multipart(self, key: str, content_type: str) -> str:
@@ -307,6 +325,9 @@ async def client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
 def _reset_limits(app: FastAPI) -> None:
     for limiter in ("ip_limiter", "user_limiter", "sensitive_limiter"):
         getattr(app.state, limiter).reset()
+    # The background sweep of abandoned uploads stays out of the way of tests
+    # that count objects; the tests of the sweep itself make it due.
+    app.state.upload_sweeper.mark_ran()
 
 
 @pytest.fixture
@@ -592,6 +613,7 @@ async def send_parts(
     data: bytes,
     *,
     only: list[int] | None = None,
+    enforce_size: bool = True,
 ) -> None:
     """Ask for part URLs and PUT the file's bytes to them, as the browser does."""
     numbers = only or list(range(1, started["part_count"] + 1))
@@ -603,7 +625,7 @@ async def send_parts(
     assert response.status_code == 200, response.text
     for part in response.json()["parts"]:
         chunk = data[part["offset_bytes"] : part["offset_bytes"] + part["size_bytes"]]
-        storage.put_part(part["url"], chunk)
+        storage.put_part(part["url"], chunk, enforce_size=enforce_size)
 
 
 async def upload_file(
@@ -617,11 +639,20 @@ async def upload_file(
 ) -> tuple[str, httpx.Response]:
     """Start, send and complete an upload. Returns (upload id, the complete response).
 
-    `sent` is what really goes to storage when it differs from what was announced.
+    `sent` is what really goes to storage when it differs from what was
+    announced. A different size gets in only because the fake is then told not
+    to enforce the signed part size (see FakeStorage.put_part).
     """
     started = await start_upload(client, actor, data, **fields)
     assert started.status_code == 201, started.text
-    await send_parts(client, storage, actor, started.json(), data if sent is None else sent)
+    await send_parts(
+        client,
+        storage,
+        actor,
+        started.json(),
+        data if sent is None else sent,
+        enforce_size=sent is None or len(sent) == len(data),
+    )
     upload_id: str = started.json()["upload_id"]
     done = await client.post(f"/api/v1/uploads/{upload_id}/complete", headers=actor.headers)
     return upload_id, done

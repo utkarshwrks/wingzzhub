@@ -237,11 +237,16 @@ async def test_admin_cannot_demote_or_remove_themself(
         await admin_db.fetchval("select role::text from app.profiles where id = $1", admin.id)
         == "admin"
     )
-    # Blocking is a student action; an admin cannot be blocked through it (nor block themself).
+    # Nor can an admin block themself.
     blocked = await client.post(
         f"{API}/admin/students/{admin.id}/block", json={}, headers=admin.headers
     )
-    assert blocked.status_code == 404
+    assert blocked.status_code == 409
+    assert blocked.json()["error"]["code"] == "cannot_change_self"
+    assert (
+        await admin_db.fetchval("select status::text from app.profiles where id = $1", admin.id)
+        == "active"
+    )
     assert (await client.get(f"{API}/admin/overview", headers=admin.headers)).status_code == 200
 
 

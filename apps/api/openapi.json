@@ -5526,8 +5526,15 @@
             "type": "boolean"
           },
           "email": {
-            "title": "Email",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "full_name": {
             "title": "Full Name",
@@ -5653,8 +5660,15 @@
             "title": "Explanation"
           },
           "is_correct": {
-            "title": "Is Correct",
-            "type": "boolean"
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Correct"
           },
           "options": {
             "items": {
@@ -10983,6 +10997,16 @@
             },
             "description": "Unprocessable Entity"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -11246,6 +11270,16 @@
             },
             "description": "Not Found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -11262,7 +11296,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Block a student. Takes effect on their very next request.",
+        "summary": "Block an account (any role but your own). Takes effect on their very next request.",
         "tags": [
           "admin: students"
         ]
@@ -11882,6 +11916,16 @@
             },
             "description": "Not Found"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -11898,7 +11942,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Unblock a student",
+        "summary": "Unblock an account (any role but your own)",
         "tags": [
           "admin: students"
         ]
@@ -12103,6 +12147,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           },
           "503": {
             "content": {
@@ -13574,6 +13628,7 @@
         ]
       },
       "patch": {
+        "description": "General users and staff may change their own name and phone.\n\nA student's name and phone are printed in the watermark and shown on the\nleaderboard, so only the academy changes them: 403 `managed_by_academy`.",
         "operationId": "update_me",
         "requestBody": {
           "content": {
@@ -14441,7 +14496,7 @@
     },
     "/api/v1/quizzes/attempts/{attempt_id}/review": {
       "get": {
-        "description": "Errors: 404 `not_found` (not the caller's attempt), 409\n`attempt_not_submitted`.\n\n`is_correct` is always filled. `correct_index` and `explanation` stay null\nuntil the quiz itself has closed (`key_available`), so a student who\nfinishes early cannot pass the key on. Staff may open any attempt and\nalways get the key.",
+        "description": "Errors: 404 `not_found` (not the caller's attempt), 409\n`attempt_not_submitted`.\n\n`is_correct`, `correct_index` and `explanation` stay null until the quiz\nitself has closed (`key_available`), so a student who finishes early\ncannot tell anyone which choices were right. Until then the review shows\nthe score, the total and the caller's own selections. Staff may open any\nattempt and always get everything.",
         "operationId": "review_attempt",
         "parameters": [
           {

@@ -218,6 +218,7 @@ async def staff_create_submission_file_link(
         ctx.principal.user_id,
         ctx.principal.session_id,
         state.settings.media_token_ttl_seconds,
+        purpose="submission",
     )
     await ctx.db.execute(
         "select app.log_access('submission_file', $1, $2::inet)", submission_id, _ip(ctx)
@@ -243,7 +244,7 @@ async def staff_open_submission_file(
     """Checks the link again, then redirects to storage with a URL that lasts about a minute."""
     state = request.app.state
     try:
-        grant = state.media_signer.decode(token)
+        grant = state.media_signer.decode(token, purpose="submission")
     except MediaTokenError as exc:
         log_denied(request, f"media_token:{exc}", ctx.principal.user_id)
         raise forbidden(
@@ -253,17 +254,24 @@ async def staff_open_submission_file(
         log_denied(request, "media_token:other_session", ctx.principal.user_id)
         raise forbidden("media_link_invalid", "This link has expired. Open the file again.")
 
-    # The id in the link names a submission. A link issued for a lesson file
-    # names a lesson asset and finds nothing here.
+    # The link was issued for a submission (a link to a lesson file is
+    # refused above), so its id names a submission.
     row = await ctx.db.fetchrow(
-        "select storage_key, original_name from app.submissions where id = $1", grant.asset_id
+        "select storage_key, original_name, content_type from app.submissions where id = $1",
+        grant.asset_id,
     )
     if row is None or row["storage_key"] is None:
         raise not_found("File not found.")
     if state.storage is None:
         raise unavailable("storage_not_configured", "File storage is not set up yet.")
+    # A file a student sent us is always downloaded, never shown inside the
+    # browser: whatever it contains, it does not run in a page.
     url = state.storage.presign_get(
-        row["storage_key"], state.settings.storage_url_ttl_seconds, row["original_name"]
+        row["storage_key"],
+        state.settings.storage_url_ttl_seconds,
+        row["original_name"],
+        row["content_type"],
+        disposition="attachment",
     )
     return RedirectResponse(url, status_code=307, headers={"Cache-Control": "no-store"})
 

@@ -23,6 +23,7 @@ from app.core.errors import (
     unavailable,
 )
 from app.core.schemas import LimitParam, OffsetParam, PageMeta, RequestModel, ResponseModel
+from app.integrations.storage import sweep_stale_uploads
 from app.integrations.supabase_admin import AuthAdminError
 from app.modules.admin_fees import (
     CourseFee,
@@ -212,6 +213,20 @@ _SUMMARY_SQL = """
 """
 
 
+def limit_account_creation(request: Request, ctx: Ctx) -> None:
+    """Creating logins is a sensitive action: a few per minute per admin.
+
+    Shared by student and team creation. A stolen admin session cannot mass-
+    produce accounts, and a retry of a request that already succeeded (same
+    Idempotency-Key) is answered before this and does not count.
+    """
+    allowed, retry_after = request.app.state.sensitive_limiter.hit(
+        f"create_account:{ctx.principal.user_id}"
+    )
+    if not allowed:
+        raise rate_limited(retry_after)
+
+
 async def _insert_enrollments(ctx: Ctx, user_id: UUID, items: list[EnrollmentIn]) -> None:
     try:
         await ctx.db.executemany(
@@ -248,7 +263,11 @@ async def _insert_enrollments(ctx: Ctx, user_id: UUID, items: list[EnrollmentIn]
     responses=error_responses(401, 403),
     summary="Numbers for the admin dashboard",
 )
-async def overview(ctx: AdminDep) -> Overview:
+async def overview(request: Request, ctx: AdminDep) -> Overview:
+    # The dashboard is opened by an admin many times a day, which makes it the
+    # clock for housekeeping: abandoned uploads are swept from here, at most
+    # once every ten minutes per API process (see sweep_stale_uploads).
+    await sweep_stale_uploads(request.app.state.upload_sweeper, ctx.db, request.app.state.storage)
     row = await ctx.db.fetchrow(
         """
         select
@@ -282,7 +301,7 @@ async def overview(ctx: AdminDep) -> Overview:
     "/students",
     response_model=StudentCreated,
     status_code=201,
-    responses=error_responses(400, 401, 403, 409, 422, 503),
+    responses=error_responses(400, 401, 403, 409, 422, 429, 503),
     summary="Create a student account",
 )
 async def create_student(
@@ -304,6 +323,7 @@ async def create_student(
     if replay is not None:
         response.status_code = 200
         return StudentCreated(**replay, temporary_password=None, replayed=True)
+    limit_account_creation(request, ctx)
 
     if await ctx.db.fetchval("select 1 from app.profiles where email = $1", body.email):
         raise conflict("email_in_use", "An account with this email already exists.")
@@ -450,7 +470,11 @@ async def _student_or_404(ctx: Ctx, student_id: UUID) -> asyncpg.Record:
     summary="One student with enrollments and derived fees",
 )
 async def get_student(student_id: UUID, ctx: AdminDep) -> StudentDetail:
-    row = await _student_or_404(ctx, student_id)
+    return await _detail(ctx, await _student_or_404(ctx, student_id))
+
+
+async def _detail(ctx: Ctx, row: asyncpg.Record) -> StudentDetail:
+    student_id: UUID = row["id"]
     enrollments = await ctx.db.fetch(
         """
         select e.id, e.course_id, c.title as course_title, e.status, e.fee_amount,
@@ -531,7 +555,21 @@ async def enroll_user(user_id: UUID, body: EnrollUser, ctx: AdminDep) -> Student
 async def _set_blocked(
     request: Request, ctx: Ctx, student_id: UUID, blocked: bool, reason: str | None
 ) -> StudentDetail:
-    await _student_or_404(ctx, student_id)
+    """Blocks or unblocks any account: a student, a general user, a trainer, an admin.
+
+    The path says "students" because that is where the button is, but a person
+    who must lose access is not always a student (a trainer who has left, a
+    general user who misbehaves). Two things are refused: acting on your own
+    account, and blocking the last active admin (the database enforces that
+    one for every path: WZ202).
+    """
+    if student_id == ctx.principal.user_id:
+        raise conflict("cannot_change_self", "You cannot block or unblock your own account.")
+    role = await ctx.db.fetchval(
+        "select role::text from app.profiles where id = $1 for update", student_id
+    )
+    if role is None:
+        raise not_found("Account not found.")
     await ctx.db.execute(
         """
         update app.profiles
@@ -544,10 +582,12 @@ async def _set_blocked(
         "blocked" if blocked else "active",
         reason,
     )
+    subject = "student" if role == "student" else "account"
     await ctx.audit(
-        "student.blocked" if blocked else "student.unblocked",
+        f"{subject}.blocked" if blocked else f"{subject}.unblocked",
         entity_type="profile",
         entity_id=student_id,
+        details={"role": role},
     )
     # Best effort: also stop sign-ins and token refreshes at Supabase. Access
     # has already ended, because the API checks the status on every request.
@@ -557,14 +597,16 @@ async def _set_blocked(
         request.app.state.logger.warning(
             "ban_sync_failed", extra={"event": "ban_sync_failed", "user_id": str(student_id)}
         )
-    return await get_student(student_id, ctx)
+    row = await ctx.db.fetchrow(_SUMMARY_SQL + " where p.id = $1", student_id)
+    assert row is not None
+    return await _detail(ctx, row)
 
 
 @router.post(
     "/students/{student_id}/block",
     response_model=StudentDetail,
-    responses=error_responses(401, 403, 404, 422),
-    summary="Block a student. Takes effect on their very next request.",
+    responses=error_responses(401, 403, 404, 409, 422),
+    summary="Block an account (any role but your own). Takes effect on their very next request.",
 )
 async def block_student(
     student_id: UUID, body: BlockStudent, request: Request, ctx: AdminDep
@@ -575,8 +617,8 @@ async def block_student(
 @router.post(
     "/students/{student_id}/unblock",
     response_model=StudentDetail,
-    responses=error_responses(401, 403, 404, 422),
-    summary="Unblock a student",
+    responses=error_responses(401, 403, 404, 409, 422),
+    summary="Unblock an account (any role but your own)",
 )
 async def unblock_student(student_id: UUID, request: Request, ctx: AdminDep) -> StudentDetail:
     return await _set_blocked(request, ctx, student_id, False, None)

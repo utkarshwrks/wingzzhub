@@ -16,9 +16,10 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Protocol, TypeVar
+from typing import Any, Literal, Protocol, TypeVar
 from uuid import UUID
 
 import asyncpg
@@ -47,6 +48,12 @@ class UploadedPart:
     etag: str
 
 
+# "inline": the browser may show the file in the page (a lesson video or PDF).
+# "attachment": the browser must save it, never open it in our origin's
+# context (a file a student sent us).
+Disposition = Literal["inline", "attachment"]
+
+
 class Storage(Protocol):
     def presign_get(
         self,
@@ -54,11 +61,14 @@ class Storage(Protocol):
         ttl_seconds: int,
         download_name: str | None = None,
         content_type: str | None = None,
+        disposition: Disposition = "inline",
     ) -> str: ...
 
     def presign_upload_part(
-        self, key: str, multipart_id: str, part_number: int, ttl_seconds: int
-    ) -> str: ...
+        self, key: str, multipart_id: str, part_number: int, ttl_seconds: int, size_bytes: int
+    ) -> str:
+        """A URL that accepts one PUT of exactly `size_bytes` bytes for this part."""
+        ...
 
     async def create_multipart(self, key: str, content_type: str) -> str:
         """Start a multipart upload and return its id."""
@@ -136,10 +146,15 @@ class R2Storage:
         ttl_seconds: int,
         download_name: str | None = None,
         content_type: str | None = None,
+        disposition: Disposition = "inline",
     ) -> str:
         params: dict[str, str] = {"Bucket": self._bucket, "Key": key}
         if download_name:
-            params["ResponseContentDisposition"] = f'inline; filename="{_safe_name(download_name)}"'
+            params["ResponseContentDisposition"] = (
+                f'{disposition}; filename="{_safe_name(download_name)}"'
+            )
+        elif disposition == "attachment":
+            params["ResponseContentDisposition"] = "attachment"
         if content_type:
             # The verified type, whatever the uploader's browser claimed.
             params["ResponseContentType"] = content_type
@@ -149,8 +164,18 @@ class R2Storage:
         return url
 
     def presign_upload_part(
-        self, key: str, multipart_id: str, part_number: int, ttl_seconds: int
+        self, key: str, multipart_id: str, part_number: int, ttl_seconds: int, size_bytes: int
     ) -> str:
+        # ContentLength makes Content-Length a signed header
+        # (X-Amz-SignedHeaders=content-length;host): storage accepts the PUT
+        # only if its body is exactly this many bytes, so a part URL cannot be
+        # used to park more data than the upload announced. The browser sets
+        # Content-Length itself from the body it sends.
+        # TO CONFIRM AGAINST REAL R2: this is standard SigV4 behaviour and is
+        # tested here against the signer and a fake store only. Before going
+        # live, PUT a body of the wrong size to a real R2 part URL and check
+        # that it is refused (403 SignatureDoesNotMatch). The size check at
+        # completion (uploads._assemble) stays as the second line either way.
         url: str = self._client.generate_presigned_url(
             "upload_part",
             Params={
@@ -158,6 +183,7 @@ class R2Storage:
                 "Key": key,
                 "UploadId": multipart_id,
                 "PartNumber": part_number,
+                "ContentLength": size_bytes,
             },
             ExpiresIn=ttl_seconds,
         )
@@ -359,3 +385,64 @@ async def purge_discarded_uploads(
     for upload_id in removed:
         await db.execute("select app.mark_upload_deleted($1)", upload_id)
     return len(removed)
+
+
+# ---------------------------------------------------------------------------
+# Sweeping abandoned uploads without anybody pressing a button
+# ---------------------------------------------------------------------------
+# There is no scheduler on the free tier. Instead, ordinary admin requests
+# (the dashboard overview, starting an upload) call `sweep_stale_uploads`,
+# which does the work at most once per interval per API process and otherwise
+# returns at once. `POST /admin/uploads/cleanup` remains for a full, manual run.
+
+STALE_SWEEP_INTERVAL_SECONDS = 600
+_STALE_SWEEP_BATCH = 50
+
+
+class StaleUploadSweeper:
+    """Remembers when the last sweep ran, for this process."""
+
+    def __init__(
+        self,
+        interval_seconds: int = STALE_SWEEP_INTERVAL_SECONDS,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._interval = interval_seconds
+        self._clock = clock
+        self._last: float | None = None
+
+    def due(self) -> bool:
+        """True at most once per interval; the caller then runs the sweep."""
+        now = self._clock()
+        if self._last is not None and now - self._last < self._interval:
+            return False
+        self._last = now
+        return True
+
+    def reset(self) -> None:
+        """Make the next call due."""
+        self._last = None
+
+    def mark_ran(self) -> None:
+        """Start a fresh interval, as if a sweep had just run."""
+        self._last = self._clock()
+
+
+async def sweep_stale_uploads(
+    sweeper: StaleUploadSweeper, db: asyncpg.Connection[Any], storage: Storage | None
+) -> None:
+    """Discard uploads abandoned for a day and remove a batch of discarded objects.
+
+    Must be called on an admin's connection (app.discard_stale_uploads is
+    admin only). Never raises and never undoes the caller's own work: it runs
+    in a savepoint, and a failure is logged and left for the next run.
+    """
+    if storage is None or not sweeper.due():
+        return
+    try:
+        async with db.transaction():
+            await db.execute("select app.discard_stale_uploads()")
+            await purge_discarded_uploads(db, storage, limit=_STALE_SWEEP_BATCH)
+    except asyncpg.PostgresError:
+        logger.warning("stale_upload_sweep_failed", extra={"event": "stale_upload_sweep_failed"})

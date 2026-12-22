@@ -125,8 +125,8 @@ class ReviewItem(ResponseModel):
     prompt: str
     options: list[str]
     selected_index: int | None
-    is_correct: bool
-    # both null until the quiz itself has closed
+    # all three null until the quiz itself has closed
+    is_correct: bool | None
     correct_index: int | None
     explanation: str | None
 
@@ -204,7 +204,7 @@ async def list_quizzes(
         """
         select q.id, q.title, q.course_id, c.title as course_title, q.level,
                q.starts_at, q.ends_at, q.duration_minutes,
-               (select count(*) from app.quiz_questions x where x.quiz_id = q.id) as question_count,
+               app.quiz_question_count(q.id) as question_count,
                a.id as attempt_id, a.deadline_at, a.submitted_at,
                coalesce(a.auto_submitted, false) as auto_submitted,
                a.score, a.total, a.time_seconds,
@@ -406,10 +406,11 @@ async def review_attempt(attempt_id: UUID, ctx: CtxDep) -> QuizReview:
     """Errors: 404 `not_found` (not the caller's attempt), 409
     `attempt_not_submitted`.
 
-    `is_correct` is always filled. `correct_index` and `explanation` stay null
-    until the quiz itself has closed (`key_available`), so a student who
-    finishes early cannot pass the key on. Staff may open any attempt and
-    always get the key.
+    `is_correct`, `correct_index` and `explanation` stay null until the quiz
+    itself has closed (`key_available`), so a student who finishes early
+    cannot tell anyone which choices were right. Until then the review shows
+    the score, the total and the caller's own selections. Staff may open any
+    attempt and always get everything.
     """
     items = await ctx.db.fetch("select * from app.quiz_review($1)", attempt_id)
     head = await ctx.db.fetchrow(

@@ -341,6 +341,7 @@ async def create_media_link(asset_id: UUID, request: Request, ctx: CtxDep) -> Me
         ctx.principal.user_id,
         ctx.principal.session_id,
         state.settings.media_token_ttl_seconds,
+        purpose="lesson",
     )
     await ctx.db.execute("select app.log_access('asset', $1, $2::inet)", asset_id, _ip(ctx))
     return MediaLink(
@@ -369,7 +370,7 @@ async def open_media(
     """
     state = request.app.state
     try:
-        grant = state.media_signer.decode(token)
+        grant = state.media_signer.decode(token, purpose="lesson")
     except MediaTokenError as exc:
         log_denied(request, f"media_token:{exc}", ctx.principal.user_id)
         raise forbidden(

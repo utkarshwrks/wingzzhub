@@ -18,7 +18,7 @@ from app.core.media_tokens import MediaTokenSigner
 from app.core.middleware import RequestMiddleware
 from app.core.ratelimit import RateLimiter
 from app.core.security import TokenVerifier
-from app.integrations.storage import build_storage
+from app.integrations.storage import StaleUploadSweeper, build_storage
 from app.integrations.supabase_admin import SupabaseAuthAdmin
 from app.modules import (
     admin_audit,
@@ -81,6 +81,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.verifier = TokenVerifier(settings)
     app.state.media_signer = MediaTokenSigner(settings.media_signing_key.get_secret_value())
     app.state.storage = build_storage(settings)
+    app.state.upload_sweeper = StaleUploadSweeper()
     app.state.ip_limiter = RateLimiter(settings.rate_limit_ip_per_minute)
     app.state.user_limiter = RateLimiter(settings.rate_limit_user_per_minute)
     app.state.sensitive_limiter = RateLimiter(settings.rate_limit_sensitive_per_minute)

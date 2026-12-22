@@ -13,6 +13,7 @@ Every write is recorded in the audit log.
 
 from __future__ import annotations
 
+import asyncio
 import csv
 import io
 import re
@@ -43,6 +44,9 @@ QuizState = Literal["draft", "scheduled", "live", "closed"]
 
 MAX_PASTE_QUESTIONS = 200
 MAX_PASTE_CHARS = 200_000
+# Longer than any honest line (the longest field is 2,000 characters). A
+# longer one is reported and never reaches the patterns below.
+MAX_PASTE_LINE = 3000
 MAX_PROMPT = 2000
 MAX_OPTION = 500
 MAX_EXPLANATION = 2000
@@ -90,7 +94,12 @@ class _Block:
         self.errors.append(PasteError(self.number, line, message))
 
 
-_Q_RE = re.compile(r"^Q(?:uestion)?\s*\d*\s*[:.)]\s*(.*)$", re.IGNORECASE)
+# Every pattern here must run in time proportional to the line: no two
+# neighbouring parts may be able to match the same characters (the old
+# "\s*\d*\s*" could split a run of spaces in every possible way, which froze
+# the API on "Q" + thousands of spaces). `test_paste_patterns_run_in_linear_time`
+# guards this.
+_Q_RE = re.compile(r"^Q(?:uestion)?\s*(?:\d+\s*)?[:.)]\s*(.*)$", re.IGNORECASE)
 # "A) text", "a. text", "(B) text", "C: text". Letters past F are caught so that
 # a seventh option is reported instead of being glued to the sixth.
 _OPTION_RE = re.compile(r"^\(?([A-Ha-h])(?:\s*\)\s*|\s*[.:](?:\s+|$))(.*)$")
@@ -230,9 +239,20 @@ def parse_quiz_paste(text: str) -> tuple[list[ParsedQuestion], list[PasteError]]
     blocks: list[_Block] = []
     current: _Block | None = None
     after_blank = False
+    too_long: list[PasteError] = []
     for number, line in enumerate(_clean_lines(text), start=1):
         if not line:
             after_blank = True
+            continue
+        if len(line) > MAX_PASTE_LINE:
+            if len(too_long) < MAX_PASTE_QUESTIONS:
+                too_long.append(
+                    PasteError(
+                        len(blocks) or None,
+                        number,
+                        f"this line is longer than {MAX_PASTE_LINE} characters",
+                    )
+                )
             continue
         q = _Q_RE.match(line)
         if q is not None:
@@ -251,10 +271,12 @@ def parse_quiz_paste(text: str) -> tuple[list[ParsedQuestion], list[PasteError]]
         after_blank = False
 
     if not blocks:
-        return [], [PasteError(None, 1, "no questions found; each question starts with 'Q:'")]
+        return [], too_long or [
+            PasteError(None, 1, "no questions found; each question starts with 'Q:'")
+        ]
 
     questions: list[ParsedQuestion] = []
-    errors: list[PasteError] = []
+    errors: list[PasteError] = list(too_long)
     for block in blocks:
         question = _finish(block)
         if question is not None:
@@ -441,7 +463,8 @@ class ResultRow(ResponseModel):
     attempt_id: UUID
     user_id: UUID
     full_name: str
-    email: str
+    # Contact details are for admins. A trainer gets null for both.
+    email: str | None
     phone: str | None
     score: int | None
     total: int | None
@@ -855,7 +878,9 @@ async def paste_questions(quiz_id: UUID, body: BulkPasteIn, ctx: StaffDep) -> Bu
     """
     if await ctx.db.fetchval("select 1 from app.quizzes where id = $1", quiz_id) is None:
         raise not_found("Quiz not found.")
-    questions, errors = parse_quiz_paste(body.text)
+    # In a worker thread: parsing 200 KB of text must not hold up every other
+    # request while it runs.
+    questions, errors = await asyncio.to_thread(parse_quiz_paste, body.text)
     parsed = [PastedQuestion.model_validate(q) for q in questions]
     problems = [PasteProblem.model_validate(e) for e in errors]
 
@@ -1031,8 +1056,13 @@ async def quiz_results(
     with a null rank. Staff previews are left out. Attempts past their
     deadline are closed first."""
     rows = await ctx.db.fetch("select * from app.quiz_results($1)", quiz_id)
+    # A trainer needs names and scores to run a class, not a contact list. The
+    # CSV export, which has the contact details, is admin only for the same reason.
+    hidden: dict[str, None] = (
+        {} if ctx.principal.role == "admin" else {"email": None, "phone": None}
+    )
     return ResultPage(
-        items=[ResultRow(**dict(r)) for r in rows[offset : offset + limit]],
+        items=[ResultRow(**{**dict(r), **hidden}) for r in rows[offset : offset + limit]],
         page=PageMeta(total=len(rows), limit=limit, offset=offset),
     )
 

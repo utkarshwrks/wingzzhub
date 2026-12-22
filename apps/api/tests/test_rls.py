@@ -152,8 +152,14 @@ async def test_student_cannot_promote_themselves(world: World, as_api: AsApi) ->
         )
     with pytest.raises(asyncpg.InsufficientPrivilegeError):
         await as_api.run(student, "delete from app.profiles where id = $1", student.id)
-    # Harmless fields are theirs to edit.
-    await as_api.run(student, "update app.profiles set full_name = 'Me' where id = $1", student.id)
+    # A student's name and phone are on the watermark and the leaderboard:
+    # only the academy changes them.
+    for change in ("full_name = 'Topper Of The Year'", "phone = '9999999999'"):
+        with pytest.raises(asyncpg.InsufficientPrivilegeError):
+            await as_api.run(student, f"update app.profiles set {change} where id = $1", student.id)
+    # A general user's are their own to edit.
+    user = await world.user("user")
+    await as_api.run(user, "update app.profiles set full_name = 'Me' where id = $1", user.id)
 
 
 async def test_student_cannot_write_enrollments_payments_or_content(
@@ -175,6 +181,9 @@ async def test_student_cannot_write_enrollments_payments_or_content(
             "values ('everything', 'x', 'all_users')",
             (),
         ),
+        # Nobody's API session may edit or delete a payment, admin included.
+        ("update app.payments set amount = 0", ()),
+        ("delete from app.payments", ()),
     ]
     for statement, args in denied:
         with pytest.raises(asyncpg.InsufficientPrivilegeError):
@@ -185,7 +194,6 @@ async def test_student_cannot_write_enrollments_payments_or_content(
         "update app.enrollments set access_until = null, fee_amount = 0 returning 1",
         "update app.feature_access set mode = 'all_users' returning 1",
         "update app.lessons set body = 'defaced' returning 1",
-        "delete from app.payments returning 1",
         "delete from app.lessons returning 1",
     ]
     for statement in silent:
@@ -232,9 +240,13 @@ async def test_answer_keys_are_invisible_to_students_at_the_database(
     )
     assert len(await as_api.run(trainer, "select * from app.quiz_answer_keys")) >= 2
 
+    # Questions: not before the quiz opens, and not before the student has
+    # started it (which is what starts their clock).
+    assert await as_api.run(student, "select id from app.quiz_questions") == []
+    await as_api.run(student, "select * from app.start_quiz($1)", quiz["quiz"])
     questions = {r["id"] for r in await as_api.run(student, "select id from app.quiz_questions")}
     assert quiz["question"] in questions
-    assert upcoming["question"] not in questions  # not before the quiz opens
+    assert upcoming["question"] not in questions
 
 
 async def test_student_cannot_write_their_own_quiz_score(world: World, as_api: AsApi) -> None:
@@ -335,3 +347,99 @@ async def test_payment_must_belong_to_the_enrollments_student(
             bob.id,
             enrollment,
         )
+
+
+# --- Findings of the Phase 2 security review (L5) --------------------------------
+
+
+async def test_questions_are_hidden_until_the_student_has_started_the_quiz(
+    world: World, as_api: AsApi
+) -> None:
+    """Reading the questions without an attempt means reading them with no clock running."""
+    student = await world.student("spoken-english")
+    classmate = await world.student("spoken-english")
+    outsider = await world.student("ielts-preparation")
+    trainer = await world.user("trainer")
+    quiz = await world.quiz("spoken-english")
+    read = "select id from app.quiz_questions where quiz_id = $1"
+
+    assert await as_api.run(student, read, quiz["quiz"]) == []
+    # The number of questions is still there for the quiz list; the questions are not.
+    count = await as_api.run(student, "select app.quiz_question_count($1) as n", quiz["quiz"])
+    assert count[0]["n"] == 1
+    assert (await as_api.run(outsider, "select app.quiz_question_count($1) as n", quiz["quiz"]))[0][
+        "n"
+    ] is None
+
+    await as_api.run(student, "select * from app.start_quiz($1)", quiz["quiz"])
+    assert [r["id"] for r in await as_api.run(student, read, quiz["quiz"])] == [quiz["question"]]
+
+    # One student starting does not open the questions to anybody else.
+    assert await as_api.run(classmate, read, quiz["quiz"]) == []
+    assert await as_api.run(outsider, read, quiz["quiz"]) == []
+    # Staff manage the questions, so they always see them.
+    assert len(await as_api.run(trainer, read, quiz["quiz"])) == 1
+
+    # An attempt somebody else made up for the student is not possible either.
+    with pytest.raises(asyncpg.InsufficientPrivilegeError):
+        await as_api.run(
+            classmate,
+            "insert into app.quiz_attempts (quiz_id, user_id, started_at, deadline_at) "
+            "values ($1, $2, now(), now() + interval '1 hour')",
+            quiz["quiz"],
+            student.id,
+        )
+
+
+async def test_audit_log_accepts_only_the_entries_a_caller_may_write(
+    world: World, as_api: AsApi, admin_db: asyncpg.Pool[Any]
+) -> None:
+    student = await world.student("spoken-english")
+    user = await world.user("user")
+    trainer = await world.user("trainer")
+    admin = await world.user("admin")
+    blocked = await world.user("student", status="blocked")
+    insert = "insert into app.audit_log (actor_id, action, details) values ($1, $2, '{}'::jsonb)"
+
+    forged = (
+        "payment.recorded",
+        "student.blocked",
+        "team.member_created",
+        "quiz.results_exported",
+        "upload.completed",
+        "authx.sign_in",
+        "auth",
+        "profile.updated.extra",
+    )
+    for actor in (student, user):
+        for action in forged:
+            with pytest.raises(asyncpg.InsufficientPrivilegeError):
+                await as_api.run(actor, insert, actor.id, action)
+        # What they do write: their own sign-ins and password changes ...
+        for action in ("auth.sign_in", "auth.password_changed", "profile.updated"):
+            await as_api.run(actor, insert, actor.id, action)
+        # ... and never in somebody else's name.
+        with pytest.raises(asyncpg.InsufficientPrivilegeError):
+            await as_api.run(actor, insert, admin.id, "auth.sign_in")
+
+    # Staff write the admin actions, in their own name only.
+    await as_api.run(trainer, insert, trainer.id, "quiz.question_added")
+    await as_api.run(admin, insert, admin.id, "payment.recorded")
+    with pytest.raises(asyncpg.InsufficientPrivilegeError):
+        await as_api.run(trainer, insert, admin.id, "payment.recorded")
+
+    # A blocked account, and no caller at all, write nothing.
+    with pytest.raises(asyncpg.InsufficientPrivilegeError):
+        await as_api.run(blocked, insert, blocked.id, "auth.sign_in")
+    with pytest.raises(asyncpg.InsufficientPrivilegeError):
+        await as_api.run(None, insert, student.id, "auth.sign_in")
+
+    assert (
+        await admin_db.fetchval(
+            "select count(*) from app.audit_log where actor_id = any ($1::uuid[]) "
+            "and action = any ($2::text[])",
+            [student.id, user.id],
+            list(forged),
+        )
+        == 0
+    )
