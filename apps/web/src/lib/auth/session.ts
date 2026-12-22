@@ -36,7 +36,7 @@ export async function completeSignIn(next: string | null | undefined): Promise<S
     }
     const me = await call(() => api.GET("/api/v1/me", { headers: { "X-Device-Id": deviceId } }));
     if (me.must_change_password) return { ok: true, path: "/change-password" };
-    const home = me.role === "admin" ? "/admin" : "/";
+    const home = me.role === "admin" ? "/admin" : me.role === "trainer" ? "/admin/reviews" : "/";
     return { ok: true, path: safeNextPath(next, home) };
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;

@@ -71,12 +71,26 @@ describe("API gateway path filter", () => {
     );
   });
 
-  it.each([[[]], [[".."]], [["a", "..", "b"]], [["a/b"]], [["a%2fb"]], [["a?b"]], [[""]]])(
-    "refuses %j",
-    (segments) => {
-      expect(isForwardablePath(segments)).toBe(false);
-    },
-  );
+  it("forwards a file-style name such as an export", () => {
+    expect(isForwardablePath(["admin", "fees", "export.csv"])).toBe(true);
+  });
+
+  it.each([
+    [[]],
+    [[".."]],
+    [["."]],
+    [["a", "..", "b"]],
+    [["a..b"]],
+    [[".a"]],
+    [["a."]],
+    [["a/b"]],
+    [["a%2fb"]],
+    [["a?b"]],
+    [[""]],
+    [["a".repeat(65)]],
+  ])("refuses %j", (segments) => {
+    expect(isForwardablePath(segments)).toBe(false);
+  });
 });
 
 describe("Content Security Policy", () => {

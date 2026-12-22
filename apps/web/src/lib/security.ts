@@ -45,7 +45,9 @@ export function isForwardablePath(segments: readonly string[]): boolean {
   return (
     segments.length > 0 &&
     segments.length <= 8 &&
-    segments.every((s) => /^[A-Za-z0-9_-]{1,64}$/.test(s))
+    // Letters, digits, "_" and "-", with single dots only between them
+    // ("export.csv"). A segment can never be "." or "..", or start or end with a dot.
+    segments.every((s) => s.length <= 64 && /^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/.test(s))
   );
 }
 
