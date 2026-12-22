@@ -1,9 +1,13 @@
 import {
+  CalendarClock,
   ChevronRight,
   FileClock,
+  FileSearch,
+  IndianRupee,
   ShieldAlert,
   SlidersHorizontal,
   UserPlus,
+  UserRound,
   UserRoundX,
   Users,
   type LucideIcon,
@@ -16,7 +20,10 @@ import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { EmptyState } from "@/components/ui/state";
 import type { Overview, StudentSummary } from "@/lib/api/server";
-import { cn, formatDate, formatRupees } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
+
+import { CourseFeeTable, DaysLeft } from "./fees/course-fee-table";
+import { formatInr, isPositiveAmount, plural } from "./format";
 
 function Stat({
   label,
@@ -38,7 +45,7 @@ function Stat({
       <span className="flex items-center justify-between gap-2">
         <span className="text-muted text-sm font-medium">{label}</span>
         <Icon
-          className={cn("size-5", attention ? "text-danger" : "text-muted")}
+          className={cn("size-5 shrink-0", attention ? "text-danger" : "text-muted")}
           aria-hidden="true"
         />
       </span>
@@ -58,11 +65,18 @@ function Stat({
 
 function StatusBadge({ student }: { student: StudentSummary }) {
   if (student.status === "blocked") return <Badge tone="danger">Blocked</Badge>;
-  if (student.must_change_password) return <Badge tone="info">Not logged in yet</Badge>;
+  if (student.must_change_password) return <Badge tone="info">Not signed in yet</Badge>;
   return <Badge tone="success">Active</Badge>;
 }
 
-/** Admin dashboard. Pure presentation: every number comes from the API. */
+const seeAll =
+  "text-accent inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4";
+const rowLink = "hover:bg-surface-2 flex items-center gap-3 px-4 py-3 sm:px-5";
+
+/**
+ * Admin dashboard. Pure presentation: every number comes from the API, and
+ * each tile links to the screen that lists what it counts.
+ */
 export function AdminDashboard({
   overview,
   recent,
@@ -70,9 +84,12 @@ export function AdminDashboard({
   overview: Overview;
   recent: StudentSummary[];
 }) {
+  // A ratio for the progress bar only; the amounts themselves are shown as sent.
   const total = Number(overview.fees_total);
-  const collected = Number(overview.fees_collected);
-  const collectedPct = total > 0 ? (collected / total) * 100 : 0;
+  const collectedPct = total > 0 ? (Number(overview.fees_collected) / total) * 100 : 0;
+  const active = Math.max(0, overview.students - overview.students_blocked);
+  const days = overview.access_expiring_days;
+  const toReview = overview.submissions_pending + overview.submissions_in_review;
 
   return (
     <div className="flex flex-col gap-6">
@@ -93,27 +110,59 @@ export function AdminDashboard({
         <Stat
           label="Students"
           value={String(overview.students)}
-          note={`${overview.general_users} free account${overview.general_users === 1 ? "" : "s"}`}
+          note={`${active} active`}
           icon={Users}
           href="/admin/students"
         />
         <Stat
           label="Blocked"
           value={String(overview.students_blocked)}
+          note={overview.students_blocked > 0 ? "Cannot sign in" : "Nobody is blocked"}
           icon={UserRoundX}
           attention={overview.students_blocked > 0}
           href="/admin/students?status=blocked"
         />
         <Stat
-          label="To review"
+          label="Free accounts"
+          value={String(overview.general_users)}
+          note="Signed up, not enrolled"
+          icon={UserRound}
+          href="/admin/students/new?from=existing"
+        />
+        <Stat
+          label="Team"
+          value={String(overview.staff)}
+          note="Admins and trainers"
+          icon={Users}
+          href="/admin/team"
+        />
+        <Stat
+          label="Waiting for review"
           value={String(overview.submissions_pending)}
           note="Resumes and LinkedIn"
           icon={FileClock}
+          attention={overview.submissions_pending > 0}
+          href="/admin/reviews?status=pending"
+        />
+        <Stat
+          label="In review"
+          value={String(overview.submissions_in_review)}
+          note="Started, feedback not sent"
+          icon={FileSearch}
+          href="/admin/reviews?status=in_review"
+        />
+        <Stat
+          label={`Access ending in ${plural(days, "day")}`}
+          value={String(overview.access_expiring_count)}
+          note={overview.access_expiring_count > 0 ? "Extend or follow up" : "Nobody soon"}
+          icon={CalendarClock}
+          attention={overview.access_expiring_count > 0}
+          href={`/admin/students?expiring=${days}`}
         />
         <Stat
           label="Security flags"
           value={String(overview.security_flags_open)}
-          note={overview.security_flags_open > 0 ? "Needs a look" : "All clear"}
+          note={overview.security_flags_open > 0 ? "Open, needs a look" : "All clear"}
           icon={ShieldAlert}
           attention={overview.security_flags_open > 0}
         />
@@ -122,26 +171,35 @@ export function AdminDashboard({
       <Card>
         <CardHeader>
           <CardTitle>Fees</CardTitle>
-          <span className="text-muted text-sm">Worked out from enrolments and payments</span>
+          <Link href="/admin/fees" className={seeAll}>
+            Open fees
+          </Link>
         </CardHeader>
         <CardBody>
           <dl className="grid grid-cols-3 gap-3">
             <div>
               <dt className="text-muted text-sm">Total</dt>
               <dd className="text-base font-bold tabular-nums sm:text-xl">
-                {formatRupees(overview.fees_total)}
+                {formatInr(overview.fees_total)}
               </dd>
             </div>
             <div>
               <dt className="text-muted text-sm">Collected</dt>
               <dd className="text-success text-base font-bold tabular-nums sm:text-xl">
-                {formatRupees(overview.fees_collected)}
+                <Link
+                  href="/admin/fees?view=payments"
+                  className="underline-offset-4 hover:underline"
+                >
+                  {formatInr(overview.fees_collected)}
+                </Link>
               </dd>
             </div>
             <div>
-              <dt className="text-muted text-sm">Pending</dt>
+              <dt className="text-muted text-sm">Due</dt>
               <dd className="text-base font-bold tabular-nums sm:text-xl">
-                {formatRupees(overview.fees_pending)}
+                <Link href="/admin/fees?state=due" className="underline-offset-4 hover:underline">
+                  {formatInr(overview.fees_pending)}
+                </Link>
               </dd>
             </div>
           </dl>
@@ -150,17 +208,137 @@ export function AdminDashboard({
             value={collectedPct}
             label={`${Math.round(collectedPct)}% of fees collected`}
           />
-          <p className="text-muted mt-2 text-sm">{Math.round(collectedPct)}% collected</p>
+          <p className="text-muted mt-2 text-sm">
+            {Math.round(collectedPct)}% collected. Worked out from enrolments and payments.
+          </p>
         </CardBody>
       </Card>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Access ending soon</CardTitle>
+            <Link
+              href={`/admin/fees?view=expiring${days === 7 ? "" : `&days=${days}`}`}
+              className={seeAll}
+            >
+              See all
+            </Link>
+          </CardHeader>
+          {overview.access_expiring.length === 0 ? (
+            <EmptyState
+              icon={<CalendarClock aria-hidden="true" />}
+              title="Nobody's access ends soon"
+              description={`No course access ends in the next ${plural(days, "day")}.`}
+              className="py-6"
+            />
+          ) : (
+            <ul className="divide-border mt-2 divide-y">
+              {overview.access_expiring.map((item) => (
+                <li key={item.enrollment_id}>
+                  <Link href={`/admin/students/${item.student_id}`} className={rowLink}>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{item.full_name}</span>
+                      <span className="text-muted block truncate text-sm">
+                        {item.course_title} · until {formatDate(item.access_until)}
+                      </span>
+                    </span>
+                    <DaysLeft days={item.days_left} />
+                    <ChevronRight className="text-muted size-5 shrink-0" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Highest dues</CardTitle>
+            <Link href="/admin/students?fee=due&sort=due" className={seeAll}>
+              See all
+            </Link>
+          </CardHeader>
+          {overview.top_pending_dues.length === 0 ? (
+            <EmptyState
+              icon={<IndianRupee aria-hidden="true" />}
+              title="Nothing is due"
+              description="Every student has paid in full."
+              className="py-6"
+            />
+          ) : (
+            <ul className="divide-border mt-2 divide-y">
+              {overview.top_pending_dues.map((item) => (
+                <li key={item.student_id}>
+                  <Link href={`/admin/students/${item.student_id}`} className={rowLink}>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{item.full_name}</span>
+                      <span className="text-muted block truncate text-sm">
+                        Paid {formatInr(item.total_paid)} of {formatInr(item.total_fee)}
+                        {item.next_due_on ? ` · next due ${formatDate(item.next_due_on)}` : ""}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-right">
+                      <span className="block font-semibold tabular-nums">
+                        {formatInr(item.total_due)}
+                      </span>
+                      <span className="text-muted block text-xs">due</span>
+                    </span>
+                    <ChevronRight className="text-muted size-5 shrink-0" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Reviews</CardTitle>
+          <Link href="/admin/reviews" className={seeAll}>
+            Open the queue
+          </Link>
+        </CardHeader>
+        <CardBody>
+          <p>
+            {toReview === 0 ? (
+              "Nothing is waiting. Every resume and LinkedIn profile has feedback."
+            ) : (
+              <>
+                <Link
+                  href="/admin/reviews?status=pending"
+                  className="font-semibold underline underline-offset-4"
+                >
+                  {overview.submissions_pending} waiting
+                </Link>{" "}
+                and{" "}
+                <Link
+                  href="/admin/reviews?status=in_review"
+                  className="font-semibold underline underline-offset-4"
+                >
+                  {overview.submissions_in_review} in review
+                </Link>
+                . The oldest come first in the queue.
+              </>
+            )}
+          </p>
+        </CardBody>
+      </Card>
+
+      {overview.course_fees.length > 0 ? (
+        <section aria-labelledby="course-fees" className="flex flex-col gap-3">
+          <h2 id="course-fees" className="text-lg font-semibold">
+            Fees by course
+          </h2>
+          <CourseFeeTable rows={overview.course_fees} />
+        </section>
+      ) : null}
 
       <Card>
         <CardHeader>
           <CardTitle>Newest students</CardTitle>
-          <Link
-            href="/admin/students"
-            className="text-accent inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4"
-          >
+          <Link href="/admin/students" className={seeAll}>
             See all
           </Link>
         </CardHeader>
@@ -179,10 +357,7 @@ export function AdminDashboard({
           <ul className="divide-border mt-2 divide-y">
             {recent.map((student) => (
               <li key={student.id}>
-                <Link
-                  href={`/admin/students/${student.id}`}
-                  className="hover:bg-surface-2 flex items-center gap-3 px-4 py-3 sm:px-5"
-                >
+                <Link href={`/admin/students/${student.id}`} className={rowLink}>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="truncate font-semibold">{student.full_name}</span>
@@ -197,17 +372,16 @@ export function AdminDashboard({
                     </span>
                   </span>
                   <span className="shrink-0 text-right">
-                    <span
-                      className={cn(
-                        "block font-semibold tabular-nums",
-                        Number(student.total_due) > 0 ? "text-text" : "text-success",
-                      )}
-                    >
-                      {Number(student.total_due) > 0 ? formatRupees(student.total_due) : "Paid"}
-                    </span>
-                    {Number(student.total_due) > 0 ? (
-                      <span className="text-muted block text-xs">due</span>
-                    ) : null}
+                    {isPositiveAmount(student.total_due) ? (
+                      <>
+                        <span className="block font-semibold tabular-nums">
+                          {formatInr(student.total_due)}
+                        </span>
+                        <span className="text-muted block text-xs">due</span>
+                      </>
+                    ) : (
+                      <span className="text-success block font-semibold">Paid</span>
+                    )}
                   </span>
                   <ChevronRight className="text-muted size-5 shrink-0" aria-hidden="true" />
                 </Link>

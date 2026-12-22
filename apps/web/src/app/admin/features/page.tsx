@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 
 import { FeatureAccessEditor } from "@/features/admin/feature-access-editor";
+import { requireAdmin } from "@/features/admin/require-role";
 import { call, serverApi } from "@/lib/api/server";
 
 export const metadata: Metadata = { title: "Access" };
 
 export default async function FeaturesPage() {
+  await requireAdmin();
   const api = await serverApi();
   const [features, courses] = await Promise.all([
     call(() => api.GET("/api/v1/admin/features")),

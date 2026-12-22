@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { AdminDashboard } from "@/features/admin/dashboard";
-import { call, serverApi } from "@/lib/api/server";
+import { DashboardScreen } from "@/features/admin/dashboard/dashboard-screen";
+import { requireAdmin } from "@/features/admin/require-role";
+import { requireMe } from "@/lib/auth/guard";
 
 export const metadata: Metadata = { title: "Admin" };
 
 export default async function AdminPage() {
-  const api = await serverApi();
-  const [overview, students] = await Promise.all([
-    call(() => api.GET("/api/v1/admin/overview")),
-    call(() => api.GET("/api/v1/admin/students", { params: { query: { limit: 5 } } })),
-  ]);
-  return <AdminDashboard overview={overview} recent={students.items} />;
+  // A trainer's home is the review queue.
+  const me = await requireMe();
+  if (me.role === "trainer") redirect("/admin/reviews");
+  await requireAdmin();
+  return <DashboardScreen />;
 }
