@@ -49,7 +49,7 @@ Status words used below:
 | Control | Where | Status |
 | --- | --- | --- |
 | Signature, expiry, issuer and audience verified on every request | `app/core/security.py` | **Tested**: `test_bad_tokens_are_rejected`, `test_unsigned_token_is_rejected`; **Verified** against real Supabase tokens (ES256 via JWKS) |
-| Session in Secure, httpOnly, SameSite cookies; nothing in localStorage | `apps/web/src/lib/supabase/server.ts`, `src/proxy.ts` | **Verified** in a browser (cookie flags; page script cannot see a token). **Tested**: source scan forbids browser storage and browser-side Supabase clients. `Secure` is on in production builds only, because local development uses http |
+| Session in Secure, httpOnly, SameSite cookies; no token or personal data in localStorage (the only entry is the upload note described under "Known gaps") | `apps/web/src/lib/supabase/server.ts`, `src/proxy.ts` | **Verified** in a browser (cookie flags; page script cannot see a token). **Tested**: source scan forbids browser storage and browser-side Supabase clients. `Secure` is on in production builds only, because local development uses http |
 | Short-lived access tokens with refresh rotation | Supabase Auth default (1 hour, rotating refresh tokens); refreshed in `src/proxy.ts` | **Built**: relies on Supabase settings; keep "refresh token rotation" on in the dashboard |
 | Logout ends access immediately | `app.auth_context()` checks the session row | **Tested**: `test_logout_ends_access_immediately`. **Verified** on the development project |
 | Blocking a student ends access immediately | Same check, on account status; plus a ban at Supabase | **Tested**: `test_blocking_ends_access_on_the_next_request`. **Verified** in a browser |
