@@ -6,18 +6,20 @@ Status words: **done**, **in progress**, **blocked**, **not started**.
 
 | # | Task | Status | Notes |
 | --- | --- | --- | --- |
-| 0 | Groundwork: shared components, test storage, performance measurement | in progress | |
-| 1 | Content structure: courses, modules, lessons, levels, draft/publish, reorder | in progress | Database contract being written |
-| 2 | Media: direct upload to storage with progress and resume, signed playback, video resume | not started | |
-| 3 | Lesson progress and course completion | not started | |
-| 4 | Quizzes: server-side timing and scoring, autosave, bulk paste, results, export | not started | |
-| 5 | Leaderboard and last week's toppers | not started | |
-| 6 | Students: search, filters, reset password, devices, upgrade user, edit enrolments | not started | |
-| 7 | Fees and payments, CSV export, course reports, student fee page | not started | |
-| 8 | Reviews: resume upload, LinkedIn submission, review queue | not started | |
-| 9 | Library and library manager | not started | |
-| 10 | Admin team with roles, audit log screen, dashboard additions | not started | |
-| 11 | Hardening: section-8 risk tests, performance budget, full review, docs | not started | |
+| 0 | Groundwork: shared components, test storage, performance measurement | in progress | Components, upload helper and device check done. Tests use an in-memory file store. Performance measurement not set up yet |
+| 1 | Content structure: courses, modules, lessons, levels, draft/publish, reorder | in progress | Database and API done and tested. Screens being built |
+| 2 | Media: direct upload to storage with progress and resume, signed playback, video resume | in progress | Database and API done and tested against the in-memory store. Screens being built. Not yet run against real R2 |
+| 3 | Lesson progress and course completion | in progress | Database and API done and tested. Screens being built |
+| 4 | Quizzes: server-side timing and scoring, autosave, bulk paste, results, export | in progress | Database and API done and tested. Screens being built |
+| 5 | Leaderboard and last week's toppers | in progress | Database and API done and tested. Screens being built |
+| 6 | Students: search, filters, reset password, devices, upgrade user, edit enrolments | in progress | Database and API done and tested. Screens being built |
+| 7 | Fees and payments, CSV export, course reports, student fee page | in progress | Database and API done and tested. Screens being built |
+| 8 | Reviews: resume upload, LinkedIn submission, review queue | in progress | Database and API done and tested. Screens being built |
+| 9 | Library and library manager | in progress | Database and API done and tested. Screens being built |
+| 10 | Admin team with roles, audit log screen, dashboard additions | in progress | Database and API done and tested. Screens being built |
+| 11 | Hardening: section-8 risk tests, performance budget, full review, docs | in progress | Independent security review of the API running |
+
+The API has 114 routes and its full test suite passes locally. The ten Phase 2 migrations are not yet applied to the development Supabase project.
 
 ## Blocked
 
