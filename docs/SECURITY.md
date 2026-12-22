@@ -36,10 +36,10 @@ Status words used below:
 | --- | --- | --- |
 | Only the Supabase URL and publishable key are public | `apps/web/src/env.ts`; server settings are in `env.server.ts`, which cannot be bundled for the browser | **Tested**: `tests/unit/no-secrets.test.ts` allows only five named public settings; CI greps the built bundle for secret names |
 | Service key, signing keys, database URL live only in the API's environment | `apps/api/app/core/config.py` | **Tested**: same grep; the web app has no such settings at all |
-| No answer keys, scoring, pricing or access rules in front-end code | Web components receive already-decided results as props | **Tested** for answer keys (`test_quiz_questions_never_include_the_answer`). Scoring and pricing endpoints are Phase 2 |
+| No answer keys, scoring, pricing or access rules in front-end code | Web components receive already-decided results. Quiz start, timing and scoring run in database functions; the browser sends only the chosen option | **Tested**: `test_quiz_questions_never_include_the_answer`, `test_early_finisher_cannot_learn_which_answers_were_right`, and the student quiz tests search every response of a running attempt for the key |
 | No public source maps, no debug logs | `next.config.ts` (`productionBrowserSourceMaps: false`, `removeConsole`) | **Tested**: e2e "the production build ships no source maps"; lint forbids `console.log` |
 | Production bundle is minified | Next.js default | **Verified** |
-| Admin screens are not rendered for non-admins | `apps/web/src/app/admin/layout.tsx` | **Verified**: a student opening `/admin` gets "not found"; see limitation below |
+| Admin screens are not rendered for non-admins | `apps/web/src/app/admin/layout.tsx`; every admin page calls `requireAdmin()` or, for the review queue only, `requireStaff()` (`features/admin/require-role.ts`) | **Tested**: `tests/unit/admin-guard.test.ts` fails the build if any admin page lacks the check; `admin-people-roles.test.tsx`. **Verified**: a student opening `/admin` gets "not found"; see limitation below |
 | Secret scanning fails the build | `.github/workflows/ci.yml`, `.gitleaks.toml` | **Tested** in CI: scans the whole history and the working tree on every push |
 
 **Limitation, stated honestly.** Next.js serves script files as public static files. The server never sends a non-admin a page that references the admin scripts, but someone who guesses a script's hashed file name could download it. Those files contain form layout and labels only: no data, no secrets, no rules. Every admin action is enforced by the API. Fully hiding the files would need them served through an authenticated route, which is not done.
@@ -81,7 +81,14 @@ Status words used below:
 | Parameterised queries only | asyncpg bound parameters; ruff `S608` | **Tested**: `test_sql_injection_attempts_are_inert` |
 | Presigned URLs last minutes and are issued only after an access check | `app/modules/catalog.py`, `core/media_tokens.py` | **Tested** against a fake store: expired, tampered, other user, other session, enrolment ended. **Not verified** against real R2 |
 | Storage locations never sent to the browser | Lesson responses carry asset ids, not keys | **Tested**: `test_lesson_response_never_reveals_where_files_are_stored` |
-| Uploads: real file type checked by content, size limits, random names, private bucket | Random storage keys and a private bucket are in the design | **Not built**: there is no upload endpoint in Phase 1. It must include content sniffing and size limits when added |
+| Uploads go straight from the browser to a private bucket in parts | `app/modules/uploads.py`, `app/integrations/storage.py`, `app.uploads` register. The database picks a random storage name; the browser never chooses or sees it | **Tested** (`tests/test_uploads.py`, 50+ tests) against an in-memory store, and **verified** end to end against a local S3-compatible server. **Not verified** against real R2 |
+| Real file type decided from the file's bytes, not its name or declared type | Magic numbers; for Word/PowerPoint/Excel files the zip directory is parsed and must list the real document entries; macro-enabled files and legacy `.doc`/`.ppt`/`.xls` are refused | **Tested**: `test_content_type_is_worked_out_from_the_bytes`, `test_fake_word_documents_are_refused_and_deleted`, `test_legacy_office_files_are_not_accepted_anywhere` |
+| Size limits per kind of file | `app.upload_rules` (resume 5 MB, video 2 GB, audio 200 MB, PDF and other files 50 MB); each part address is signed for one exact size; real size re-checked after upload | **Tested**: `test_oversize_file_is_rejected`, `test_part_url_signs_the_content_length`. Whether R2 enforces the signed size is **not verified**; the check at completion is the second line |
+| Who may upload what | Lesson files: admins only. Resumes: accounts with the resume-review feature, own uploads only | **Tested**: other people's uploads answer 404 on every upload route |
+| No orphaned files | Every object storage is asked to hold has a row in `app.uploads`. A refused, cancelled, failed or deleted item is marked `discarded` and its object is deleted in the same request; a sweep clears uploads abandoned for 24 h (runs on ordinary admin requests, at most every 10 minutes) | **Tested**: `test_failed_resume_submit_leaves_the_upload_discarded`, `test_abandoned_uploads_are_swept_by_ordinary_admin_requests`, lesson and asset deletion tests. **Verified**: after the end-to-end run the bucket was empty |
+| Links are https only | Lesson links, library items and LinkedIn URLs are validated by the API and again by the database; LinkedIn links must be on `linkedin.com` | **Tested**: `test_linkedin_link_host_is_checked_strictly` and the web's "strict LinkedIn link" tests |
+| CSV exports cannot run formulas | Cells starting with `=`, `+`, `-`, `@`, tab or return get a leading `'`; every cell quoted | **Tested**: `test_csv_exports_neutralise_formulas_and_are_admin_only`, quiz export tests |
+| Database errors never reach the caller | Rule violations map to fixed messages (`DATABASE_RULES`); data and constraint errors become a generic 422 | **Tested**: `test_database_refusals_become_a_plain_422`, `test_nul_character_is_refused_in_every_body_and_address` |
 
 ### 5. Web and API hardening
 
@@ -95,6 +102,13 @@ Status words used below:
 | Rate limits per user and per IP; request size limit; capped page sizes | `core/ratelimit.py`, `core/middleware.py`, `core/schemas.py` | **Tested** |
 | In production: API docs off, generic errors, no stack traces | `app/main.py`, `core/errors.py` | **Tested**: `test_errors_never_leak_internals` |
 | Gateway forwards only well-formed API paths | `isForwardablePath` | **Tested** |
+| Requests from other sites are refused, including reads | The gateway refuses any request whose `Sec-Fetch-Site` is not `same-origin` or `none`, so a link on another site cannot trigger an export or a logged lesson open | **Tested**: `tests/unit/gateway.test.ts`, `security.test.ts` |
+| Gateway passes on a redirect only to file storage | A `Location` from the API is forwarded only when it points at a configured storage origin (`STORAGE_ORIGINS`) | **Tested**: `gateway.test.ts` "redirects from the API" |
+| Request size capped before the body is read | `Content-Length` checked first, then a counting reader | **Tested**: `gateway.test.ts` "request size" |
+| Client address cannot be forged | `TRUSTED_IP_HEADER` names the header the host sets; for `X-Forwarded-For` the entry is counted from the right (`TRUSTED_PROXY_HOPS`) | **Tested**: `security.test.ts` "client address". Must be set for the chosen host before launch |
+| Signing out leaves nothing behind in the tab | Query cache cleared, upload notes removed, full page load to the login page | **Tested**: `session-cleanup.test.tsx` |
+| Email links cannot silently switch accounts | An already signed-in browser that opens a confirmation link is asked first (`/auth/switch`); a link from another site cannot sign anyone out | **Tested**: `auth-routes.test.ts` |
+| Bulk input cannot stall the API | Quiz paste parser runs in linear time, off the event loop, with a line-length cap | **Tested**: `test_paste_patterns_run_in_linear_time`, `test_parsing_a_paste_does_not_hold_up_other_requests` |
 
 ### 6. Content protection
 
@@ -102,10 +116,13 @@ Status words used below:
 | --- | --- | --- |
 | Signed media URLs tied to user and session, short expiry | Decision 27 | **Tested** (see section 4) |
 | Watermark with the student's name and phone on pages | `components/shell/watermark.tsx`, on every student page | **Tested** (content and escaping). **Verified** in a browser |
-| Watermark over video | | **Not built**: there is no video player yet |
+| Watermark over video | `features/learn/media-player.tsx`: a moving name-and-phone overlay inside the player, kept in fullscreen because the wrapper, not the video, goes fullscreen | **Tested** in unit tests. Browser check pending in the QA pass |
+| The video element cannot be reached with the mouse | No native controls; the video takes no pointer input and sits under a transparent layer, so the browser's "Save video as" menu (including Firefox's Shift+right-click) has nothing to act on. No fullscreen button on iPhone, where only bare-video fullscreen exists | **Tested** in unit tests (jsdom). **Not verified** on real Firefox or iPhone |
+| Media links are bound to their purpose | A lesson link cannot open a submission file or the reverse | **Tested**: `test_media_token_is_bound_to_its_purpose` |
+| Students cannot rename themselves | Name and phone on the watermark and leaderboard are set by the academy only; refused by the API and by a database trigger | **Tested**: `test_student_cannot_change_the_name_on_the_leaderboard` |
 | Device limit (2 devices, one at a time) | `app.register_device()`, `DeviceDep` | **Tested**: `test_student_is_limited_to_two_devices_and_one_at_a_time` |
 | Every lesson and file access logged | `app.log_access()` | **Tested**: `test_every_lesson_and_file_open_is_logged` |
-| Unusual patterns flagged | More than 25 different lessons in 10 minutes raises a flag; hitting the device limit raises a flag | **Tested**: `test_opening_many_lessons_quickly_raises_a_flag`. The admin screen to review flags is Phase 2; the dashboard shows the count |
+| Unusual patterns flagged | More than 25 different lessons in 10 minutes raises a flag; hitting the device limit raises a flag | **Tested**: `test_opening_many_lessons_quickly_raises_a_flag`. There is no screen that lists flags yet; the dashboard shows the count |
 | Encrypted streaming vs plain signed files | Compared in DECISIONS.md (28); recommendation: plain signed files | To be confirmed |
 
 No technical measure stops a determined enrolled student from recording their screen. The aim is that sharing is inconvenient and traceable.
@@ -138,8 +155,38 @@ No technical measure stops a determined enrolled student from recording their sc
 | Forged or unsigned token | `test_unsigned_token_is_rejected`, `test_bad_tokens_are_rejected` | 401 |
 | Self-promotion to admin | `test_student_cannot_promote_themselves`, `test_user_cannot_change_their_own_role_through_profile_update` | Refused |
 | SQL injection strings | `test_sql_injection_attempts_are_inert` | Treated as text |
+| Reading quiz questions without starting the clock | `test_questions_cannot_be_read_without_starting_an_attempt`; `test_questions_are_hidden_until_the_student_has_started_the_quiz` (database) | No route; 0 rows |
+| Second attempt, late answers, client-set time or score | `tests/test_quiz_student.py` (one attempt under a race, refused after the deadline, extra fields rejected) | Refused |
+| Learning the right answers before the quiz closes | `test_early_finisher_cannot_learn_which_answers_were_right` | No right/wrong marks or key until the quiz ends |
+| Another student's upload, attempt, submission, payment or device | Owner checks in `test_uploads.py`, `test_quiz_student.py`, `test_reviews.py`, `test_fees.py`, `test_devices.py` | 404 / 403 |
+| A file that lies about its type | `test_fake_word_documents_are_refused_and_deleted`, HTML-as-PDF and EXE-as-video cases in `test_uploads.py` | 422, object deleted |
+| Trainer reaching admin data | `test_trainer_reviews_but_touches_nothing_else`, `test_people_admin_routes_reject_users_students_and_trainers`, `test_trainer_results_carry_no_email_or_phone` | 403 / fields withheld |
+| Editing or deleting a payment | `test_payments_cannot_be_edited_or_deleted_by_any_route` | No route; database right revoked |
+| Double-recorded payment | `test_same_idempotency_key_never_records_a_second_payment` | One row |
+| Removing the last admin, or yourself | `test_the_last_active_admin_cannot_be_removed`, `test_admin_cannot_demote_or_remove_themself` | 409 |
+| Removed admin keeps student access | `test_removed_admin_becomes_a_plain_user_at_once_and_is_not_a_student` | Becomes a general user on the next request |
+| Forging audit entries | `test_audit_log_accepts_only_the_entries_a_caller_may_write`, `test_audit_log_cannot_be_written_or_altered_through_the_api` | Refused |
+| Beating the "3 waiting submissions" limit with parallel requests | `test_pending_limit_holds_under_concurrent_submissions` | Exactly 3 accepted |
 
-Totals at the time of writing: API 108 tests, web 128 unit tests, 9 end-to-end checks, all passing in CI.
+Totals at the time of writing: API 359 tests, web 564 unit tests, 9 end-to-end checks.
+
+### The five risks of the old app
+
+Section 8 of `OLD_APP_OVERVIEW.md` lists five risks. Each is closed and has a test that proves it:
+
+| Old risk | Closed by | Proof |
+| --- | --- | --- |
+| Admin-only writes were not enforced by the server | `AdminDep` on every admin route, and row-level security behind it | `test_non_admins_are_rejected_by_every_admin_route`, `test_people_admin_routes_reject_users_students_and_trainers`, `test_student_cannot_write_enrollments_payments_or_content` |
+| Blocked or expired students kept access | Status and enrolment are read from the database on every request | `test_blocking_ends_access_on_the_next_request`, `test_expired_or_paused_enrollment_gives_no_access`, `test_blocked_student_sees_nothing_at_the_database` |
+| Quiz answers were readable in the browser | Keys live in a staff-only table; questions come only from a started attempt; scoring is in the database | `test_quiz_questions_never_include_the_answer`, `test_answer_keys_are_invisible_to_students_at_the_database`, `test_early_finisher_cannot_learn_which_answers_were_right` |
+| Enrolment rules were enforced only in the browser | `ensure_course_access` and `app.has_course_access()` | `test_student_cannot_open_a_lesson_of_another_course`, `test_general_user_cannot_open_any_lesson`, media and progress tests for other-course students |
+| Students could read each other's data | Row-level security scopes every table to its owner | `test_student_sees_only_their_own_rows`, `test_student_cannot_read_another_student`, `test_student_sees_only_their_own_fees_and_payments` |
+
+### Independent review
+
+After Phase 2 was built, two reviewers who did not write the code examined the API with the database, and the web app. Neither found a critical or high issue. The API review found 2 medium and 8 low issues; the web review 3 medium and 8 low. All were fixed, each with a regression test, except the items listed under "Known gaps".
+
+An end-to-end script was also run against the development Supabase project with a local S3-compatible server (39 checks, all passing): an admin uploads a two-part video with a resume in the middle, an enrolled student plays it with seeking and resumes from a saved position, and a student of another course, a general user, a blocked student and a caller with no session are all refused; a file that lies about its type is rejected; after the lesson is deleted the bucket is empty.
 
 In addition, these were run by hand against the development Supabase project. A new account whose sign-up metadata claimed `role: admin` came out as a plain `user`. With a real student's token: calling Supabase's own data API for our tables (nothing returned), opening `/admin` (not found), calling the admin API through the gateway (403), and using the session after logout (401).
 
@@ -179,13 +226,18 @@ In rough order of importance:
 
 1. **Sign-up emails are not sent yet.** Sign-up, confirmation links and password reset work, but the project has no email sender for real addresses.
 2. **CAPTCHA, Google sign-in and real email sending are not switched on.** They need accounts and keys (DECISIONS.md, "To switch on").
-3. **No file uploads and no real storage.** Content-type sniffing and size limits must be part of the upload endpoint when it is written.
-4. **No video player, so no video watermark.**
+3. **Nothing has run against real Cloudflare R2.** Uploads, signed part sizes, forced content types and playback are tested against an in-memory store and a local S3-compatible server only. Before launch: confirm a part sent with the wrong size is refused, and add a bucket rule that aborts incomplete uploads after one day.
+4. **The video player's protections are not verified on real Firefox or iPhone.** They are tested in a simulated browser only. Reader view and printing remove the page watermark from lesson text; that is inherent to an overlay.
 5. **Nobody is notified of security flags.**
 6. **No two-factor sign-in for admins.** Supabase Auth supports authenticator apps for free; recommended before go-live.
 7. **Rate-limit counters are in memory**, per server instance, and reset on restart.
 8. **Admin script files are public static files** (section 1 limitation).
 9. **Rotate the development project's secret key and database password** before the project is used for anything beyond local development.
+10. **Device binding covers lessons, files and quizzes**, not the course outline, leaderboard, fees or reviews.
+11. **Calls to storage and to Supabase Auth happen before the database commit.** If the commit then fails, a deleted file or a changed password is not rolled back. The window is small and the next cleanup or admin action corrects it.
+12. **The upload helper keeps a note in the browser's local storage** so an interrupted upload can continue: a hash and the upload id, no file name, removed after 24 hours and on sign-out. The id is not a credential.
+13. **An admin's search text is sent to the API in the address of the request**, so the host's access logs must not record query strings.
+14. **`TRUSTED_IP_HEADER` and `STORAGE_ORIGINS` must be set for the real host**, or rate limits can be dodged and media links will be refused.
 
 ## Before going live
 
