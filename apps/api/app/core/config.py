@@ -55,6 +55,22 @@ class Settings(BaseSettings):
     # Only for a local S3-compatible server in development. Leave unset for R2.
     r2_endpoint_url: str | None = None
 
+    # Email (optional). Resend is used when its key and EMAIL_FROM are set,
+    # otherwise SMTP when SMTP_HOST and a From address are set, otherwise
+    # nothing is sent and mail waits in the outbox.
+    resend_api_key: SecretStr | None = None
+    email_from: str | None = None
+    smtp_host: str | None = None
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_from: str | None = None
+    smtp_starttls: bool = True
+    # Lets the background sender claim mail without a signed-in user. Its hash
+    # must also be stored in app.service_keys (see the deployment guide).
+    outbox_worker_key: SecretStr | None = None
+    outbox_interval_seconds: int = Field(default=60, ge=0, le=3600)
+
     # Limits.
     rate_limit_ip_per_minute: int = Field(default=300, ge=1)
     rate_limit_user_per_minute: int = Field(default=120, ge=1)

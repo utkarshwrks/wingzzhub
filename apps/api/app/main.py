@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -10,6 +12,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 
+from app.core import outbox
 from app.core.config import Settings, get_settings
 from app.core.db import create_pool
 from app.core.errors import install_error_handlers
@@ -18,6 +21,7 @@ from app.core.media_tokens import MediaTokenSigner
 from app.core.middleware import RequestMiddleware
 from app.core.ratelimit import RateLimiter
 from app.core.security import TokenVerifier
+from app.integrations.email import build_email_sender
 from app.integrations.storage import StaleUploadSweeper, build_storage
 from app.integrations.supabase_admin import SupabaseAuthAdmin
 from app.modules import (
@@ -65,8 +69,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if not hasattr(app.state, "auth_admin"):
             app.state.auth_admin = SupabaseAuthAdmin(settings)
         try:
-            yield
+            outbox_task: asyncio.Task[None] | None = None
+            worker_key = (
+                settings.outbox_worker_key.get_secret_value() if settings.outbox_worker_key else ""
+            )
+            if (
+                app.state.email_sender is not None
+                and len(worker_key) >= 32
+                and settings.outbox_interval_seconds > 0
+            ):
+                outbox_task = asyncio.create_task(
+                    outbox.run_loop(
+                        app.state.pool,
+                        app.state.email_sender,
+                        worker_key,
+                        settings.outbox_interval_seconds,
+                    )
+                )
+            try:
+                yield
+            finally:
+                if outbox_task is not None:
+                    outbox_task.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await outbox_task
         finally:
+            if app.state.email_sender is not None:
+                await app.state.email_sender.aclose()
             await app.state.auth_admin.aclose()
             await app.state.pool.close()
 
@@ -87,6 +116,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.verifier = TokenVerifier(settings)
     app.state.media_signer = MediaTokenSigner(settings.media_signing_key.get_secret_value())
     app.state.storage = build_storage(settings)
+    app.state.email_sender = build_email_sender(settings)
     app.state.upload_sweeper = StaleUploadSweeper()
     app.state.ip_limiter = RateLimiter(settings.rate_limit_ip_per_minute)
     app.state.user_limiter = RateLimiter(settings.rate_limit_user_per_minute)
