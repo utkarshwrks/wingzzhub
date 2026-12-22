@@ -100,10 +100,12 @@ async def test_quiz_questions_never_include_the_answer(
     student = await world.student("spoken-english")
     quiz = await world.quiz("spoken-english")
 
-    response = await client.get(f"{API}/quizzes/{quiz['quiz']}/questions", headers=student.headers)
+    await world.register_device(client, student)
+
+    response = await client.post(f"{API}/quizzes/{quiz['quiz']}/start", headers=student.headers)
 
     assert response.status_code == 200
-    questions = response.json()
+    questions = response.json()["questions"]
     assert len(questions) == 1
     assert set(questions[0]) == {"id", "position", "prompt", "options"}
     assert "correct_index" not in response.text
@@ -118,12 +120,20 @@ async def test_quiz_is_closed_before_it_starts_and_to_other_courses(
     draft = await world.quiz("spoken-english", published=False)
     other_course = await world.quiz("ielts-preparation")
 
-    for quiz in (upcoming, draft, other_course):
-        response = await client.get(
-            f"{API}/quizzes/{quiz['quiz']}/questions", headers=student.headers
-        )
-        assert response.status_code == 403
-        assert response.json()["error"]["code"] == "quiz_not_available"
+    await world.register_device(client, student)
+
+    for quiz, status, code in (
+        (upcoming, 409, "quiz_not_open"),
+        (draft, 404, "not_found"),
+        (other_course, 404, "not_found"),
+    ):
+        response = await client.post(f"{API}/quizzes/{quiz['quiz']}/start", headers=student.headers)
+        assert response.status_code == status
+        assert response.json()["error"]["code"] == code
+        assert "prompt" not in response.text
+        # The Phase 1 read-only route is gone: questions only come from a started attempt.
+        old = await client.get(f"{API}/quizzes/{quiz['quiz']}/questions", headers=student.headers)
+        assert old.status_code in (404, 405)
 
 
 # --- 4. Opening content they are not enrolled in ------------------------------
