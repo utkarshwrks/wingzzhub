@@ -32,6 +32,7 @@ import pytest_asyncio
 from fastapi import FastAPI
 
 from app.core.config import Settings
+from app.integrations.storage import StorageError, StorageMissingError, UploadedPart
 from app.integrations.supabase_admin import AuthAdminError
 from app.main import create_app
 
@@ -169,8 +170,103 @@ class FakeAuthAdmin:
 
 
 class FakeStorage:
-    def presign_get(self, key: str, ttl_seconds: int, download_name: str | None = None) -> str:
+    """An in-memory stand-in for the private bucket, implementing the whole Storage protocol.
+
+    It really keeps the bytes of every part and every object, so the API's
+    size checks and content sniffing run against real data. `put_part` plays
+    the browser: it sends bytes to a presigned part URL.
+    """
+
+    def __init__(self) -> None:
+        self.objects: dict[str, bytes] = {}
+        self.content_types: dict[str, str] = {}
+        # multipart id -> (key, {part number: bytes})
+        self.multiparts: dict[str, tuple[str, dict[int, bytes]]] = {}
+        self.calls: list[tuple[str, str]] = []
+        self._fail: list[str] = []
+
+    def fail_next(self, operation: str) -> None:
+        """Make the next call of this operation fail, as if storage were down."""
+        self._fail.append(operation)
+
+    def _enter(self, operation: str, key: str) -> None:
+        self.calls.append((operation, key))
+        if operation in self._fail:
+            self._fail.remove(operation)
+            raise StorageError(operation)
+
+    def presign_get(
+        self,
+        key: str,
+        ttl_seconds: int,
+        download_name: str | None = None,
+        content_type: str | None = None,
+    ) -> str:
         return f"https://storage.test/{key}?expires_in={ttl_seconds}"
+
+    def presign_upload_part(
+        self, key: str, multipart_id: str, part_number: int, ttl_seconds: int
+    ) -> str:
+        return (
+            f"https://storage.test/{key}?uploadId={multipart_id}"
+            f"&partNumber={part_number}&expires_in={ttl_seconds}"
+        )
+
+    def put_part(self, url: str, data: bytes) -> None:
+        """What the browser does with a part URL: PUT the bytes straight to storage."""
+        parts = urlsplit(url)
+        query = dict(parse_qsl(parts.query))
+        key, stored = self.multiparts[query["uploadId"]]
+        assert key == parts.path.lstrip("/"), "part URL does not match its upload"
+        stored[int(query["partNumber"])] = data
+
+    async def create_multipart(self, key: str, content_type: str) -> str:
+        self._enter("create_multipart", key)
+        multipart_id = uuid.uuid4().hex
+        self.multiparts[multipart_id] = (key, {})
+        self.content_types[key] = content_type
+        return multipart_id
+
+    async def list_parts(self, key: str, multipart_id: str) -> list[UploadedPart]:
+        self._enter("list_parts", key)
+        if multipart_id not in self.multiparts:
+            raise StorageMissingError("list_parts")
+        return [
+            UploadedPart(number, len(data), f'"etag-{number}"')
+            for number, data in sorted(self.multiparts[multipart_id][1].items())
+        ]
+
+    async def complete_multipart(
+        self, key: str, multipart_id: str, parts: list[UploadedPart]
+    ) -> None:
+        self._enter("complete_multipart", key)
+        if multipart_id not in self.multiparts:
+            raise StorageMissingError("complete_multipart")
+        _, stored = self.multiparts.pop(multipart_id)
+        self.objects[key] = b"".join(stored[p.part_number] for p in parts)
+
+    async def abort_multipart(self, key: str, multipart_id: str) -> None:
+        self._enter("abort_multipart", key)
+        self.multiparts.pop(multipart_id, None)
+
+    async def head(self, key: str) -> int | None:
+        self._enter("head", key)
+        return len(self.objects[key]) if key in self.objects else None
+
+    async def read_range(self, key: str, start: int, length: int) -> bytes:
+        self._enter("read_range", key)
+        if key not in self.objects:
+            raise StorageMissingError("read_range")
+        return self.objects[key][start : start + length]
+
+    async def delete(self, key: str) -> None:
+        self._enter("delete", key)
+        self.objects.pop(key, None)
+        self.content_types.pop(key, None)
+
+    def holds(self, key: str) -> bool:
+        """True while storage has the object, or an unfinished upload for it."""
+        return key in self.objects or any(k == key for k, _ in self.multiparts.values())
 
 
 def make_settings(database: Database, **overrides: Any) -> Settings:
@@ -211,6 +307,13 @@ async def client(app: FastAPI) -> AsyncIterator[httpx.AsyncClient]:
 def _reset_limits(app: FastAPI) -> None:
     for limiter in ("ip_limiter", "user_limiter", "sensitive_limiter"):
         getattr(app.state, limiter).reset()
+
+
+@pytest.fixture
+def storage(app: FastAPI) -> FakeStorage:
+    fake: FakeStorage = app.state.storage
+    fake._fail.clear()
+    return fake
 
 
 @pytest.fixture
@@ -457,3 +560,140 @@ def api_routes(application: FastAPI) -> list[RouteInfo]:
     ]
     assert len(found) >= 15, "route discovery is broken"
     return found
+
+
+# --- Uploads ------------------------------------------------------------------
+# Small real files: the first bytes are what the API looks at.
+
+PDF_BYTES = b"%PDF-1.7\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< >>\n%%EOF\n"
+MP4_BYTES = b"\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isomiso2" + b"\x00" * 200
+MP3_BYTES = b"ID3\x03\x00\x00\x00\x00\x00\x0a" + b"\x00" * 64
+PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+HTML_BYTES = b"<!doctype html><html><script>alert(document.cookie)</script></html>"
+EXE_BYTES = b"MZ\x90\x00\x03\x00\x00\x00\x04\x00\x00\x00\xff\xff\x00\x00" + b"\x00" * 128
+
+
+async def start_upload(
+    client: httpx.AsyncClient, actor: Actor, data: bytes, **fields: Any
+) -> httpx.Response:
+    """POST /uploads for `data`. Pass purpose, filename, content_type, asset_kind, lesson_id."""
+    body = {
+        "size_bytes": len(data),
+        **{k: str(v) if isinstance(v, UUID) else v for k, v in fields.items()},
+    }
+    return await client.post("/api/v1/uploads", json=body, headers=actor.headers)
+
+
+async def send_parts(
+    client: httpx.AsyncClient,
+    storage: FakeStorage,
+    actor: Actor,
+    started: dict[str, Any],
+    data: bytes,
+    *,
+    only: list[int] | None = None,
+) -> None:
+    """Ask for part URLs and PUT the file's bytes to them, as the browser does."""
+    numbers = only or list(range(1, started["part_count"] + 1))
+    response = await client.post(
+        f"/api/v1/uploads/{started['upload_id']}/parts",
+        json={"part_numbers": numbers},
+        headers=actor.headers,
+    )
+    assert response.status_code == 200, response.text
+    for part in response.json()["parts"]:
+        chunk = data[part["offset_bytes"] : part["offset_bytes"] + part["size_bytes"]]
+        storage.put_part(part["url"], chunk)
+
+
+async def upload_file(
+    client: httpx.AsyncClient,
+    storage: FakeStorage,
+    actor: Actor,
+    data: bytes,
+    *,
+    sent: bytes | None = None,
+    **fields: Any,
+) -> tuple[str, httpx.Response]:
+    """Start, send and complete an upload. Returns (upload id, the complete response).
+
+    `sent` is what really goes to storage when it differs from what was announced.
+    """
+    started = await start_upload(client, actor, data, **fields)
+    assert started.status_code == 201, started.text
+    await send_parts(client, storage, actor, started.json(), data if sent is None else sent)
+    upload_id: str = started.json()["upload_id"]
+    done = await client.post(f"/api/v1/uploads/{upload_id}/complete", headers=actor.headers)
+    return upload_id, done
+
+
+async def build_course(
+    client: httpx.AsyncClient, admin: Actor, *, published: bool = True, lessons: int = 1
+) -> dict[str, Any]:
+    """A new course with one module and some lessons, made through the admin API."""
+    slug = f"course-{uuid.uuid4().hex[:10]}"
+    course = await client.post(
+        "/api/v1/admin/courses",
+        json={"title": "Test course", "slug": slug, "is_published": published},
+        headers=admin.headers,
+    )
+    assert course.status_code == 201, course.text
+    module = await client.post(
+        f"/api/v1/admin/courses/{course.json()['id']}/modules",
+        json={"title": "Module one", "is_published": published},
+        headers=admin.headers,
+    )
+    assert module.status_code == 201, module.text
+    lesson_ids = []
+    for number in range(lessons):
+        lesson = await client.post(
+            f"/api/v1/admin/modules/{module.json()['id']}/lessons",
+            json={
+                "title": f"Lesson {number + 1}",
+                "body": "Secret paid notes.",
+                "is_published": published,
+            },
+            headers=admin.headers,
+        )
+        assert lesson.status_code == 201, lesson.text
+        lesson_ids.append(lesson.json()["id"])
+    return {
+        "slug": slug,
+        "course": course.json()["id"],
+        "module": module.json()["id"],
+        "lessons": lesson_ids,
+        "lesson": lesson_ids[0] if lesson_ids else None,
+    }
+
+
+async def add_file(
+    client: httpx.AsyncClient,
+    storage: FakeStorage,
+    admin: Actor,
+    lesson_id: str,
+    data: bytes = MP4_BYTES,
+    *,
+    kind: str = "video",
+    content_type: str = "video/mp4",
+    filename: str = "lesson.mp4",
+) -> dict[str, Any]:
+    """Upload a file and attach it to a lesson. Returns the asset as the admin API shows it."""
+    upload_id, done = await upload_file(
+        client,
+        storage,
+        admin,
+        data,
+        purpose="lesson_asset",
+        filename=filename,
+        content_type=content_type,
+        asset_kind=kind,
+        lesson_id=lesson_id,
+    )
+    assert done.status_code == 200, done.text
+    attached = await client.post(
+        f"/api/v1/admin/lessons/{lesson_id}/assets/upload",
+        json={"upload_id": upload_id, "title": "The file"},
+        headers=admin.headers,
+    )
+    assert attached.status_code == 201, attached.text
+    return {**attached.json(), "upload_id": upload_id}

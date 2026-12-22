@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     r2_access_key_id: SecretStr | None = None
     r2_secret_access_key: SecretStr | None = None
     r2_bucket: str | None = None
+    # Only for a local S3-compatible server in development. Leave unset for R2.
+    r2_endpoint_url: str | None = None
 
     # Limits.
     rate_limit_ip_per_minute: int = Field(default=300, ge=1)
