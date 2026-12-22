@@ -19,6 +19,8 @@ description = "Placeholders, and made-up values used only by tests and local thr
 regexes = [
   '''postgres(?:ql)?://[^:\s]+:(postgres|password|unused|CHANGE_ME|YOUR[-_A-Z]*|\[?YOUR-PASSWORD\]?|NOT_SET_YET|<[^>]+>|\$\{?[A-Za-z_]+\}?|\{[a-z_]+\})@''',
   '''sb_publishable_(test|placeholder)[A-Za-z0-9_]*''',
+  # The character set temporary passwords are drawn from. Not a secret.
+  '''abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789''',
 ]
 paths = [
   # Lockfiles and generated API descriptions: long hashes, no secrets.
