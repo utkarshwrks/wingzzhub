@@ -20,7 +20,27 @@ from app.core.ratelimit import RateLimiter
 from app.core.security import TokenVerifier
 from app.integrations.storage import build_storage
 from app.integrations.supabase_admin import SupabaseAuthAdmin
-from app.modules import admin_features, admin_students, catalog, health, me, quizzes
+from app.modules import (
+    admin_audit,
+    admin_content,
+    admin_features,
+    admin_fees,
+    admin_library,
+    admin_quizzes,
+    admin_reviews,
+    admin_students,
+    admin_team,
+    catalog,
+    devices,
+    fees,
+    health,
+    leaderboard,
+    library,
+    me,
+    quizzes,
+    reviews,
+    uploads,
+)
 
 API_PREFIX = "/api/v1"
 
@@ -80,7 +100,27 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestMiddleware, settings=settings, ip_limiter=app.state.ip_limiter)
 
     v1 = APIRouter(prefix=API_PREFIX)
-    for module in (health, me, catalog, quizzes, admin_students, admin_features):
+    for module in (
+        health,
+        me,
+        devices,
+        catalog,
+        uploads,
+        quizzes,
+        leaderboard,
+        fees,
+        reviews,
+        library,
+        admin_students,
+        admin_team,
+        admin_features,
+        admin_content,
+        admin_quizzes,
+        admin_fees,
+        admin_reviews,
+        admin_library,
+        admin_audit,
+    ):
         v1.include_router(module.router)
     app.include_router(v1)
     return app
