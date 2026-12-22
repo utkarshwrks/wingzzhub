@@ -1,7 +1,328 @@
-"""Counselling."""
+"""Counselling: a student books a one-to-one session with a trainer.
+
+Every rule lives in the database functions these routes call: who may book,
+what an open slot is, the limits, the cutoffs, and the constraint that makes a
+double booking impossible. The routes pass the request on and let the
+database's answer through (see DATABASE_RULES in app/core/errors.py).
+
+Times: availability is kept in India time, but every instant that crosses
+this API is UTC (`2026-12-28T04:30:00Z`). Dates in query strings are India
+calendar dates.
+
+The trainer's meeting link reaches a student in exactly one way: from
+app.my_bookings, for a booking of their own that is still booked.
+"""
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+from datetime import date, datetime, timedelta
+from typing import Annotated, Any, Literal
+from uuid import UUID
 
-router = APIRouter(tags=["Counselling"])
+import asyncpg
+from fastapi import APIRouter, Query, Response
+from pydantic import AwareDatetime, Field
+
+from app.auth.context import Ctx, CtxDep, FeatureDep
+from app.core import ics, idempotency
+from app.core.errors import conflict, error_responses, not_found
+from app.core.schemas import LimitParam, OffsetParam, PageMeta, RequestModel, ResponseModel
+
+router = APIRouter(prefix="/counselling", tags=["Counselling"])
+
+COUNSELLING = [FeatureDep("counselling")]
+DEFAULT_RANGE_DAYS = 7
+
+BookingStatus = Literal["booked", "cancelled", "completed", "no_show"]
+CancelledBy = Literal["student", "trainer", "admin"]
+
+
+# --- Models --------------------------------------------------------------------
+
+
+class Trainer(ResponseModel):
+    trainer_id: UUID
+    trainer_name: str
+    bio: str
+
+
+class TrainerList(ResponseModel):
+    items: list[Trainer]
+
+
+class Slot(ResponseModel):
+    trainer_id: UUID
+    trainer_name: str
+    starts_at: datetime
+    ends_at: datetime
+
+
+class SlotList(ResponseModel):
+    # The India dates that were searched, both included.
+    from_date: date
+    to_date: date
+    timezone: Literal["Asia/Kolkata"] = "Asia/Kolkata"
+    slots: list[Slot]
+
+
+class BookingLimits(ResponseModel):
+    upcoming: int
+    max_upcoming: int
+    max_per_week: int
+    min_notice_minutes: int
+    cancel_cutoff_minutes: int
+    max_reschedules: int
+    horizon_days: int
+
+
+class Booking(ResponseModel):
+    id: UUID
+    trainer_id: UUID
+    trainer_name: str
+    starts_at: datetime
+    ends_at: datetime
+    status: BookingStatus
+    topic: str
+    # Present only while the booking is booked.
+    meeting_url: str | None
+    cancel_reason: str | None
+    cancelled_by: CancelledBy | None
+    rescheduled_from: UUID | None
+    reschedule_count: int
+    # Whether the student may still cancel or move it.
+    can_change: bool
+    created_at: datetime
+    replayed: bool = False
+
+
+class BookingPage(ResponseModel):
+    items: list[Booking]
+    page: PageMeta
+
+
+class BookSlot(RequestModel):
+    trainer_id: UUID
+    # The exact start of a slot from GET /counselling/slots, with its time zone.
+    starts_at: AwareDatetime
+    topic: str = Field(default="", max_length=500)
+
+
+class CancelBooking(RequestModel):
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class RescheduleBooking(RequestModel):
+    starts_at: AwareDatetime
+
+
+# --- Helpers -------------------------------------------------------------------
+
+
+async def _booking(ctx: Ctx, booking_id: UUID) -> Booking:
+    """One booking of the caller's, as the database chooses to show it."""
+    row = await ctx.db.fetchrow("select * from app.my_bookings(1, 0, $1)", booking_id)
+    if row is None:
+        raise not_found("Booking not found.")
+    return Booking(**dict(row))
+
+
+# --- Looking for a slot --------------------------------------------------------
+
+
+@router.get(
+    "/trainers",
+    response_model=TrainerList,
+    dependencies=COUNSELLING,
+    responses=error_responses(401, 403),
+    summary="Trainers who take counselling bookings",
+)
+async def list_counselling_trainers(ctx: CtxDep) -> TrainerList:
+    rows = await ctx.db.fetch("select * from app.booking_trainers()")
+    return TrainerList(items=[Trainer(**dict(r)) for r in rows])
+
+
+@router.get(
+    "/slots",
+    response_model=SlotList,
+    dependencies=COUNSELLING,
+    responses=error_responses(401, 403, 422),
+    summary="Open slots between two India dates",
+)
+async def list_open_slots(
+    ctx: CtxDep,
+    from_date: Annotated[
+        date | None, Query(alias="from", description="India date, default today")
+    ] = None,
+    to_date: Annotated[
+        date | None, Query(alias="to", description="India date, included; default from + 7 days")
+    ] = None,
+    trainer_id: Annotated[UUID | None, Query()] = None,
+) -> SlotList:
+    """Slots that can be booked now: not taken, not clashing with a session the
+    caller already has, not too soon and not beyond the booking horizon. At
+    most 31 days per request. The meeting link is never part of a slot."""
+    start: date = from_date or await ctx.db.fetchval("select app.today()")
+    end = to_date or start + timedelta(days=DEFAULT_RANGE_DAYS)
+    rows = await ctx.db.fetch("select * from app.open_slots($1, $2, $3)", start, end, trainer_id)
+    return SlotList(from_date=start, to_date=end, slots=[Slot(**dict(r)) for r in rows])
+
+
+@router.get(
+    "/limits",
+    response_model=BookingLimits,
+    responses=error_responses(401, 403),
+    summary="The booking rules, and how many sessions I have coming",
+)
+async def get_booking_limits(ctx: CtxDep) -> BookingLimits:
+    row = await ctx.db.fetchrow("select * from app.my_booking_limits()")
+    assert row is not None  # the function always returns one row
+    return BookingLimits(**dict(row))
+
+
+# --- Bookings ------------------------------------------------------------------
+
+
+@router.post(
+    "/bookings",
+    response_model=Booking,
+    status_code=201,
+    dependencies=COUNSELLING,
+    responses=error_responses(401, 403, 409, 422),
+    summary="Book a slot",
+)
+async def book_counselling_slot(
+    body: BookSlot,
+    response: Response,
+    ctx: CtxDep,
+    idempotency_key: idempotency.IdempotencyKey,
+) -> Booking:
+    """One transaction: the booking and its confirmation mails happen together
+    or not at all. Sending the same Idempotency-Key again (a double tap, a
+    retry after a timeout) returns the first booking instead of asking twice.
+    """
+    route = "POST /counselling/bookings"
+    digest = idempotency.request_hash(body.model_dump(mode="json"))
+    replay = await idempotency.find_replay(ctx, idempotency_key, route, digest)
+    if replay is not None:
+        response.status_code = 200
+        booking = await _booking(ctx, UUID(replay["id"]))
+        booking.replayed = True
+        return booking
+
+    booking_id: UUID = await ctx.db.fetchval(
+        "select app.book_slot($1, $2, $3)", body.trainer_id, body.starts_at, body.topic
+    )
+    try:
+        async with ctx.db.transaction():
+            await idempotency.remember(
+                ctx, idempotency_key, route, digest, 201, {"id": str(booking_id)}
+            )
+    except asyncpg.UniqueViolationError as exc:
+        # The same key arrived twice at the same moment. This one is undone.
+        raise conflict(
+            "request_in_progress", "This booking is already being saved. Please wait."
+        ) from exc
+    return await _booking(ctx, booking_id)
+
+
+@router.get(
+    "/bookings",
+    response_model=BookingPage,
+    responses=error_responses(401, 403, 422),
+    summary="My counselling sessions, latest first",
+)
+async def list_my_bookings(
+    ctx: CtxDep, limit: LimitParam = 25, offset: OffsetParam = 0
+) -> BookingPage:
+    rows = await ctx.db.fetch("select * from app.my_bookings($1, $2)", limit, offset)
+    # Row-level security shows a student their own bookings; the filter keeps a
+    # trainer's or an admin's count to the sessions they booked as a student.
+    total: int = await ctx.db.fetchval(
+        "select count(*) from app.bookings where student_id = $1", ctx.principal.user_id
+    )
+    return BookingPage(
+        items=[Booking(**dict(r)) for r in rows],
+        page=PageMeta(total=total, limit=limit, offset=offset),
+    )
+
+
+@router.get(
+    "/bookings/{booking_id}",
+    response_model=Booking,
+    responses=error_responses(401, 403, 404, 422),
+    summary="One of my counselling sessions",
+)
+async def get_my_booking(booking_id: UUID, ctx: CtxDep) -> Booking:
+    return await _booking(ctx, booking_id)
+
+
+@router.post(
+    "/bookings/{booking_id}/cancel",
+    response_model=Booking,
+    responses=error_responses(401, 403, 404, 409, 422),
+    summary="Cancel my session",
+)
+async def cancel_my_booking(booking_id: UUID, body: CancelBooking, ctx: CtxDep) -> Booking:
+    """Allowed until the cancellation cutoff. The trainer is told by email."""
+    await ctx.db.execute("select app.cancel_booking($1, $2)", booking_id, body.reason)
+    return await _booking(ctx, booking_id)
+
+
+@router.post(
+    "/bookings/{booking_id}/reschedule",
+    response_model=Booking,
+    dependencies=COUNSELLING,
+    responses=error_responses(401, 403, 404, 409, 422),
+    summary="Move my session to another open slot of the same trainer",
+)
+async def reschedule_my_booking(booking_id: UUID, body: RescheduleBooking, ctx: CtxDep) -> Booking:
+    """The old time is released and the new one taken in one step: if the new
+    slot cannot be had, nothing changes. Returns the new booking, whose
+    `rescheduled_from` is the old one."""
+    new_id: UUID = await ctx.db.fetchval(
+        "select app.reschedule_booking($1, $2)", booking_id, body.starts_at
+    )
+    return await _booking(ctx, new_id)
+
+
+@router.get(
+    "/bookings/{booking_id}/calendar.ics",
+    response_class=Response,
+    responses={
+        200: {"content": {"text/calendar": {}}},
+        **error_responses(401, 403, 404, 409, 422),
+    },
+    summary="My booked session as a calendar file",
+)
+async def download_booking_calendar(booking_id: UUID, ctx: CtxDep) -> Response:
+    """The same event as the one in the confirmation email (same id and
+    revision), as a plain calendar file with no addresses in it."""
+    booking = await _booking(ctx, booking_id)
+    if booking.status != "booked":
+        raise conflict("booking_state", "Only a booked session has a calendar file.")
+    series_id: UUID | None = await ctx.db.fetchval(
+        "select series_id from app.bookings where id = $1 and student_id = $2",
+        booking_id,
+        ctx.principal.user_id,
+    )
+    if series_id is None:
+        raise not_found("Booking not found.")
+    payload: dict[str, Any] = {
+        "ics_uid": f"booking-{series_id}@wingzhub",
+        "sequence": booking.reschedule_count,
+        "starts_at": booking.starts_at,
+        "ends_at": booking.ends_at,
+        "trainer_name": booking.trainer_name,
+        "topic": booking.topic,
+        "meeting_url": booking.meeting_url,
+        "audience": "student",
+    }
+    return Response(
+        content=ics.booking_calendar("booking_confirmed", payload).encode("utf-8"),
+        media_type="text/calendar; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="wingz-session.ics"',
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

@@ -32,6 +32,7 @@ import pytest_asyncio
 from fastapi import FastAPI
 
 from app.core.config import Settings
+from app.integrations.email import EmailAttachment, EmailSendError
 from app.integrations.storage import (
     Disposition,
     StorageError,
@@ -287,6 +288,49 @@ class FakeStorage:
         return key in self.objects or any(k == key for k, _ in self.multiparts.values())
 
 
+@dataclass
+class SentEmail:
+    to_email: str
+    to_name: str
+    subject: str
+    text_body: str
+    html_body: str | None
+    attachments: list[EmailAttachment]
+
+
+class FakeEmailSender:
+    """Stands in for the mail service (app.state.email_sender). Keeps what it was given."""
+
+    from_email = "no-reply@wingz.test"
+    from_name = "WINGZ Academy"
+
+    def __init__(self) -> None:
+        self.sent: list[SentEmail] = []
+        # The next N sends fail, as if the mail service were down.
+        self.fail_next = 0
+        self.closed = False
+
+    async def send(
+        self,
+        to_email: str,
+        to_name: str,
+        subject: str,
+        text_body: str,
+        html_body: str | None,
+        attachments: list[EmailAttachment],
+    ) -> None:
+        if self.fail_next > 0:
+            self.fail_next -= 1
+            raise EmailSendError("fake: HTTP 503")
+        self.sent.append(SentEmail(to_email, to_name, subject, text_body, html_body, attachments))
+
+    def to(self, email: str) -> list[SentEmail]:
+        return [m for m in self.sent if m.to_email == email]
+
+    async def aclose(self) -> None:
+        self.closed = True
+
+
 def make_settings(database: Database, **overrides: Any) -> Settings:
     values: dict[str, Any] = {
         "environment": "test",
@@ -335,6 +379,44 @@ def storage(app: FastAPI) -> FakeStorage:
     fake: FakeStorage = app.state.storage
     fake._fail.clear()
     return fake
+
+
+@pytest.fixture
+def email_sender(app: FastAPI) -> Iterator[FakeEmailSender]:
+    """A mail service for this test. Without this fixture none is configured,
+    which is how the API runs until email is set up."""
+    previous = getattr(app.state, "email_sender", None)
+    fake = FakeEmailSender()
+    app.state.email_sender = fake
+    try:
+        yield fake
+    finally:
+        app.state.email_sender = previous
+
+
+@pytest_asyncio.fixture
+async def counselling_open(admin_db: asyncpg.Pool[Any]) -> AsyncIterator[None]:
+    """Counselling is open to enrolled students for this test. Afterwards the
+    feature's mode and every setting are put back, so other tests see the defaults."""
+    mode = await admin_db.fetchval(
+        "select mode::text from app.feature_access where feature_key = 'counselling'"
+    )
+    settings = await admin_db.fetch("select key, value from app.settings")
+    await admin_db.execute(
+        "update app.feature_access set mode = 'enrolled' where feature_key = 'counselling'"
+    )
+    try:
+        yield
+    finally:
+        await admin_db.execute(
+            "update app.feature_access set mode = $1::app.feature_mode "
+            "where feature_key = 'counselling'",
+            mode,
+        )
+        for row in settings:
+            await admin_db.execute(
+                "update app.settings set value = $2 where key = $1", row["key"], row["value"]
+            )
 
 
 @pytest.fixture
