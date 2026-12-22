@@ -5,8 +5,13 @@ import { featureHref, featureIcon, featureNavState } from "@/components/shell/na
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import type { components } from "@/lib/api/schema";
 import type { CourseCard, Me } from "@/lib/api/server";
 import { cn, daysUntil, firstName, formatDate } from "@/lib/utils";
+
+import { Toppers } from "./toppers";
+
+type QuizToppers = components["schemas"]["QuizToppers"];
 
 function CourseIcon({ icon }: { icon: string | null }) {
   return (
@@ -37,7 +42,16 @@ function AccessNote({ until }: { until: string | null }) {
  * Student home. Receives everything as props (already checked and filtered by
  * the API), so it holds no access rules of its own.
  */
-export function StudentHome({ me, courses }: { me: Me; courses: CourseCard[] }) {
+export function StudentHome({
+  me,
+  courses,
+  toppers = [],
+}: {
+  me: Me;
+  courses: CourseCard[];
+  /** Last week's quiz toppers. Optional: home works without them. */
+  toppers?: QuizToppers[];
+}) {
   const bySlug = new Map(courses.map((c) => [c.id, c]));
   const mine = me.enrollments.filter((e) => e.has_access);
   const ended = me.enrollments.filter((e) => !e.has_access);
@@ -107,6 +121,8 @@ export function StudentHome({ me, courses }: { me: Me; courses: CourseCard[] }) 
           </Link>
         </Card>
       )}
+
+      <Toppers quizzes={toppers} />
 
       <section aria-labelledby="explore">
         <h2 id="explore" className="mb-3 text-lg font-semibold">

@@ -1,0 +1,81 @@
+import { ArrowLeft, Hammer, Lock } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { featureNavState } from "@/components/shell/nav";
+import { Button } from "@/components/ui/button";
+import { EmptyState, LoadProblem } from "@/components/ui/state";
+import type { components } from "@/lib/api/schema";
+
+type FeatureState = components["schemas"]["FeatureState"];
+
+/** "This opens when the academy enrols you": a normal state, not an error. */
+export function LockedSection({
+  title,
+  description = "Contact WINGZ Academy to enrol.",
+  action,
+}: {
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}) {
+  return (
+    <EmptyState
+      icon={<Lock aria-hidden="true" />}
+      title={title}
+      description={description}
+      action={action}
+    />
+  );
+}
+
+export function BackButton({ href, label }: { href: string; label: string }) {
+  return (
+    <Button asChild variant="secondary">
+      <Link href={href}>
+        <ArrowLeft aria-hidden="true" />
+        {label}
+      </Link>
+    </Button>
+  );
+}
+
+/**
+ * What to show instead of a section the API has said is closed to this user
+ * (from the feature list in `/me`). Presentation only: the API checks the
+ * same rule on every call, and pages also handle its refusal.
+ */
+export function featureGate(features: FeatureState[], key: string): ReactNode | null {
+  const feature = features.find((f) => f.key === key);
+  if (!feature) return null;
+  const state = featureNavState(feature);
+  if (state === "soon") {
+    return (
+      <EmptyState
+        icon={<Hammer aria-hidden="true" />}
+        title={`${feature.title} is coming soon`}
+        description="We are building this section. It will appear here when it is ready."
+      />
+    );
+  }
+  if (state === "locked") {
+    return <LockedSection title={`${feature.title} is for enrolled students`} />;
+  }
+  return null;
+}
+
+/** The screen for a first load that was refused or found nothing. */
+export function PageProblem({
+  problem,
+  what,
+  lockedTitle,
+  action,
+}: {
+  problem: "locked" | "forbidden" | "not_found";
+  what: string;
+  lockedTitle: string;
+  action?: ReactNode;
+}) {
+  if (problem === "locked") return <LockedSection title={lockedTitle} action={action} />;
+  return <LoadProblem kind={problem} what={what} action={action} />;
+}
