@@ -1,0 +1,247 @@
+@import "tailwindcss";
+
+/*
+ * WINGZHub design tokens.
+ *
+ * Identity: monochrome (ink on paper), with one accent colour (saffron) used
+ * sparingly for focus, the active item, links and progress.
+ *
+ * Every text/background pair below meets WCAG AA (4.5:1). This is checked by
+ * tests/unit/tokens.test.ts, which reads this file.
+ */
+
+:root {
+  color-scheme: light;
+
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --border: #e4e4e7;
+  --border-strong: #8b8b94;
+
+  --text: #0a0a0a;
+  --text-muted: #52525b;
+
+  --primary: #0a0a0a;
+  --on-primary: #ffffff;
+
+  --accent: #c2410c;
+  --on-accent: #ffffff;
+  --accent-soft: #fff1e8;
+  --on-accent-soft: #9a3412;
+
+  --success: #166534;
+  --success-soft: #e8f6ed;
+  --warning: #92400e;
+  --warning-soft: #fdf3dc;
+  --danger: #b91c1c;
+  --danger-soft: #fdecec;
+  --info: #1d4ed8;
+  --info-soft: #e9f0fe;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 16px rgb(0 0 0 / 0.04);
+  --overlay: rgb(0 0 0 / 0.45);
+}
+
+/* Dark theme: explicit choice, or the system setting when no choice was made. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #09090b;
+  --surface: #18181b;
+  --surface-2: #27272a;
+  --border: #3f3f46;
+  --border-strong: #8b8b94;
+
+  --text: #fafafa;
+  --text-muted: #b4b4bd;
+
+  --primary: #fafafa;
+  --on-primary: #09090b;
+
+  --accent: #fb923c;
+  --on-accent: #1c0a00;
+  --accent-soft: #3b1d0b;
+  --on-accent-soft: #fdba74;
+
+  --success: #4ade80;
+  --success-soft: #0f2a1a;
+  --warning: #facc15;
+  --warning-soft: #2c230a;
+  --danger: #f87171;
+  --danger-soft: #331414;
+  --info: #7cb0fb;
+  --info-soft: #111f38;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.3);
+  --overlay: rgb(0 0 0 / 0.65);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --bg: #09090b;
+    --surface: #18181b;
+    --surface-2: #27272a;
+    --border: #3f3f46;
+    --border-strong: #8b8b94;
+
+    --text: #fafafa;
+    --text-muted: #b4b4bd;
+
+    --primary: #fafafa;
+    --on-primary: #09090b;
+
+    --accent: #fb923c;
+    --on-accent: #1c0a00;
+    --accent-soft: #3b1d0b;
+    --on-accent-soft: #fdba74;
+
+    --success: #4ade80;
+    --success-soft: #0f2a1a;
+    --warning: #facc15;
+    --warning-soft: #2c230a;
+    --danger: #f87171;
+    --danger-soft: #331414;
+    --info: #7cb0fb;
+    --info-soft: #111f38;
+
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.3);
+    --overlay: rgb(0 0 0 / 0.65);
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent-soft: var(--on-accent-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-overlay: var(--overlay);
+
+  /*
+   * System fonts: nothing to download, which matters on mobile data, and text
+   * shows instantly. On Android this is Roboto.
+   */
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue",
+    Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Roboto Mono", Menlo, Consolas, monospace;
+
+  /* Type scale. Body never goes below 16px, so phones do not zoom on inputs. */
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.3rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.7rem;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.8rem;
+  --text-2xl: 1.625rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 2rem;
+  --text-3xl--line-height: 2.3rem;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+
+  --shadow-card: var(--shadow);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  /* One visible focus style everywhere, in the accent colour. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility tap-target {
+  /* WCAG 2.5.8 / Android guidance: comfortable touch targets. */
+  min-height: 2.75rem;
+  min-width: 2.75rem;
+}
+
+@utility safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Show one of two elements depending on the active theme. */
+.dark-only {
+  display: none;
+}
+:root[data-theme="dark"] .dark-only {
+  display: inline-block;
+}
+:root[data-theme="dark"] .light-only {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .dark-only {
+    display: inline-block;
+  }
+  :root:not([data-theme="light"]) .light-only {
+    display: none;
+  }
+}
