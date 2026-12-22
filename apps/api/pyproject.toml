@@ -1,0 +1,60 @@
+[project]
+name = "wingz-api"
+version = "0.1.0"
+description = "WINGZHub API"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi>=0.121",
+  "uvicorn[standard]>=0.30",
+  "asyncpg>=0.30",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "email-validator>=2.2",
+  "pyjwt[crypto]>=2.9",
+  "httpx>=0.27",
+  "boto3>=1.35",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "ruff>=0.8",
+  "mypy>=1.13",
+  "asyncpg-stubs>=0.30",
+  "boto3-stubs[s3]>=1.35",
+  "pip-audit>=2.7",
+  "pgserver>=0.1.4; sys_platform != 'win32'",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "SIM", "RUF", "PL"]
+ignore = ["PLR2004", "PLR0913", "PLR0915", "PLR0917", "B008", "S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S608", "PLR0915", "E501", "PLC0415", "SLF001"]
+"scripts/**" = ["T201", "S608", "S106"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app", "scripts"]
+
+[[tool.mypy.overrides]]
+module = ["pgserver.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+addopts = "-q"
