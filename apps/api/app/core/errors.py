@@ -125,6 +125,36 @@ _STATUS_CODES: dict[int, tuple[str, str]] = {
 }
 
 
+# Business rules enforced by database functions (SQLSTATE class "WZ"). The
+# request was valid but the current state forbids it. Each maps to one stable
+# error code and a message that is safe to show.
+DATABASE_RULES: dict[str, tuple[int, str, str]] = {
+    "WZ001": (409, "quiz_not_open", "This quiz has not opened yet."),
+    "WZ002": (409, "quiz_closed", "This quiz has closed."),
+    "WZ003": (409, "attempt_submitted", "You have already submitted this quiz."),
+    "WZ004": (409, "time_over", "Time is over for this quiz."),
+    "WZ005": (409, "attempt_not_submitted", "Submit the quiz to see your answers."),
+    "WZ006": (
+        409,
+        "quiz_has_attempts",
+        "This quiz already has attempts, so its questions cannot be replaced.",
+    ),
+    "WZ101": (422, "file_type_not_allowed", "This type of file is not allowed here."),
+    "WZ102": (422, "file_size_not_allowed", "This file is too large."),
+    "WZ103": (409, "upload_state", "This upload cannot be used. Please upload the file again."),
+    "WZ201": (409, "cannot_change_self", "You cannot change your own admin access."),
+    "WZ202": (409, "last_admin", "There must always be at least one active admin."),
+    "WZ203": (409, "not_staff", "This person is not on the team."),
+    "WZ301": (409, "payment_already_voided", "This payment was already cancelled."),
+    "WZ401": (409, "too_many_pending", "You already have submissions waiting for review."),
+}
+
+
+def _db_message(exc: asyncpg.PostgresError) -> str:
+    text = (getattr(exc, "message", None) or str(exc)).strip()
+    return text[:300] if text else "The request is not valid."
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def _app_error(request: Request, exc: AppError) -> JSONResponse:
@@ -169,6 +199,28 @@ def install_error_handlers(app: FastAPI) -> None:
         )
         code, message = _STATUS_CODES[403]
         return error_json(403, code, message, _request_id(request))
+
+    @app.exception_handler(asyncpg.NoDataFoundError)
+    async def _db_not_found(request: Request, exc: asyncpg.NoDataFoundError) -> JSONResponse:
+        # A database function reports "not found, or hidden from this caller".
+        code, message = _STATUS_CODES[404]
+        return error_json(404, code, message, _request_id(request))
+
+    @app.exception_handler(asyncpg.InvalidParameterValueError)
+    async def _db_bad_value(
+        request: Request, exc: asyncpg.InvalidParameterValueError
+    ) -> JSONResponse:
+        # A database function refused an argument. Its message is written for
+        # API users (it names the bad field), so it is safe to pass on.
+        return error_json(422, "invalid_request", _db_message(exc), _request_id(request))
+
+    @app.exception_handler(asyncpg.PostgresError)
+    async def _db_rule(request: Request, exc: asyncpg.PostgresError) -> JSONResponse:
+        rule = DATABASE_RULES.get(getattr(exc, "sqlstate", None) or "")
+        if rule is None:
+            return await _unhandled(request, exc)
+        status, code, message = rule
+        return error_json(status, code, message, _request_id(request))
 
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
