@@ -4,6 +4,120 @@
  */
 
 export interface paths {
+  "/api/v1/admin/audit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Who did what, newest first
+     * @description Paged by position, not by offset, so pages stay stable while new entries arrive.
+     */
+    get: operations["admin_list_audit_log"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/courses": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every course, drafts included */
+    get: operations["admin_list_courses"];
+    put?: never;
+    /** Create a course (a draft unless published) */
+    post: operations["create_course"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/courses/reorder": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Set the order of courses */
+    post: operations["reorder_courses"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/courses/{course_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * A course with all its modules, lessons and files, for the editor
+     * @description Lessons of every level, drafts included. Lesson notes are in the lesson itself.
+     */
+    get: operations["get_course_tree"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete a course with everything in it
+     * @description Refused (409) while students are enrolled or quizzes belong to it.
+     */
+    delete: operations["delete_course"];
+    options?: never;
+    head?: never;
+    /** Edit a course, or publish / unpublish it */
+    patch: operations["update_course"];
+    trace?: never;
+  };
+  "/api/v1/admin/courses/{course_id}/modules": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add a module to a course */
+    post: operations["create_module"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/courses/{course_id}/modules/reorder": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Set the order of a course's modules */
+    post: operations["reorder_modules"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/features": {
     parameters: {
       query?: never;
@@ -38,6 +152,296 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/fees": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Fees of every student, largest due first
+     * @description `totals` covers every student matching the filters, not only this page.
+     */
+    get: operations["admin_list_fees"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/fees/courses": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Fees, payments and dues per course */
+    get: operations["admin_course_fee_report"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/fees/expiring": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Students whose course access ends soon */
+    get: operations["admin_access_expiring"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/fees/export.csv": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The fees table as a CSV file */
+    get: operations["admin_export_fees"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/fees/top-dues": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The students who owe the most */
+    get: operations["admin_top_pending_dues"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/lesson-assets/{asset_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a file or link from a lesson (the file is deleted from storage) */
+    delete: operations["delete_asset"];
+    options?: never;
+    head?: never;
+    /** Rename a file or link, set its duration, or change a link's address */
+    patch: operations["update_asset"];
+    trace?: never;
+  };
+  "/api/v1/admin/lessons/{lesson_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A lesson with its notes and files, for the editor */
+    get: operations["admin_get_lesson"];
+    put?: never;
+    post?: never;
+    /** Delete a lesson and its files */
+    delete: operations["delete_lesson"];
+    options?: never;
+    head?: never;
+    /** Edit a lesson, or publish / unpublish it */
+    patch: operations["update_lesson"];
+    trace?: never;
+  };
+  "/api/v1/admin/lessons/{lesson_id}/assets/link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add a link (https only) to a lesson */
+    post: operations["add_link_asset"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/lessons/{lesson_id}/assets/reorder": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Set the order of a lesson's files and links */
+    post: operations["reorder_assets"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/lessons/{lesson_id}/assets/upload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add an uploaded file to a lesson
+     * @description The upload must have been completed (verified) and started for this lesson.
+     *
+     *     If the file cannot be saved to the lesson, it is removed from storage
+     *     before the error is returned: a failed save leaves nothing behind.
+     */
+    post: operations["attach_upload_asset"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/library": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every library item, hidden ones included */
+    get: operations["admin_list_library"];
+    put?: never;
+    /** Add a library item at the end of its section */
+    post: operations["admin_create_library_item"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/library/order": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set the order of one section
+     * @description Items of the section that are left out keep their old position numbers.
+     */
+    put: operations["admin_reorder_library"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/library/{item_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a library item */
+    delete: operations["admin_delete_library_item"];
+    options?: never;
+    head?: never;
+    /** Edit, hide or show a library item */
+    patch: operations["admin_update_library_item"];
+    trace?: never;
+  };
+  "/api/v1/admin/modules/{module_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a module with its lessons and their files */
+    delete: operations["delete_module"];
+    options?: never;
+    head?: never;
+    /** Edit a module, or publish / unpublish it */
+    patch: operations["update_module"];
+    trace?: never;
+  };
+  "/api/v1/admin/modules/{module_id}/lessons": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add a lesson to a module */
+    post: operations["create_lesson"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/modules/{module_id}/lessons/reorder": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Set the order of a module's lessons (normally the lessons of one level) */
+    post: operations["reorder_lessons"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/overview": {
     parameters: {
       query?: never;
@@ -47,6 +451,172 @@ export interface paths {
     };
     /** Numbers for the admin dashboard */
     get: operations["overview"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** All payments, newest first */
+    get: operations["admin_list_payments"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/payments/export.csv": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Payments as a CSV file */
+    get: operations["admin_export_payments"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/payments/{payment_id}/void": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Cancel a payment recorded by mistake. It is kept, marked as cancelled. */
+    post: operations["admin_void_payment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/quizzes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create a quiz as a draft (admin)
+     * @description A new quiz is always a draft: it has no questions yet. Publish it with
+     *     PATCH once the questions are in.
+     */
+    post: operations["create_quiz"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/quizzes/{quiz_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete a quiz (admin)
+     * @description Removes the quiz with its questions and keys.
+     *
+     *     If students have attempted it, this is refused with 409 `quiz_has_attempts`
+     *     so results are not lost by a slip; unpublish the quiz instead, or repeat
+     *     with `force=true` to delete the attempts and their answers as well. Staff
+     *     previews never block a delete.
+     */
+    delete: operations["delete_quiz"];
+    options?: never;
+    head?: never;
+    /**
+     * Edit a quiz, publish or unpublish it (admin)
+     * @description Errors: 409 `quiz_has_no_questions` (publishing an empty quiz), 409
+     *     `quiz_has_attempts` (moving a quiz that students have started to another
+     *     course), 422 `validation_error` (closing time not after opening time).
+     *
+     *     Changing the times or the duration does not move the deadline of an
+     *     attempt that has already started.
+     */
+    patch: operations["update_quiz"];
+    trace?: never;
+  };
+  "/api/v1/admin/quizzes/{quiz_id}/attempts/{attempt_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete one attempt so the student can take the quiz again (admin) */
+    delete: operations["reset_attempt"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/quizzes/{quiz_id}/preview-attempts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete the attempts staff made while previewing the quiz (admin)
+     * @description Staff previews count as attempts for the "replace questions" and
+     *     "delete question" rules. This clears them.
+     */
+    delete: operations["clear_previews"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/quizzes/{quiz_id}/results/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Download the results as a CSV file (admin)
+     * @description Every student attempt, ranked. Cells that a spreadsheet could run as a
+     *     formula are prefixed with a single quote. The download is recorded in the
+     *     audit log.
+     */
+    get: operations["export_results"];
     put?: never;
     post?: never;
     delete?: never;
@@ -94,7 +664,16 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    patch?: never;
+    /**
+     * Edit a student's details and courses in one step
+     * @description Everything in the request is saved together or not at all.
+     *
+     *     Each entry of `enrollments` names a course. A course the student does not
+     *     have yet is added; one they have is changed, and only in the fields sent.
+     *     Courses that are not listed are left alone. To remove a course send
+     *     `status: "cancelled"`: the enrolment and its payments are kept.
+     */
+    patch: operations["update_student"];
     trace?: never;
   };
   "/api/v1/admin/students/{student_id}/block": {
@@ -121,11 +700,75 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /** A student's registered devices */
+    get: operations["list_student_devices"];
     put?: never;
     post?: never;
     /** Forget all of a student's devices so they can register again */
     delete: operations["reset_devices"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/students/{student_id}/devices/{device_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Forget one of a student's devices */
+    delete: operations["remove_student_device"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/students/{student_id}/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A student's payments, including cancelled ones */
+    get: operations["admin_list_student_payments"];
+    put?: never;
+    /**
+     * Record a payment
+     * @description One transaction. Sending the same Idempotency-Key again (a double tap, a
+     *     retry after a timeout) returns the first payment instead of recording another.
+     */
+    post: operations["admin_record_payment"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/students/{student_id}/reset-password": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Give a student a new temporary password
+     * @description The new password is returned once and is not stored.
+     *
+     *     The student must choose their own password at the next sign-in. Changing a
+     *     password through Supabase Auth's admin API signs the account out everywhere,
+     *     so the sessions that were open stop working.
+     */
+    post: operations["reset_student_password"];
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -142,6 +785,126 @@ export interface paths {
     put?: never;
     /** Unblock a student */
     post: operations["unblock_student"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/submissions/{submission_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a submission (admins only). Its file is removed from storage. */
+    delete: operations["admin_delete_submission"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/team": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Admins and trainers */
+    get: operations["admin_list_team"];
+    put?: never;
+    /**
+     * Create a new admin or trainer account
+     * @description For a person who has no account yet. They get a temporary password and
+     *     must change it at first sign-in. For an existing account use the grant route.
+     */
+    post: operations["admin_create_team_member"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/team/grant": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Make an existing account a trainer or an admin
+     * @description Also changes a trainer into an admin, or an admin into a trainer.
+     */
+    post: operations["admin_grant_staff_role"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/team/{user_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove someone from the team
+     * @description The account stays. From their very next request they have only the role
+     *     reported here; their open sessions keep working at that lower level.
+     */
+    delete: operations["admin_revoke_staff_role"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/uploads/cleanup": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Remove abandoned uploads and files nothing points at any more
+     * @description Safe to run at any time, and as often as wanted.
+     *
+     *     Uploads younger than an hour are never touched, so a large upload in
+     *     progress is safe.
+     */
+    post: operations["cleanup_uploads"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/users": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** General users (signed up, not enrolled), to upgrade one to a student */
+    get: operations["list_general_users"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -189,7 +952,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** A course's modules and lesson titles (enrolled students only) */
+    /** A course's modules and lessons, with my progress (enrolled students only) */
     get: operations["get_course"];
     put?: never;
     post?: never;
@@ -233,6 +996,68 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/leaderboard/quizzes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Quizzes whose leaderboard the caller may see, newest first
+     * @description Published quizzes that have opened, in the caller's courses.
+     */
+    get: operations["list_leaderboard_quizzes"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/leaderboard/quizzes/{quiz_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The ranking of one quiz: score first, then the faster time
+     * @description Errors: 404 `not_found` (no such quiz, a draft, or not one of the
+     *     caller's courses: the three look the same on purpose). Staff previews and
+     *     blocked accounts are left out of the ranking.
+     */
+    get: operations["quiz_leaderboard"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/leaderboard/toppers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Toppers of the quizzes that closed recently, for the home page
+     * @description An empty list, not an error, when the caller has no such quiz.
+     */
+    get: operations["recent_toppers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/lesson-assets/{asset_id}/link": {
     parameters: {
       query?: never;
@@ -253,6 +1078,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/lesson-assets/{asset_id}/position": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Remember where I stopped in a video or audio file
+     * @description Also marks the lesson as started.
+     */
+    put: operations["save_position"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/lessons/{lesson_id}": {
     parameters: {
       query?: never;
@@ -262,6 +1107,46 @@ export interface paths {
     };
     /** One lesson with its files (enrolled students only). Every open is logged. */
     get: operations["get_lesson"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/lessons/{lesson_id}/progress": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Mark a lesson started or completed
+     * @description Returns the course's completion so the screen can update without another call.
+     */
+    post: operations["record_progress"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/library": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The library, grouped by section
+     * @description Published items only, for everyone, staff included.
+     */
+    get: operations["get_library"];
     put?: never;
     post?: never;
     delete?: never;
@@ -291,6 +1176,68 @@ export interface paths {
     patch: operations["update_me"];
     trace?: never;
   };
+  "/api/v1/me/device": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Is this still the device my account is active on?
+     * @description One indexed lookup, the same rule that guards paid content (`DeviceDep`).
+     *
+     *     Only students are bound to a device: everyone else is always current. A
+     *     signed-out or blocked account gets 401 or 403 from the shared sign-in check
+     *     before this runs, so the web app can treat those the same way.
+     */
+    get: operations["check_my_device"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/devices": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The devices registered to my account */
+    get: operations["list_my_devices"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/fees": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My fee summary, per course
+     * @description Totals count every payment of mine that was not cancelled, including ones
+     *     not tied to a course. The status labels are decided here.
+     */
+    get: operations["get_my_fees"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/password": {
     parameters: {
       query?: never;
@@ -305,6 +1252,26 @@ export interface paths {
      * @description Also completes the forced password change of an admin-created account.
      */
     post: operations["change_password"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/me/payments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My payment history
+     * @description Cancelled payments are left out. Internal notes are not shown.
+     */
+    get: operations["list_my_payments"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -341,6 +1308,9 @@ export interface paths {
     /**
      * Open a file from a media link
      * @description Checks the link again, then redirects to storage with a URL that lasts about a minute.
+     *
+     *     Seeking works: a player's range request (the `Range` header) follows the
+     *     redirect, and storage answers it with just those bytes.
      */
     get: operations["open_media"];
     put?: never;
@@ -351,17 +1321,541 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  "/api/v1/quizzes/{quiz_id}/questions": {
+  "/api/v1/quizzes": {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    /** Questions of an open quiz, without answers */
-    get: operations["list_questions"];
+    /**
+     * The caller's quizzes, each with a status worked out on the server
+     * @description Published quizzes of the caller's courses, newest first.
+     *
+     *     status: `upcoming` (not open yet), `live` (open, not started), `in_progress`
+     *     (started, time left), `submitted`, `time_over` (the server closed the
+     *     attempt at its deadline), `closed` (ended and never started).
+     */
+    get: operations["list_quizzes"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/quizzes/attempts/{attempt_id}/answers/{question_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Autosave one answer of a running attempt
+     * @description Idempotent. `selected_index: null` clears the answer.
+     *
+     *     Errors: 404 `not_found` (not the caller's attempt), 409 `attempt_submitted`,
+     *     409 `time_over` (the deadline has passed; submit to get the result),
+     *     422 `invalid_request` (the question is not in this quiz, or the index is
+     *     not one of its options).
+     */
+    put: operations["save_answer"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/quizzes/attempts/{attempt_id}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The caller's answers after submitting; the key once the quiz has closed
+     * @description Errors: 404 `not_found` (not the caller's attempt), 409
+     *     `attempt_not_submitted`.
+     *
+     *     `is_correct` is always filled. `correct_index` and `explanation` stay null
+     *     until the quiz itself has closed (`key_available`), so a student who
+     *     finishes early cannot pass the key on. Staff may open any attempt and
+     *     always get the key.
+     */
+    get: operations["review_attempt"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/quizzes/attempts/{attempt_id}/submit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Submit the attempt and get the result
+     * @description Scores the answers that were saved. Takes no input.
+     *
+     *     Calling it again returns the same result. Calling it after the deadline
+     *     scores what was saved in time, with `auto_submitted: true` and the time
+     *     capped at the deadline.
+     */
+    post: operations["submit_quiz"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/quizzes/{quiz_id}/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start the quiz, or resume the attempt already started
+     * @description The clock starts on the server on the first call. Later calls (a refresh,
+     *     a second tab) return the same attempt, the time that is left and the
+     *     answers saved so far. There is one attempt per student per quiz.
+     *
+     *     Errors: 404 `not_found` (no such quiz, a draft, or not one of the caller's
+     *     courses), 409 `quiz_not_open`, 409 `quiz_closed` (ended before the caller
+     *     started).
+     */
+    post: operations["start_quiz"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/reviews/linkedin": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My LinkedIn submissions and their feedback */
+    get: operations["list_my_linkedin"];
+    put?: never;
+    /** Submit my LinkedIn profile link for review */
+    post: operations["submit_linkedin"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/reviews/resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My resume submissions and their feedback */
+    get: operations["list_my_resumes"];
+    put?: never;
+    /**
+     * Submit an uploaded resume for review
+     * @description `upload_id` is a finished resume upload of the caller's own.
+     *
+     *     If the submission is refused, the upload is marked as discarded in the same
+     *     request, so the file is removed from storage instead of being left behind.
+     */
+    post: operations["submit_resume"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/quizzes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** All quizzes with question and attempt counts (admin or trainer) */
+    get: operations["staff_list_quizzes"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/quizzes/{quiz_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One quiz with counts (admin or trainer) */
+    get: operations["get_quiz"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/quizzes/{quiz_id}/questions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Questions with their answer keys (admin or trainer) */
+    get: operations["list_questions"];
+    put?: never;
+    /**
+     * Add one question at the end (admin or trainer)
+     * @description If the quiz already has submitted attempts, rescore it afterwards so
+     *     their totals include the new question.
+     */
+    post: operations["add_question"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/quizzes/{quiz_id}/questions/bulk": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Paste many questions as text: preview, then save all or nothing
+     * @description Format (see `parse_quiz_paste`): `Q:` line, `A)` to `F)` option lines,
+     *     `Answer: B`, optional `Explanation:`; a blank line between questions.
+     *
+     *     `dry_run: true` returns the parsed questions and every problem with its
+     *     question and line number, and saves nothing (always 200).
+     *
+     *     Without `dry_run`, any problem means nothing is saved: 422
+     *     `quiz_paste_invalid`, with one `details` entry per problem
+     *     (`field`: `questions.<number>` or `text`; `message`: `Line <n>: ...`).
+     *     409 `quiz_has_attempts` when `replace` is asked for a quiz somebody has
+     *     started.
+     */
+    post: operations["paste_questions"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/quizzes/{quiz_id}/questions/reorder": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Put the questions in a new order (admin or trainer)
+     * @description `question_ids` must list every question of the quiz exactly once.
+     */
+    post: operations["reorder_questions"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/quizzes/{quiz_id}/questions/{question_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Edit a question and its answer key (admin or trainer)
+     * @description Replaces the prompt, the options, the key and the explanation.
+     *
+     *     Scores already given are not changed by this: call rescore after
+     *     correcting a key. Answers are stored as option positions, so do not
+     *     reorder the options of a question students have already answered.
+     */
+    put: operations["update_question"];
+    post?: never;
+    /**
+     * Delete a question (admin or trainer)
+     * @description Refused with 409 `quiz_has_attempts` once anybody has started the quiz
+     *     (their saved answers to it would vanish). Correct the question instead.
+     */
+    delete: operations["delete_question"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/quizzes/{quiz_id}/rescore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Recompute every submitted attempt after a key was corrected */
+    post: operations["rescore_quiz"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/quizzes/{quiz_id}/results": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Ranked results of a quiz (admin or trainer)
+     * @description Score first, then the faster time. Attempts still running come last
+     *     with a null rank. Staff previews are left out. Attempts past their
+     *     deadline are closed first.
+     */
+    get: operations["quiz_results"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/submission-files": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Open a submitted resume from a file link
+     * @description Checks the link again, then redirects to storage with a URL that lasts about a minute.
+     */
+    get: operations["staff_open_submission_file"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/submissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The review queue, oldest waiting first
+     * @description Waiting and in-review submissions come first (oldest first), then the
+     *     finished ones (newest first).
+     */
+    get: operations["staff_list_submissions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/submissions/{submission_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One submission */
+    get: operations["staff_get_submission"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/submissions/{submission_id}/file-link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Get a short-lived link to a submitted resume
+     * @description The link works only for this staff member, in this session, for a few
+     *     minutes. Where the file is stored is never sent to the browser.
+     */
+    post: operations["staff_create_submission_file_link"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/submissions/{submission_id}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Write feedback and mark the submission as reviewed
+     * @description The database records who reviewed it and when. Sending this again for a
+     *     reviewed submission replaces the feedback (and the reviewer).
+     */
+    post: operations["staff_write_review"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/submissions/{submission_id}/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Mark a submission as being reviewed by me */
+    post: operations["staff_start_review"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/uploads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start an upload (admins: lesson files; students: their resume)
+     * @description Registers the file and opens a multipart upload in storage.
+     *
+     *     Next: ask for part URLs, PUT each part to its URL, then complete.
+     */
+    post: operations["start_upload"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/uploads/{upload_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** An upload's status and the parts storage already has (to resume) */
+    get: operations["get_upload"];
+    put?: never;
+    post?: never;
+    /**
+     * Cancel an upload and remove what was sent
+     * @description An upload that is already in use (attached) cannot be cancelled: 409.
+     */
+    delete: operations["discard_upload"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/uploads/{upload_id}/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Finish an upload: the file is assembled, measured and checked
+     * @description A file that is not the size or the type it claimed is deleted at once (422).
+     */
+    post: operations["complete_upload"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/uploads/{upload_id}/parts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Get short-lived URLs to send parts of the file to
+     * @description Each URL accepts one PUT of that part's bytes, straight to storage.
+     */
+    post: operations["create_part_urls"];
     delete?: never;
     options?: never;
     head?: never;
@@ -372,6 +1866,315 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /**
+     * AdminAsset
+     * @description Never includes where the file is stored.
+     */
+    AdminAsset: {
+      /** Content Type */
+      content_type: string | null;
+      /** Duration Seconds */
+      duration_seconds: number | null;
+      /** External Url */
+      external_url: string | null;
+      /** Filename */
+      filename: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "video" | "audio" | "pdf" | "file" | "link";
+      /**
+       * Lesson Id
+       * Format: uuid
+       */
+      lesson_id: string;
+      /** Size Bytes */
+      size_bytes: number | null;
+      /** Sort Order */
+      sort_order: number;
+      /** Title */
+      title: string;
+    };
+    /** AdminCourse */
+    AdminCourse: {
+      /** Description */
+      description: string;
+      /** Icon */
+      icon: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /** Slug */
+      slug: string;
+      /** Sort Order */
+      sort_order: number;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** AdminCourseCard */
+    AdminCourseCard: {
+      /** Description */
+      description: string;
+      /** Icon */
+      icon: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /** Lesson Count */
+      lesson_count: number;
+      /** Module Count */
+      module_count: number;
+      /** Published Lesson Count */
+      published_lesson_count: number;
+      /** Slug */
+      slug: string;
+      /** Sort Order */
+      sort_order: number;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** AdminCourseTree */
+    AdminCourseTree: {
+      /** Description */
+      description: string;
+      /** Icon */
+      icon: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /** Modules */
+      modules: components["schemas"]["AdminModuleNode"][];
+      /** Slug */
+      slug: string;
+      /** Sort Order */
+      sort_order: number;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** AdminLesson */
+    AdminLesson: {
+      /** Assets */
+      assets: components["schemas"]["AdminAsset"][];
+      /** Duration Seconds */
+      duration_seconds: number | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /**
+       * Module Id
+       * Format: uuid
+       */
+      module_id: string;
+      /** Sort Order */
+      sort_order: number;
+      /** Summary */
+      summary: string;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** AdminLessonDetail */
+    AdminLessonDetail: {
+      /** Assets */
+      assets: components["schemas"]["AdminAsset"][];
+      /** Body */
+      body: string;
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Duration Seconds */
+      duration_seconds: number | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /**
+       * Module Id
+       * Format: uuid
+       */
+      module_id: string;
+      /** Sort Order */
+      sort_order: number;
+      /** Summary */
+      summary: string;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** AdminLibraryItem */
+    AdminLibraryItem: {
+      /** Author */
+      author: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Description */
+      description: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "newsletter" | "article" | "youtube" | "novel";
+      /** Sort Order */
+      sort_order: number;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Url */
+      url: string;
+    };
+    /** AdminModule */
+    AdminModule: {
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Description */
+      description: string;
+      /** Icon */
+      icon: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /** Slug */
+      slug: string;
+      /** Sort Order */
+      sort_order: number;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** AdminModuleNode */
+    AdminModuleNode: {
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Description */
+      description: string;
+      /** Icon */
+      icon: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /** Lessons */
+      lessons: components["schemas"]["AdminLesson"][];
+      /** Slug */
+      slug: string;
+      /** Sort Order */
+      sort_order: number;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** AnswerSaved */
+    AnswerSaved: {
+      /**
+       * Deadline At
+       * Format: date-time
+       */
+      deadline_at: string;
+      /**
+       * Question Id
+       * Format: uuid
+       */
+      question_id: string;
+      /** Remaining Seconds */
+      remaining_seconds: number;
+      /** Selected Index */
+      selected_index: number | null;
+    };
     /**
      * AssetInfo
      * @description Never includes where the file is stored.
@@ -393,23 +2196,151 @@ export interface components {
        * @enum {string}
        */
       kind: "video" | "audio" | "pdf" | "file" | "link";
+      /** Position Seconds */
+      position_seconds: number | null;
       /** Size Bytes */
       size_bytes: number | null;
       /** Title */
       title: string;
+    };
+    /** AssetPatch */
+    AssetPatch: {
+      /** Duration Seconds */
+      duration_seconds?: number | null;
+      /** Title */
+      title?: string | null;
+      /** Url */
+      url?: string | null;
+    };
+    /** AttachUpload */
+    AttachUpload: {
+      /** Duration Seconds */
+      duration_seconds?: number | null;
+      /** Title */
+      title: string;
+      /**
+       * Upload Id
+       * Format: uuid
+       */
+      upload_id: string;
+    };
+    /** AttemptResult */
+    AttemptResult: {
+      /**
+       * Attempt Id
+       * Format: uuid
+       */
+      attempt_id: string;
+      /** Auto Submitted */
+      auto_submitted: boolean;
+      /**
+       * Quiz Id
+       * Format: uuid
+       */
+      quiz_id: string;
+      /** Score */
+      score: number;
+      /**
+       * Submitted At
+       * Format: date-time
+       */
+      submitted_at: string;
+      /** Time Seconds */
+      time_seconds: number;
+      /** Total */
+      total: number;
+    };
+    /** AuditEntry */
+    AuditEntry: {
+      /** Action */
+      action: string;
+      /** Actor Id */
+      actor_id: string | null;
+      /** Actor Name */
+      actor_name: string | null;
+      /** Actor Role */
+      actor_role: string | null;
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** Details */
+      details: {
+        [key: string]: unknown;
+      };
+      /** Entity Id */
+      entity_id: string | null;
+      /** Entity Type */
+      entity_type: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Ip */
+      ip: string | null;
+      /** Request Id */
+      request_id: string | null;
+    };
+    /** AuditPage */
+    AuditPage: {
+      /** Items */
+      items: components["schemas"]["AuditEntry"][];
+      /** Next Cursor */
+      next_cursor: string | null;
     };
     /** BlockStudent */
     BlockStudent: {
       /** Reason */
       reason?: string | null;
     };
+    /** BulkPasteIn */
+    BulkPasteIn: {
+      /**
+       * Dry Run
+       * @default false
+       */
+      dry_run: boolean;
+      /**
+       * Replace
+       * @default false
+       */
+      replace: boolean;
+      /** Text */
+      text: string;
+    };
+    /** BulkPasteOut */
+    BulkPasteOut: {
+      /** Dry Run */
+      dry_run: boolean;
+      /** Errors */
+      errors: components["schemas"]["PasteProblem"][];
+      /** Questions */
+      questions: components["schemas"]["PastedQuestion"][];
+      /** Saved */
+      saved: number;
+      /** Valid */
+      valid: boolean;
+    };
     /** ChangePassword */
     ChangePassword: {
       /** New Password */
       new_password: string;
     };
+    /** CleanupResult */
+    CleanupResult: {
+      /** Deleted */
+      deleted: number;
+      /** Discarded */
+      discarded: number;
+      /** Remaining */
+      remaining: number;
+    };
     /** CourseCard */
     CourseCard: {
+      /** Completed Lessons */
+      completed_lessons: number | null;
       /** Description */
       description: string;
       /** Has Access */
@@ -423,8 +2354,49 @@ export interface components {
       id: string;
       /** Module Count */
       module_count: number;
+      /** Progress Percent */
+      progress_percent: number | null;
       /** Slug */
       slug: string;
+      /** Title */
+      title: string;
+      /** Total Lessons */
+      total_lessons: number | null;
+    };
+    /** CourseFee */
+    CourseFee: {
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Course Title */
+      course_title: string;
+      /** Due Total */
+      due_total: string;
+      /** Enrollments */
+      enrollments: number;
+      /** Fee Total */
+      fee_total: string;
+      /** Paid Total */
+      paid_total: string;
+    };
+    /** CourseIn */
+    CourseIn: {
+      /**
+       * Description
+       * @default
+       */
+      description: string;
+      /** Icon */
+      icon?: string | null;
+      /**
+       * Is Published
+       * @default false
+       */
+      is_published: boolean;
+      /** Slug */
+      slug?: string | null;
       /** Title */
       title: string;
     };
@@ -441,10 +2413,45 @@ export interface components {
       id: string;
       /** Modules */
       modules: components["schemas"]["ModuleOutline"][];
+      progress: components["schemas"]["Progress"];
       /** Slug */
       slug: string;
       /** Title */
       title: string;
+    };
+    /** CoursePatch */
+    CoursePatch: {
+      /** Description */
+      description?: string | null;
+      /** Icon */
+      icon?: string | null;
+      /** Is Published */
+      is_published?: boolean | null;
+      /** Slug */
+      slug?: string | null;
+      /** Title */
+      title?: string | null;
+    };
+    /** CreateLibraryItem */
+    CreateLibraryItem: {
+      /** Author */
+      author?: string | null;
+      /** Description */
+      description?: string | null;
+      /**
+       * Is Published
+       * @default true
+       */
+      is_published: boolean;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "newsletter" | "article" | "youtube" | "novel";
+      /** Title */
+      title: string;
+      /** Url */
+      url: string;
     };
     /** CreateStudent */
     CreateStudent: {
@@ -460,6 +2467,26 @@ export interface components {
       /** Phone */
       phone?: string | null;
     };
+    /** CreateTeamMember */
+    CreateTeamMember: {
+      /**
+       * Email
+       * Format: email
+       */
+      email: string;
+      /** Full Name */
+      full_name: string;
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "trainer" | "admin";
+    };
+    /** DeviceCheck */
+    DeviceCheck: {
+      /** Current */
+      current: boolean;
+    };
     /** Done */
     Done: {
       /**
@@ -473,6 +2500,25 @@ export interface components {
     EnrollUser: {
       /** Enrollments */
       enrollments: components["schemas"]["EnrollmentIn"][];
+    };
+    /**
+     * EnrollmentEdit
+     * @description One course of a student. Only the fields that are sent change.
+     */
+    EnrollmentEdit: {
+      /** Access Until */
+      access_until?: string | null;
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Fee Amount */
+      fee_amount?: number | string | null;
+      /** Next Due On */
+      next_due_on?: string | null;
+      /** Status */
+      status?: ("active" | "paused" | "cancelled") | null;
     };
     /** EnrollmentIn */
     EnrollmentIn: {
@@ -516,6 +2562,39 @@ export interface components {
     ErrorResponse: {
       error: components["schemas"]["ErrorBody"];
     };
+    /** ExpiringAccess */
+    ExpiringAccess: {
+      /**
+       * Access Until
+       * Format: date
+       */
+      access_until: string;
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Course Title */
+      course_title: string;
+      /** Days Left */
+      days_left: number;
+      /** Email */
+      email: string;
+      /**
+       * Enrollment Id
+       * Format: uuid
+       */
+      enrollment_id: string;
+      /** Full Name */
+      full_name: string;
+      /** Phone */
+      phone: string | null;
+      /**
+       * Student Id
+       * Format: uuid
+       */
+      student_id: string;
+    };
     /** FeatureSetting */
     FeatureSetting: {
       /** Course Ids */
@@ -549,6 +2628,111 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** FeePage */
+    FeePage: {
+      /** Items */
+      items: components["schemas"]["FeeRow"][];
+      page: components["schemas"]["PageMeta"];
+      totals: components["schemas"]["FeeTotals"];
+    };
+    /** FeeRow */
+    FeeRow: {
+      /**
+       * Account Status
+       * @enum {string}
+       */
+      account_status: "active" | "blocked";
+      /** Courses */
+      courses: string[];
+      /** Email */
+      email: string;
+      /** Full Name */
+      full_name: string;
+      /** Next Due On */
+      next_due_on: string | null;
+      /** Phone */
+      phone: string | null;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "no_fee" | "not_paid" | "partly_paid" | "cleared";
+      /**
+       * Student Id
+       * Format: uuid
+       */
+      student_id: string;
+      /** Total Due */
+      total_due: string;
+      /** Total Fee */
+      total_fee: string;
+      /** Total Paid */
+      total_paid: string;
+    };
+    /** FeeTotals */
+    FeeTotals: {
+      /** Total Due */
+      total_due: string;
+      /** Total Fee */
+      total_fee: string;
+      /** Total Paid */
+      total_paid: string;
+    };
+    /** FileLink */
+    FileLink: {
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /** Url */
+      url: string;
+    };
+    /** GeneralUser */
+    GeneralUser: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Email */
+      email: string;
+      /** Full Name */
+      full_name: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Phone */
+      phone: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "active" | "blocked";
+    };
+    /** GeneralUserPage */
+    GeneralUserPage: {
+      /** Items */
+      items: components["schemas"]["GeneralUser"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /**
+     * GrantRole
+     * @description Give a staff role to an account that already exists, found by id or by email.
+     */
+    GrantRole: {
+      /** Email */
+      email?: string | null;
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "trainer" | "admin";
+      /** User Id */
+      user_id?: string | null;
+    };
     /** Health */
     Health: {
       /**
@@ -557,17 +2741,77 @@ export interface components {
        */
       status: "ok";
     };
+    /** LeaderboardEntry */
+    LeaderboardEntry: {
+      /** Display Name */
+      display_name: string;
+      /** Is Me */
+      is_me: boolean;
+      /** Rank */
+      rank: number;
+      /** Score */
+      score: number;
+      /** Time Seconds */
+      time_seconds: number;
+      /** Total */
+      total: number;
+    };
+    /** LeaderboardQuiz */
+    LeaderboardQuiz: {
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Course Title */
+      course_title: string;
+      /**
+       * Ends At
+       * Format: date-time
+       */
+      ends_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Closed */
+      is_closed: boolean;
+      /** Level */
+      level: ("basic" | "intermediate" | "advanced") | null;
+      /** My Score */
+      my_score: number | null;
+      /** My Total */
+      my_total: number | null;
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /** Title */
+      title: string;
+    };
+    /** LeaderboardQuizPage */
+    LeaderboardQuizPage: {
+      /** Items */
+      items: components["schemas"]["LeaderboardQuiz"][];
+      page: components["schemas"]["PageMeta"];
+    };
     /** LessonDetail */
     LessonDetail: {
       /** Assets */
       assets: components["schemas"]["AssetInfo"][];
       /** Body */
       body: string;
+      /** Completed */
+      completed: boolean;
       /**
        * Course Id
        * Format: uuid
        */
       course_id: string;
+      /** Duration Seconds */
+      duration_seconds: number | null;
       /**
        * Id
        * Format: uuid
@@ -583,13 +2827,45 @@ export interface components {
        * Format: uuid
        */
       module_id: string;
+      /** Started */
+      started: boolean;
       /** Summary */
+      summary: string;
+      /** Title */
+      title: string;
+    };
+    /** LessonIn */
+    LessonIn: {
+      /**
+       * Body
+       * @default
+       */
+      body: string;
+      /** Duration Seconds */
+      duration_seconds?: number | null;
+      /**
+       * Is Published
+       * @default false
+       */
+      is_published: boolean;
+      /**
+       * Level
+       * @default basic
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /**
+       * Summary
+       * @default
+       */
       summary: string;
       /** Title */
       title: string;
     };
     /** LessonLink */
     LessonLink: {
+      /** Completed */
+      completed: boolean;
       /** Duration Seconds */
       duration_seconds: number | null;
       /**
@@ -602,8 +2878,96 @@ export interface components {
        * @enum {string}
        */
       level: "basic" | "intermediate" | "advanced";
+      /** Started */
+      started: boolean;
+      /** Summary */
+      summary: string;
       /** Title */
       title: string;
+    };
+    /** LessonPatch */
+    LessonPatch: {
+      /** Body */
+      body?: string | null;
+      /** Duration Seconds */
+      duration_seconds?: number | null;
+      /** Is Published */
+      is_published?: boolean | null;
+      /** Level */
+      level?: ("basic" | "intermediate" | "advanced") | null;
+      /** Summary */
+      summary?: string | null;
+      /** Title */
+      title?: string | null;
+    };
+    /** LessonProgress */
+    LessonProgress: {
+      course: components["schemas"]["Progress"];
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /**
+       * Lesson Id
+       * Format: uuid
+       */
+      lesson_id: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "started" | "completed";
+    };
+    /** LevelProgress */
+    LevelProgress: {
+      /** Completed Lessons */
+      completed_lessons: number;
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Total Lessons */
+      total_lessons: number;
+    };
+    /** Library */
+    Library: {
+      /** Sections */
+      sections: components["schemas"]["LibrarySection"][];
+    };
+    /** LibraryItem */
+    LibraryItem: {
+      /** Author */
+      author: string | null;
+      /** Description */
+      description: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+      /** Url */
+      url: string;
+    };
+    /** LibrarySection */
+    LibrarySection: {
+      /** Items */
+      items: components["schemas"]["LibraryItem"][];
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "newsletter" | "article" | "youtube" | "novel";
+    };
+    /** LinkAssetIn */
+    LinkAssetIn: {
+      /** Title */
+      title: string;
+      /** Url */
+      url: string;
     };
     /** Me */
     Me: {
@@ -640,6 +3004,25 @@ export interface components {
       /** Url */
       url: string;
     };
+    /** ModuleIn */
+    ModuleIn: {
+      /**
+       * Description
+       * @default
+       */
+      description: string;
+      /** Icon */
+      icon?: string | null;
+      /**
+       * Is Published
+       * @default false
+       */
+      is_published: boolean;
+      /** Slug */
+      slug?: string | null;
+      /** Title */
+      title: string;
+    };
     /** ModuleOutline */
     ModuleOutline: {
       /** Description */
@@ -653,10 +3036,81 @@ export interface components {
       id: string;
       /** Lessons */
       lessons: components["schemas"]["LessonLink"][];
+      /** Levels */
+      levels: components["schemas"]["LevelProgress"][];
       /** Slug */
       slug: string;
       /** Title */
       title: string;
+    };
+    /** ModulePatch */
+    ModulePatch: {
+      /** Description */
+      description?: string | null;
+      /** Icon */
+      icon?: string | null;
+      /** Is Published */
+      is_published?: boolean | null;
+      /** Slug */
+      slug?: string | null;
+      /** Title */
+      title?: string | null;
+    };
+    /** MyCourseFee */
+    MyCourseFee: {
+      /** Access Until */
+      access_until: string | null;
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Course Title */
+      course_title: string;
+      /** Due Amount */
+      due_amount: string;
+      /**
+       * Enrollment Id
+       * Format: uuid
+       */
+      enrollment_id: string;
+      /** Enrollment Status */
+      enrollment_status: string;
+      /** Fee Amount */
+      fee_amount: string;
+      /** Next Due On */
+      next_due_on: string | null;
+      /** Paid Amount */
+      paid_amount: string;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "no_fee" | "not_paid" | "partly_paid" | "cleared";
+    };
+    /** MyDevice */
+    MyDevice: {
+      /**
+       * First Seen At
+       * Format: date-time
+       */
+      first_seen_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Current */
+      is_current: boolean;
+      /** Is This Device */
+      is_this_device: boolean;
+      /** Label */
+      label: string;
+      /**
+       * Last Seen At
+       * Format: date-time
+       */
+      last_seen_at: string;
     };
     /** MyEnrollment */
     MyEnrollment: {
@@ -676,8 +3130,109 @@ export interface components {
       /** Has Access */
       has_access: boolean;
     };
+    /** MyFees */
+    MyFees: {
+      /** Courses */
+      courses: components["schemas"]["MyCourseFee"][];
+      /** Next Due On */
+      next_due_on: string | null;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "no_fee" | "not_paid" | "partly_paid" | "cleared";
+      /** Total Due */
+      total_due: string;
+      /** Total Fee */
+      total_fee: string;
+      /** Total Paid */
+      total_paid: string;
+    };
+    /** MyPayment */
+    MyPayment: {
+      /** Amount */
+      amount: string;
+      /** Course Title */
+      course_title: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "upi" | "bank_transfer" | "cash" | "card" | "other";
+      /**
+       * Paid On
+       * Format: date
+       */
+      paid_on: string;
+      /** Reference */
+      reference: string | null;
+    };
+    /** MyPaymentPage */
+    MyPaymentPage: {
+      /** Items */
+      items: components["schemas"]["MyPayment"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** MySubmission */
+    MySubmission: {
+      /** Course Id */
+      course_id: string | null;
+      /** Course Title */
+      course_title: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Feedback */
+      feedback: string | null;
+      /** File Name */
+      file_name: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "resume" | "linkedin";
+      /** Reviewed At */
+      reviewed_at: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "in_review" | "reviewed";
+      /** Url */
+      url: string | null;
+    };
+    /**
+     * NoBody
+     * @description These actions take no input. Anything sent (a score, a time) is rejected.
+     */
+    NoBody: Record<string, never>;
     /** Overview */
     Overview: {
+      /** Access Expiring */
+      access_expiring: components["schemas"]["ExpiringAccess"][];
+      /** Access Expiring Count */
+      access_expiring_count: number;
+      /** Access Expiring Days */
+      access_expiring_days: number;
+      /** Course Fees */
+      course_fees: components["schemas"]["CourseFee"][];
       /** Fees Collected */
       fees_collected: string;
       /** Fees Pending */
@@ -694,8 +3249,12 @@ export interface components {
       students: number;
       /** Students Blocked */
       students_blocked: number;
+      /** Submissions In Review */
+      submissions_in_review: number;
       /** Submissions Pending */
       submissions_pending: number;
+      /** Top Pending Dues */
+      top_pending_dues: components["schemas"]["PendingDue"][];
     };
     /** PageMeta */
     PageMeta: {
@@ -705,6 +3264,472 @@ export interface components {
       offset: number;
       /** Total */
       total: number;
+    };
+    /** PartUrl */
+    PartUrl: {
+      /** Offset Bytes */
+      offset_bytes: number;
+      /** Part Number */
+      part_number: number;
+      /** Size Bytes */
+      size_bytes: number;
+      /** Url */
+      url: string;
+    };
+    /** PartUrls */
+    PartUrls: {
+      /** Expires In Seconds */
+      expires_in_seconds: number;
+      /** Parts */
+      parts: components["schemas"]["PartUrl"][];
+    };
+    /** PartUrlsRequest */
+    PartUrlsRequest: {
+      /** Part Numbers */
+      part_numbers: number[];
+    };
+    /** PasswordReset */
+    PasswordReset: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Temporary Password */
+      temporary_password: string;
+    };
+    /** PasteProblem */
+    PasteProblem: {
+      /** Line */
+      line: number;
+      /** Message */
+      message: string;
+      /** Question */
+      question: number | null;
+    };
+    /** PastedQuestion */
+    PastedQuestion: {
+      /** Correct Index */
+      correct_index: number;
+      /** Explanation */
+      explanation: string | null;
+      /** Line */
+      line: number;
+      /** Number */
+      number: number;
+      /** Options */
+      options: string[];
+      /** Prompt */
+      prompt: string;
+    };
+    /** Payment */
+    Payment: {
+      /** Amount */
+      amount: string;
+      /** Course Id */
+      course_id: string | null;
+      /** Course Title */
+      course_title: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Enrollment Id */
+      enrollment_id: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "upi" | "bank_transfer" | "cash" | "card" | "other";
+      /** Note */
+      note: string | null;
+      /**
+       * Paid On
+       * Format: date
+       */
+      paid_on: string;
+      /** Recorded By Name */
+      recorded_by_name: string | null;
+      /** Reference */
+      reference: string | null;
+      /**
+       * Replayed
+       * @default false
+       */
+      replayed: boolean;
+      /**
+       * Student Id
+       * Format: uuid
+       */
+      student_id: string;
+      /** Student Name */
+      student_name: string;
+      /** Void Reason */
+      void_reason: string | null;
+      /** Voided */
+      voided: boolean;
+      /** Voided At */
+      voided_at: string | null;
+      /** Voided By Name */
+      voided_by_name: string | null;
+    };
+    /** PaymentPage */
+    PaymentPage: {
+      /** Items */
+      items: components["schemas"]["Payment"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** PendingDue */
+    PendingDue: {
+      /** Email */
+      email: string;
+      /** Full Name */
+      full_name: string;
+      /** Next Due On */
+      next_due_on: string | null;
+      /** Phone */
+      phone: string | null;
+      /**
+       * Student Id
+       * Format: uuid
+       */
+      student_id: string;
+      /** Total Due */
+      total_due: string;
+      /** Total Fee */
+      total_fee: string;
+      /** Total Paid */
+      total_paid: string;
+    };
+    /** Progress */
+    Progress: {
+      /** Completed Lessons */
+      completed_lessons: number;
+      /** Percent */
+      percent: number;
+      /** Total Lessons */
+      total_lessons: number;
+    };
+    /** QuestionAdmin */
+    QuestionAdmin: {
+      /** Correct Index */
+      correct_index: number | null;
+      /** Explanation */
+      explanation: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Options */
+      options: string[];
+      /** Position */
+      position: number;
+      /** Prompt */
+      prompt: string;
+    };
+    /** QuestionIn */
+    QuestionIn: {
+      /** Correct Index */
+      correct_index: number;
+      /** Explanation */
+      explanation?: string | null;
+      /** Options */
+      options: string[];
+      /** Prompt */
+      prompt: string;
+    };
+    /** QueueItem */
+    QueueItem: {
+      /** Content Type */
+      content_type: string | null;
+      /** Course Id */
+      course_id: string | null;
+      /** Course Title */
+      course_title: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Feedback */
+      feedback: string | null;
+      /** File Name */
+      file_name: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "resume" | "linkedin";
+      /** Reviewed At */
+      reviewed_at: string | null;
+      /** Reviewer Id */
+      reviewer_id: string | null;
+      /** Reviewer Name */
+      reviewer_name: string | null;
+      /** Size Bytes */
+      size_bytes: number | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "in_review" | "reviewed";
+      /** Student Email */
+      student_email: string;
+      /**
+       * Student Id
+       * Format: uuid
+       */
+      student_id: string;
+      /** Student Name */
+      student_name: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Url */
+      url: string | null;
+    };
+    /** QueuePage */
+    QueuePage: {
+      /** Items */
+      items: components["schemas"]["QueueItem"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** QuizAdmin */
+    QuizAdmin: {
+      /** Attempt Count */
+      attempt_count: number;
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Course Title */
+      course_title: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Duration Minutes */
+      duration_minutes: number;
+      /**
+       * Ends At
+       * Format: date-time
+       */
+      ends_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /** Level */
+      level: ("basic" | "intermediate" | "advanced") | null;
+      /** Preview Count */
+      preview_count: number;
+      /** Question Count */
+      question_count: number;
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "draft" | "scheduled" | "live" | "closed";
+      /** Submitted Count */
+      submitted_count: number;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** QuizAdminPage */
+    QuizAdminPage: {
+      /** Items */
+      items: components["schemas"]["QuizAdmin"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** QuizAttempt */
+    QuizAttempt: {
+      /** Answers */
+      answers: components["schemas"]["SavedAnswer"][];
+      /**
+       * Attempt Id
+       * Format: uuid
+       */
+      attempt_id: string;
+      /**
+       * Deadline At
+       * Format: date-time
+       */
+      deadline_at: string;
+      /** Duration Minutes */
+      duration_minutes: number;
+      /** Is New */
+      is_new: boolean;
+      /** Questions */
+      questions: components["schemas"]["QuizQuestion"][];
+      /**
+       * Quiz Id
+       * Format: uuid
+       */
+      quiz_id: string;
+      /** Remaining Seconds */
+      remaining_seconds: number;
+      result: components["schemas"]["AttemptResult"] | null;
+      /**
+       * Server Time
+       * Format: date-time
+       */
+      server_time: string;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /** Submitted */
+      submitted: boolean;
+      /** Title */
+      title: string;
+    };
+    /** QuizIn */
+    QuizIn: {
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Duration Minutes */
+      duration_minutes: number;
+      /**
+       * Ends At
+       * Format: date-time
+       */
+      ends_at: string;
+      /** Level */
+      level?: ("basic" | "intermediate" | "advanced") | null;
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /** Title */
+      title: string;
+    };
+    /** QuizLeaderboard */
+    QuizLeaderboard: {
+      /** Entries */
+      entries: components["schemas"]["LeaderboardEntry"][];
+      me: components["schemas"]["LeaderboardEntry"] | null;
+      /**
+       * Quiz Id
+       * Format: uuid
+       */
+      quiz_id: string;
+    };
+    /** QuizListItem */
+    QuizListItem: {
+      /** Attempt Id */
+      attempt_id: string | null;
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Course Title */
+      course_title: string;
+      /** Deadline At */
+      deadline_at: string | null;
+      /** Duration Minutes */
+      duration_minutes: number;
+      /**
+       * Ends At
+       * Format: date-time
+       */
+      ends_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Level */
+      level: ("basic" | "intermediate" | "advanced") | null;
+      /** Question Count */
+      question_count: number | null;
+      /** Remaining Seconds */
+      remaining_seconds: number | null;
+      /** Score */
+      score: number | null;
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "upcoming" | "live" | "in_progress" | "submitted" | "time_over" | "closed";
+      /** Submitted At */
+      submitted_at: string | null;
+      /** Time Seconds */
+      time_seconds: number | null;
+      /** Title */
+      title: string;
+      /** Total */
+      total: number | null;
+    };
+    /** QuizListPage */
+    QuizListPage: {
+      /** Items */
+      items: components["schemas"]["QuizListItem"][];
+      page: components["schemas"]["PageMeta"];
+      /**
+       * Server Time
+       * Format: date-time
+       */
+      server_time: string;
+    };
+    /**
+     * QuizPatch
+     * @description Only the fields sent are changed. `level: null` means every level.
+     */
+    QuizPatch: {
+      /** Course Id */
+      course_id?: string | null;
+      /** Duration Minutes */
+      duration_minutes?: number | null;
+      /** Ends At */
+      ends_at?: string | null;
+      /** Is Published */
+      is_published?: boolean | null;
+      /** Level */
+      level?: ("basic" | "intermediate" | "advanced") | null;
+      /** Starts At */
+      starts_at?: string | null;
+      /** Title */
+      title?: string | null;
     };
     /** QuizQuestion */
     QuizQuestion: {
@@ -719,6 +3744,234 @@ export interface components {
       position: number;
       /** Prompt */
       prompt: string;
+    };
+    /** QuizReview */
+    QuizReview: {
+      /**
+       * Attempt Id
+       * Format: uuid
+       */
+      attempt_id: string;
+      /** Auto Submitted */
+      auto_submitted: boolean;
+      /** Items */
+      items: components["schemas"]["ReviewItem"][];
+      /** Key Available */
+      key_available: boolean;
+      /**
+       * Key Available At
+       * Format: date-time
+       */
+      key_available_at: string;
+      /**
+       * Quiz Id
+       * Format: uuid
+       */
+      quiz_id: string;
+      /** Score */
+      score: number | null;
+      /** Submitted At */
+      submitted_at: string | null;
+      /** Time Seconds */
+      time_seconds: number | null;
+      /** Title */
+      title: string;
+      /** Total */
+      total: number | null;
+    };
+    /** QuizToppers */
+    QuizToppers: {
+      /**
+       * Closed At
+       * Format: date-time
+       */
+      closed_at: string;
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /** Course Title */
+      course_title: string;
+      /** Level */
+      level: ("basic" | "intermediate" | "advanced") | null;
+      /**
+       * Quiz Id
+       * Format: uuid
+       */
+      quiz_id: string;
+      /** Quiz Title */
+      quiz_title: string;
+      /** Toppers */
+      toppers: components["schemas"]["Topper"][];
+    };
+    /** RecordPayment */
+    RecordPayment: {
+      /** Amount */
+      amount: number | string;
+      /** Enrollment Id */
+      enrollment_id?: string | null;
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "upi" | "bank_transfer" | "cash" | "other";
+      /** Note */
+      note?: string | null;
+      /** Paid On */
+      paid_on?: string | null;
+      /** Reference */
+      reference?: string | null;
+    };
+    /** RecordProgress */
+    RecordProgress: {
+      /**
+       * Completed
+       * @default false
+       */
+      completed: boolean;
+    };
+    /** Removed */
+    Removed: {
+      /** Removed */
+      removed: number;
+    };
+    /** Reorder */
+    Reorder: {
+      /** Ids */
+      ids: string[];
+    };
+    /** ReorderLibrary */
+    ReorderLibrary: {
+      /** Ids */
+      ids: string[];
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "newsletter" | "article" | "youtube" | "novel";
+    };
+    /** ReorderQuestions */
+    ReorderQuestions: {
+      /** Question Ids */
+      question_ids: string[];
+    };
+    /** Reordered */
+    Reordered: {
+      /** Count */
+      count: number;
+    };
+    /** Rescored */
+    Rescored: {
+      /** Rescored */
+      rescored: number;
+    };
+    /** ResultPage */
+    ResultPage: {
+      /** Items */
+      items: components["schemas"]["ResultRow"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** ResultRow */
+    ResultRow: {
+      /**
+       * Attempt Id
+       * Format: uuid
+       */
+      attempt_id: string;
+      /** Auto Submitted */
+      auto_submitted: boolean;
+      /** Email */
+      email: string;
+      /** Full Name */
+      full_name: string;
+      /** Phone */
+      phone: string | null;
+      /** Rank */
+      rank: number | null;
+      /** Score */
+      score: number | null;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /** Submitted At */
+      submitted_at: string | null;
+      /** Time Seconds */
+      time_seconds: number | null;
+      /** Total */
+      total: number | null;
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+    };
+    /** ReviewItem */
+    ReviewItem: {
+      /** Correct Index */
+      correct_index: number | null;
+      /** Explanation */
+      explanation: string | null;
+      /** Is Correct */
+      is_correct: boolean;
+      /** Options */
+      options: string[];
+      /** Position */
+      position: number;
+      /** Prompt */
+      prompt: string;
+      /**
+       * Question Id
+       * Format: uuid
+       */
+      question_id: string;
+      /** Selected Index */
+      selected_index: number | null;
+    };
+    /** RoleRevoked */
+    RoleRevoked: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "user" | "student" | "trainer" | "admin";
+    };
+    /** SaveAnswer */
+    SaveAnswer: {
+      /** Selected Index */
+      selected_index: number | null;
+    };
+    /** SavePosition */
+    SavePosition: {
+      /** Position Seconds */
+      position_seconds: number;
+    };
+    /** SavedAnswer */
+    SavedAnswer: {
+      /**
+       * Question Id
+       * Format: uuid
+       */
+      question_id: string;
+      /** Selected Index */
+      selected_index: number;
+    };
+    /** SavedPosition */
+    SavedPosition: {
+      /**
+       * Asset Id
+       * Format: uuid
+       */
+      asset_id: string;
+      /** Position Seconds */
+      position_seconds: number;
     };
     /** SessionStart */
     SessionStart: {
@@ -735,6 +3988,31 @@ export interface components {
        * @enum {string}
        */
       device: "ok" | "limit";
+    };
+    /** StartUpload */
+    StartUpload: {
+      /** Asset Kind */
+      asset_kind?: ("video" | "audio" | "pdf" | "file") | null;
+      /** Content Type */
+      content_type: string;
+      /** Filename */
+      filename: string;
+      /** Lesson Id */
+      lesson_id?: string | null;
+      /**
+       * Purpose
+       * @enum {string}
+       */
+      purpose: "lesson_asset" | "resume";
+      /** Size Bytes */
+      size_bytes: number;
+    };
+    /** StoredPart */
+    StoredPart: {
+      /** Part Number */
+      part_number: number;
+      /** Size Bytes */
+      size_bytes: number;
     };
     /** StudentCreated */
     StudentCreated: {
@@ -771,6 +4049,8 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /** Last Sign In At */
+      last_sign_in_at: string | null;
       /** Must Change Password */
       must_change_password: boolean;
       /** Phone */
@@ -786,6 +4066,28 @@ export interface components {
       total_fee: string;
       /** Total Paid */
       total_paid: string;
+    };
+    /** StudentDevice */
+    StudentDevice: {
+      /**
+       * First Seen At
+       * Format: date-time
+       */
+      first_seen_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Current */
+      is_current: boolean;
+      /** Label */
+      label: string;
+      /**
+       * Last Seen At
+       * Format: date-time
+       */
+      last_seen_at: string;
     };
     /** StudentEnrollment */
     StudentEnrollment: {
@@ -844,6 +4146,8 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /** Last Sign In At */
+      last_sign_in_at: string | null;
       /** Must Change Password */
       must_change_password: boolean;
       /** Phone */
@@ -860,6 +4164,89 @@ export interface components {
       /** Total Paid */
       total_paid: string;
     };
+    /** SubmitLinkedIn */
+    SubmitLinkedIn: {
+      /** Course Id */
+      course_id?: string | null;
+      /** Url */
+      url: string;
+    };
+    /** SubmitResume */
+    SubmitResume: {
+      /** Course Id */
+      course_id?: string | null;
+      /**
+       * Upload Id
+       * Format: uuid
+       */
+      upload_id: string;
+    };
+    /** TeamMember */
+    TeamMember: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Email */
+      email: string;
+      /** Full Name */
+      full_name: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is You */
+      is_you: boolean;
+      /** Must Change Password */
+      must_change_password: boolean;
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "trainer" | "admin";
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "active" | "blocked";
+    };
+    /** TeamMemberCreated */
+    TeamMemberCreated: {
+      /** Email */
+      email: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Replayed
+       * @default false
+       */
+      replayed: boolean;
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "trainer" | "admin";
+      /** Temporary Password */
+      temporary_password: string | null;
+    };
+    /** Topper */
+    Topper: {
+      /** Display Name */
+      display_name: string;
+      /** Rank */
+      rank: number;
+      /** Score */
+      score: number;
+      /** Time Seconds */
+      time_seconds: number;
+      /** Total */
+      total: number;
+    };
     /** UpdateFeature */
     UpdateFeature: {
       /** Course Ids */
@@ -870,12 +4257,138 @@ export interface components {
        */
       mode: "all_users" | "enrolled" | "courses" | "coming_soon";
     };
+    /**
+     * UpdateLibraryItem
+     * @description Only the fields that are sent change. `is_published: false` hides the item.
+     */
+    UpdateLibraryItem: {
+      /** Author */
+      author?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Is Published */
+      is_published?: boolean | null;
+      /** Title */
+      title?: string | null;
+      /** Url */
+      url?: string | null;
+    };
     /** UpdateMe */
     UpdateMe: {
       /** Full Name */
       full_name?: string | null;
       /** Phone */
       phone?: string | null;
+    };
+    /** UpdateStudent */
+    UpdateStudent: {
+      /** Enrollments */
+      enrollments?: components["schemas"]["EnrollmentEdit"][] | null;
+      /** Full Name */
+      full_name?: string | null;
+      /** Phone */
+      phone?: string | null;
+    };
+    /** UploadCompleted */
+    UploadCompleted: {
+      /** Content Type */
+      content_type: string;
+      /** Size Bytes */
+      size_bytes: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "completed" | "attached";
+      /**
+       * Upload Id
+       * Format: uuid
+       */
+      upload_id: string;
+    };
+    /** UploadDiscarded */
+    UploadDiscarded: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "discarded" | "deleted";
+      /**
+       * Upload Id
+       * Format: uuid
+       */
+      upload_id: string;
+    };
+    /** UploadStarted */
+    UploadStarted: {
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /** Max Bytes */
+      max_bytes: number;
+      /** Part Count */
+      part_count: number;
+      /** Part Size Bytes */
+      part_size_bytes: number;
+      /** Part Url Ttl Seconds */
+      part_url_ttl_seconds: number;
+      /**
+       * Upload Id
+       * Format: uuid
+       */
+      upload_id: string;
+    };
+    /**
+     * UploadState
+     * @description Never includes where the file is stored.
+     */
+    UploadState: {
+      /** Content Type */
+      content_type: string;
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /** Failure Reason */
+      failure_reason: string | null;
+      /** Filename */
+      filename: string;
+      /** Part Count */
+      part_count: number;
+      /** Part Size Bytes */
+      part_size_bytes: number;
+      /** Parts */
+      parts: components["schemas"]["StoredPart"][];
+      /**
+       * Purpose
+       * @enum {string}
+       */
+      purpose: "lesson_asset" | "resume";
+      /** Size Bytes */
+      size_bytes: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "initiated" | "completed" | "attached" | "discarded" | "deleted";
+      /**
+       * Upload Id
+       * Format: uuid
+       */
+      upload_id: string;
+    };
+    /** VoidPayment */
+    VoidPayment: {
+      /** Reason */
+      reason: string;
+    };
+    /** WriteReview */
+    WriteReview: {
+      /** Feedback */
+      feedback: string;
     };
   };
   responses: never;
@@ -886,6 +4399,533 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  admin_list_audit_log: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        cursor?: string | null;
+        actor_id?: string | null;
+        /** @description An action or the start of one, e.g. 'payment.' or 'student.blocked' */
+        action?: string | null;
+        entity_type?: string | null;
+        entity_id?: string | null;
+        /** @description At or after */
+        from?: string | null;
+        /** @description Before */
+        to?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuditPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_list_courses: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminCourseCard"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_course: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CourseIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminCourse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  reorder_courses: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reorder"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reordered"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_course_tree: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminCourseTree"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  delete_course: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_course: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CoursePatch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminCourse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_module: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ModuleIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminModule"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  reorder_modules: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        course_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reorder"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reordered"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   list_features: {
     parameters: {
       query?: never;
@@ -995,6 +5035,1241 @@ export interface operations {
       };
     };
   };
+  admin_list_fees: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+        /** @description Name, email or phone */
+        q?: string | null;
+        course_id?: string | null;
+        state?: ("due" | "cleared" | "no_fee") | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FeePage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_course_fee_report: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CourseFee"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_access_expiring: {
+    parameters: {
+      query?: {
+        days?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExpiringAccess"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_export_fees: {
+    parameters: {
+      query?: {
+        /** @description Name, email or phone */
+        q?: string | null;
+        course_id?: string | null;
+        state?: ("due" | "cleared" | "no_fee") | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": unknown;
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_top_pending_dues: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PendingDue"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  delete_asset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        asset_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_asset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        asset_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AssetPatch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminAsset"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_get_lesson: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lesson_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminLessonDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  delete_lesson: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lesson_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_lesson: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lesson_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LessonPatch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminLessonDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  add_link_asset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lesson_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LinkAssetIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminAsset"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  reorder_assets: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lesson_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reorder"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reordered"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  attach_upload_asset: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lesson_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AttachUpload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminAsset"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_list_library: {
+    parameters: {
+      query?: {
+        kind?: ("newsletter" | "article" | "youtube" | "novel") | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminLibraryItem"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_create_library_item: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateLibraryItem"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminLibraryItem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_reorder_library: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReorderLibrary"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminLibraryItem"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_library_item: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_update_library_item: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateLibraryItem"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminLibraryItem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  delete_module: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        module_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_module: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        module_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ModulePatch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminModule"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_lesson: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        module_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LessonIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminLessonDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  reorder_lessons: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        module_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reorder"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reordered"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   overview: {
     parameters: {
       query?: never;
@@ -1033,6 +6308,574 @@ export interface operations {
       };
     };
   };
+  admin_list_payments: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+        student_id?: string | null;
+        course_id?: string | null;
+        mode?: ("upi" | "bank_transfer" | "cash" | "card" | "other") | null;
+        /** @description Paid on or after */
+        from?: string | null;
+        /** @description Paid on or before */
+        to?: string | null;
+        include_voided?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_export_payments: {
+    parameters: {
+      query?: {
+        student_id?: string | null;
+        course_id?: string | null;
+        mode?: ("upi" | "bank_transfer" | "cash" | "card" | "other") | null;
+        /** @description Paid on or after */
+        from?: string | null;
+        /** @description Paid on or before */
+        to?: string | null;
+        include_voided?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": unknown;
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_void_payment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        payment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["VoidPayment"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Payment"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_quiz: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["QuizIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuizAdmin"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  delete_quiz: {
+    parameters: {
+      query?: {
+        /** @description Also delete the students' attempts and results */
+        force?: boolean;
+      };
+      header?: never;
+      path: {
+        quiz_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_quiz: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quiz_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["QuizPatch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuizAdmin"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  reset_attempt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quiz_id: string;
+        attempt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  clear_previews: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quiz_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Removed"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  export_results: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quiz_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": string;
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   list_students: {
     parameters: {
       query?: {
@@ -1043,6 +6886,14 @@ export interface operations {
         /** @description Name, email or phone */
         q?: string | null;
         status?: ("active" | "blocked") | null;
+        /** @description Enrolled in this course */
+        course_id?: string | null;
+        fee_state?: ("due" | "cleared" | "no_fee") | null;
+        /** @description false: has not signed in yet; true: has signed in */
+        signed_in?: boolean | null;
+        /** @description Course access ends within this many days */
+        expiring_within_days?: number | null;
+        sort?: "newest" | "oldest" | "name" | "due";
       };
       header?: never;
       path?: never;
@@ -1227,6 +7078,77 @@ export interface operations {
       };
     };
   };
+  update_student: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        student_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateStudent"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StudentDetail"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   block_student: {
     parameters: {
       query?: never;
@@ -1249,6 +7171,64 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["StudentDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_student_devices: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        student_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StudentDevice"][];
         };
       };
       /** @description Unauthorized */
@@ -1345,6 +7325,285 @@ export interface operations {
       };
     };
   };
+  remove_student_device: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        student_id: string;
+        device_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_list_student_payments: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        student_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PaymentPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_record_payment: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A unique value per intended write, e.g. a UUID. Reuse it when retrying. */
+        "Idempotency-Key": string;
+      };
+      path: {
+        student_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RecordPayment"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Payment"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  reset_student_password: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        student_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PasswordReset"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   unblock_student: {
     parameters: {
       query?: never;
@@ -1385,6 +7644,421 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_submission: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        submission_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_list_team: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TeamMember"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_create_team_member: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A unique value per intended write, e.g. a UUID. Reuse it when retrying. */
+        "Idempotency-Key": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateTeamMember"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TeamMemberCreated"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_grant_staff_role: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GrantRole"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TeamMember"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_revoke_staff_role: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RoleRevoked"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  cleanup_uploads: {
+    parameters: {
+      query?: {
+        /** @description Uploads started longer ago than this are abandoned */
+        older_than_hours?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CleanupResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_general_users: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+        /** @description Name, email or phone */
+        q?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GeneralUserPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -1523,7 +8197,10 @@ export interface operations {
   };
   get_course: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Only lessons of this level */
+        level?: ("basic" | "intermediate" | "advanced") | null;
+      };
       header?: never;
       path: {
         course_id: string;
@@ -1628,6 +8305,171 @@ export interface operations {
       };
     };
   };
+  list_leaderboard_quizzes: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LeaderboardQuizPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  quiz_leaderboard: {
+    parameters: {
+      query?: {
+        /** @description How many top rows (max 100) */
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        quiz_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuizLeaderboard"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  recent_toppers: {
+    parameters: {
+      query?: {
+        /** @description Quizzes closed in the last N days */
+        days?: number;
+        /** @description Rows per quiz */
+        top?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuizToppers"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   create_media_link: {
     parameters: {
       query?: never;
@@ -1648,6 +8490,70 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["MediaLink"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  save_position: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        asset_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SavePosition"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SavedPosition"];
         };
       };
       /** @description Unauthorized */
@@ -1748,6 +8654,108 @@ export interface operations {
       };
     };
   };
+  record_progress: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        lesson_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RecordProgress"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LessonProgress"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_library: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Library"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   get_me: {
     parameters: {
       query?: never;
@@ -1837,6 +8845,142 @@ export interface operations {
       };
     };
   };
+  check_my_device: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeviceCheck"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_my_devices: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MyDevice"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_my_fees: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MyFees"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   change_password: {
     parameters: {
       query?: never;
@@ -1906,6 +9050,58 @@ export interface operations {
       };
       /** @description Service Unavailable */
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_my_payments: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MyPaymentPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -2035,12 +9231,142 @@ export interface operations {
       };
     };
   };
-  list_questions: {
+  list_quizzes: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuizListPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  save_answer: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
       path: {
-        quiz_id: string;
+        attempt_id: string;
+        question_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveAnswer"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnswerSaved"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  review_attempt: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        attempt_id: string;
       };
       cookie?: never;
     };
@@ -2052,7 +9378,80 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["QuizQuestion"][];
+          "application/json": components["schemas"]["QuizReview"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  submit_quiz: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        attempt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["NoBody"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AttemptResult"];
         };
       };
       /** @description Unauthorized */
@@ -2084,6 +9483,1653 @@ export interface operations {
       };
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  start_quiz: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        quiz_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["NoBody"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuizAttempt"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_my_linkedin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MySubmission"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  submit_linkedin: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SubmitLinkedIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MySubmission"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_my_resumes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MySubmission"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  submit_resume: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SubmitResume"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MySubmission"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_quizzes: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+        course_id?: string | null;
+        state?: ("draft" | "scheduled" | "live" | "closed") | null;
+        /** @description Title */
+        q?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuizAdminPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_quiz: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quiz_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuizAdmin"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_questions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quiz_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuestionAdmin"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  add_question: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quiz_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["QuestionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuestionAdmin"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  paste_questions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quiz_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BulkPasteIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BulkPasteOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  reorder_questions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quiz_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReorderQuestions"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuestionAdmin"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  update_question: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quiz_id: string;
+        question_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["QuestionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuestionAdmin"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  delete_question: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quiz_id: string;
+        question_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  rescore_quiz: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        quiz_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Rescored"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  quiz_results: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        quiz_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResultPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_open_submission_file: {
+    parameters: {
+      query: {
+        token: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_submissions: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+        kind?: ("resume" | "linkedin") | null;
+        status?: ("pending" | "in_review" | "reviewed") | null;
+        course_id?: string | null;
+        student_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QueuePage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_get_submission: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        submission_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QueueItem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_create_submission_file_link: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        submission_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FileLink"];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_write_review: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        submission_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WriteReview"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QueueItem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_start_review: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        submission_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QueueItem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  start_upload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StartUpload"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UploadStarted"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_upload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        upload_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UploadState"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  discard_upload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        upload_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UploadDiscarded"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  complete_upload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        upload_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UploadCompleted"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_part_urls: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        upload_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PartUrlsRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PartUrls"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
         headers: {
           [name: string]: unknown;
         };

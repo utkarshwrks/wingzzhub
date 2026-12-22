@@ -18,6 +18,9 @@ const course = (
   icon,
   module_count: modules,
   has_access: has,
+  total_lessons: has ? 24 : null,
+  completed_lessons: has ? 9 : null,
+  progress_percent: has ? 37 : null,
 });
 
 export const COURSES: CourseCard[] = [
@@ -141,6 +144,12 @@ export const OVERVIEW: Overview = {
   fees_pending: "433500.00",
   submissions_pending: 7,
   security_flags_open: 1,
+  submissions_in_review: 2,
+  access_expiring_days: 7,
+  access_expiring_count: 0,
+  access_expiring: [],
+  top_pending_dues: [],
+  course_fees: [],
 };
 
 const student = (
@@ -156,6 +165,7 @@ const student = (
   phone: "+91 90000 00000",
   status: "active",
   must_change_password: false,
+  last_sign_in_at: null,
   total_fee: "12000.00",
   total_paid: (12000 - Number(due)).toFixed(2),
   total_due: due,
