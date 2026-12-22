@@ -8,7 +8,7 @@ import { Providers } from "./providers";
 export const metadata: Metadata = {
   title: { default: "WINGZHub", template: "%s · WINGZHub" },
   description: "The learning platform of WINGZ Academy.",
-  icons: { icon: "/logo.png", apple: "/icon-512.png" },
+  icons: { icon: "/favicon.png", apple: "/apple-icon.png" },
   robots: { index: false, follow: false },
 };
 
