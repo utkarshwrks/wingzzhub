@@ -61,13 +61,13 @@ the exact question appeared. `source_name` on each question states which kind it
 
 | Company | Rounds | Questions | Aptitude | Reasoning | Verbal | Technical | Coding | HR | Verified by script |
 |---|---|---|---|---|---|---|---|---|---|
-| TCS | 3 | 39 | 12 | 5 | 4 | 7 | 5 | 6 | 20 |
+| TCS | 3 | 39 | 12 | 5 | 4 | 7 | 5 | 6 | 19 |
 | Infosys | 3 | 35 | 9 | 7 | 4 | 9 | 0 | 6 | 16 |
 | Wipro | 3 | 36 | 11 | 7 | 5 | 5 | 2 | 6 | 20 |
 | Accenture | 4 | 34 | 10 | 1 | 5 | 8 | 4 | 6 | 21 |
 | Cognizant | 3 | 31 | 14 | 0 | 0 | 9 | 3 | 5 | 17 |
 | Capgemini | 4 | 24 | 0 | 0 | 2 | 19 | 1 | 2 | 13 |
-| Total | 20 | 199 | 56 | 20 | 20 | 57 | 15 | 31 | 107 |
+| Total | 20 | 199 | 56 | 20 | 20 | 57 | 15 | 31 | 106 |
 
 Pseudocode and data-structure MCQs are stored with kind `technical`. Essay and
 spoken-English tasks are stored with kind `verbal`.

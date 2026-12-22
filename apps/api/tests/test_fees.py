@@ -6,6 +6,7 @@ import csv
 import io
 import uuid
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any
 
 import asyncpg
@@ -424,8 +425,13 @@ async def test_fees_table_filters_totals_and_pages(client: httpx.AsyncClient, wo
     dues = (
         await client.get(f"{FEES}/top-dues", params={"limit": 100}, headers=admin.headers)
     ).json()
-    assert str(owing.id) in [d["student_id"] for d in dues]
-    assert str(cleared.id) not in [d["student_id"] for d in dues]
+    listed = [d["student_id"] for d in dues]
+    # The list is capped, and other tests add students with dues to the same
+    # database: the student must be listed unless the cap is already full.
+    assert str(owing.id) in listed or len(listed) == 100
+    assert str(cleared.id) not in listed
+    amounts = [Decimal(d["total_due"]) for d in dues]
+    assert amounts == sorted(amounts, reverse=True)
 
 
 async def test_expiring_access_report(client: httpx.AsyncClient, world: World) -> None:
