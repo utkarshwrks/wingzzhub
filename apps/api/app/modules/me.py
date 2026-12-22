@@ -1,0 +1,173 @@
+"""The signed-in user's own account."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Header, Request
+from pydantic import Field
+
+from app.auth.context import BaseCtxDep, Ctx, CtxDep, Role, hash_device_id
+from app.core.errors import bad_request, error_responses, rate_limited, unavailable
+from app.core.schemas import RequestModel, ResponseModel
+from app.integrations.supabase_admin import AuthAdminError
+
+router = APIRouter(prefix="/me", tags=["me"])
+
+FeatureMode = Literal["all_users", "enrolled", "courses", "coming_soon"]
+
+
+class FeatureState(ResponseModel):
+    key: str
+    title: str
+    mode: FeatureMode
+    allowed: bool
+
+
+class MyEnrollment(ResponseModel):
+    course_id: UUID
+    course_slug: str
+    course_title: str
+    course_icon: str | None
+    access_until: date | None
+    has_access: bool
+
+
+class Me(ResponseModel):
+    id: UUID
+    role: Role
+    full_name: str
+    email: str
+    phone: str | None
+    must_change_password: bool
+    features: list[FeatureState]
+    enrollments: list[MyEnrollment]
+
+
+class UpdateMe(RequestModel):
+    full_name: str | None = Field(default=None, min_length=1, max_length=120)
+    phone: str | None = Field(default=None, min_length=7, max_length=20, pattern=r"^[0-9+ -]+$")
+
+
+class ChangePassword(RequestModel):
+    new_password: str = Field(min_length=10, max_length=72)
+
+
+class SessionStart(RequestModel):
+    device_label: str = Field(default="", max_length=120)
+
+
+class SessionStarted(ResponseModel):
+    device: Literal["ok", "limit"]
+
+
+class Done(ResponseModel):
+    ok: Literal[True] = True
+
+
+async def _load_me(ctx: Ctx) -> Me:
+    p = ctx.principal
+    features = await ctx.db.fetch("select * from app.my_features()")
+    enrollments = await ctx.db.fetch(
+        """
+        select e.course_id, c.slug as course_slug, c.title as course_title, c.icon as course_icon,
+               e.access_until, app.has_course_access(e.course_id) as has_access
+        from app.enrollments e
+        join app.courses c on c.id = e.course_id
+        where e.user_id = $1 and e.status <> 'cancelled'
+        order by c.sort_order
+        """,
+        p.user_id,
+    )
+    return Me(
+        id=p.user_id,
+        role=p.role,
+        full_name=p.full_name,
+        email=p.email,
+        phone=p.phone,
+        must_change_password=p.must_change_password,
+        features=[
+            FeatureState(
+                key=f["feature_key"], title=f["title"], mode=f["mode"], allowed=f["allowed"]
+            )
+            for f in features
+        ],
+        enrollments=[MyEnrollment(**dict(e)) for e in enrollments],
+    )
+
+
+@router.get("", response_model=Me, responses=error_responses(401, 403), summary="My account")
+async def get_me(ctx: BaseCtxDep) -> Me:
+    """Profile, enrollments and the features this user may use. Drives the app shell."""
+    return await _load_me(ctx)
+
+
+@router.patch(
+    "", response_model=Me, responses=error_responses(401, 403, 422), summary="Update my details"
+)
+async def update_me(body: UpdateMe, ctx: CtxDep) -> Me:
+    row = await ctx.db.fetchrow(
+        """
+        update app.profiles
+        set full_name = coalesce($2, full_name), phone = coalesce($3, phone)
+        where id = $1
+        returning full_name, phone
+        """,
+        ctx.principal.user_id,
+        body.full_name,
+        body.phone,
+    )
+    me = await _load_me(ctx)
+    if row is not None:
+        me.full_name, me.phone = row["full_name"], row["phone"]
+    return me
+
+
+@router.post(
+    "/password",
+    response_model=Done,
+    responses=error_responses(400, 401, 403, 422, 429, 503),
+    summary="Set a new password",
+)
+async def change_password(body: ChangePassword, request: Request, ctx: BaseCtxDep) -> Done:
+    """Also completes the forced password change of an admin-created account."""
+    allowed, retry_after = request.app.state.sensitive_limiter.hit(
+        f"password:{ctx.principal.user_id}"
+    )
+    if not allowed:
+        raise rate_limited(retry_after)
+    local_part = ctx.principal.email.split("@")[0]
+    if len(local_part) >= 4 and local_part in body.new_password.lower():
+        raise bad_request("weak_password", "Choose a password that does not contain your email.")
+    try:
+        await request.app.state.auth_admin.set_password(ctx.principal.user_id, body.new_password)
+    except AuthAdminError as exc:
+        if exc.code in ("weak_password", "same_password"):
+            raise bad_request(
+                "weak_password", "Please choose a stronger, different password."
+            ) from exc
+        raise unavailable("auth_unavailable", "Could not change the password. Try again.") from exc
+    await ctx.db.execute("select app.mark_password_changed()")
+    await ctx.audit("auth.password_changed", entity_type="profile", entity_id=ctx.principal.user_id)
+    return Done()
+
+
+@router.post(
+    "/session",
+    response_model=SessionStarted,
+    responses=error_responses(401, 403, 422),
+    summary="Record a sign-in and register this device",
+)
+async def start_session(
+    body: SessionStart,
+    ctx: BaseCtxDep,
+    x_device_id: Annotated[str, Header(min_length=16, max_length=128)],
+) -> SessionStarted:
+    """Called once by the web server right after sign-in."""
+    result: str = await ctx.db.fetchval(
+        "select app.register_device($1, $2)", hash_device_id(x_device_id), body.device_label
+    )
+    await ctx.audit("auth.sign_in", details={"device": result})
+    return SessionStarted(device="ok" if result == "ok" else "limit")
