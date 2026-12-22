@@ -117,6 +117,51 @@ The development Supabase project is in Europe (Ireland). From India, each databa
 **30. CAPTCHA: Cloudflare Turnstile.**
 Confirmed free: Cloudflare's plans page lists Turnstile's Free plan at no cost with up to 20 widgets. Supabase Auth verifies Turnstile tokens natively, so the check happens at Supabase on sign-up, sign-in and password reset.
 
+**31. Hosting recommendation: Cloudflare Workers for the web app, Google Cloud Run in Mumbai for the API.**
+Compared on 23 Dec 2026 from each provider's own pricing, limits and terms pages. Both picks allow commercial use on their free tier.
+
+| Host | Free tier in brief | Region near India | Commercial use on free | Verdict |
+| --- | --- | --- | --- | --- |
+| Vercel Hobby | 100 GB transfer, 1M invocations | Not confirmed | **No**: "personal or non-commercial use" only | Excluded |
+| Netlify Free | 300 credits a month, hard stop when used up | Not checked | Yes (stated in Netlify's announcement; the agreement itself could not be read) | Only for a very quiet launch |
+| Cloudflare Workers Free (Next.js through OpenNext) | 100,000 dynamic requests a day, static files unlimited, no sleep, 5 scheduled triggers, 10 ms CPU per request | Edge network | No non-commercial clause. The site may not collect card details on its own pages | **Web app** |
+| Google Cloud Run | 2M requests, 180,000 vCPU-seconds and 360,000 GiB-seconds a month; scales to zero; 3 free scheduled jobs | **Mumbai** | Yes | **API** |
+| Render free | 0.1 CPU, 512 MB, sleeps after 15 minutes, about a minute to wake, no free scheduled jobs | Singapore (free availability there not stated) | No non-commercial clause; docs say not for production | Runner-up for the API |
+| Fly.io | $5 of usage a month once a card is added; whole month billed if exceeded | Singapore | No restriction stated | Possible, with a billing trap |
+| Railway Free | $5 of usage a month, sleeps, stops when used up | No choice | No restriction stated | No custom domain for containers |
+| Koyeb free | One small instance | Frankfurt or Washington only | Docs say not for production | Too far from Mumbai |
+| Oracle Always Free | Two small VMs plus Arm capacity, always on | Home region only | Not checked | Powerful, but a server to manage |
+| Hugging Face Docker Spaces | Now needs a paid plan; blocks database ports | | | Excluded |
+| Deno Deploy | Being shut down in April 2027 | | | Excluded |
+
+Why these two: Cloud Run is the only free option in the same city as the production database, runs the existing Docker image unchanged and has free scheduled jobs for backups. Cloudflare has no cold start and generous request limits. The costs: Cloud Run needs a billing account with a card on file (set a budget alert; traffic leaving to India may incur small charges), and it starts cold after idle (seconds). On Cloudflare the 10 ms CPU limit and the experimental support for this app's `proxy.ts` must be load-tested before committing; if either fails, run the web app as a second container on Cloud Run. **Needs your decision**, because Cloud Run requires a card.
+
+Cheapest paid step if free proves too slow: Cloudflare Workers Paid at $5 a month for the web; one always-on small instance for the API (Fly.io from about $2.19 a month in Singapore, or a minimum instance on Cloud Run to stay in Mumbai).
+
+The real client address comes in `CF-Connecting-IP` on Cloudflare; set `TRUSTED_IP_HEADER` accordingly. The header on Cloud Run was not verified.
+
+**32. AI provider: Groq first, Gemini as an optional second, both behind one interface.**
+Read on 23 Dec 2026.
+
+| | Groq free plan | Gemini free tier |
+| --- | --- | --- |
+| Models | `openai/gpt-oss-120b`, `openai/gpt-oss-20b` (the Llama models left the free plan in August 2026) | `gemini-3.5-flash-lite` and other Flash models |
+| Limits | 10 requests a minute, **100 requests a day**, 8,000 tokens a minute, 200,000 tokens a day, per model, for the whole organisation | **Not published** for text models; visible only in the AI Studio dashboard once a key exists |
+| Used for training | No: "not permitted to use Inputs or Outputs for training" | **Yes**, and "human reviewers may read, annotate, and process" it |
+| Retention | Not kept by default; abuse logs up to 30 days; stored in the United States | Not stated |
+| Rate-limit signal | HTTP 429 with `retry-after` | HTTP 429, no `retry-after` documented |
+| Commercial use | Allowed | Allowed |
+| Age | Account holder must be 18+ | Account holder 18+, and the app must not be "likely to be accessed by individuals under the age of 18" |
+
+Decisions that follow:
+- Groq is the default because it does not train on what students say and publishes its limits. Gemini is supported by an adapter but stays off unless you accept its free-tier data terms and restrict the feature to students aged 18 or over (or attach billing, which changes its data terms).
+- Capacity on Groq's free plan is small and is shared by the whole academy: about 24 mock interviews a day (8 model calls each, two models) and about 100 extempore sessions a day (one call each). The per-student daily limit in the database therefore sits behind an academy-wide daily limit, and "busy, try later" will be a normal sight at peak times. Suggested per-student limits to start: 1 extempore a day, 1 mock interview a week. Paying Groq per use removes the cap; its current prices could not be read.
+- Nothing personal is sent: no name, phone, email or student id. Spoken answers can contain a name or number, so emails and long digit runs are removed on the server before sending, and the screen tells students not to state personal details.
+- Student input is untrusted. The model gets no tools and no data beyond the conversation, its reply is validated against a fixed shape, and it is shown as plain text.
+
+**33. Error tracking and email.**
+Sentry's free Developer plan (5,000 errors, 30 days, one user) for errors from both services, with personal data scrubbed before sending. Better Stack's free tier is "for personal use" and is not used. For email, Resend's free plan (3,000 a month, 100 a day) over SMTP for Supabase Auth and over its HTTP API for booking confirmations; creating hundreds of students in one day would exceed 100 emails, so invitations must be spread out or a second sender added. Both need accounts, and email needs a domain the academy controls. Until then, error tracking is off and emails wait in the outbox.
+
 ## To switch on (needs accounts and keys; all free)
 
 | What | Steps |
@@ -128,9 +173,9 @@ Confirmed free: Cloudflare's plans page lists Turnstile's Free plan at no cost w
 
 ## Open questions
 
-1. **Web hosting.** Vercel's free "Hobby" plan is for non-commercial use, and WINGZ Academy is a business. Options that stay free: Cloudflare Pages/Workers (allows commercial use; needs an adapter for Next.js), or run the web app on the same free host as the API. Not chosen yet.
-2. **API hosting.** Free hosts for a container either sleep when idle (first request after a quiet spell takes many seconds) or have small monthly allowances. Candidates: Google Cloud Run (free allowance, has a Mumbai region, scales to zero), Render free (sleeps), Koyeb free. Cloud Run in Mumbai is the suggestion, but it requires a billing account on file even if the bill is zero.
-3. **Sending email.** Sign-up confirmation and password reset emails need an SMTP provider for real volumes. Several have free tiers (for example Resend, Brevo). This needs an account and a domain the academy controls.
+1. **Hosting.** See decision 31: Cloudflare Workers for the web app and Google Cloud Run (Mumbai) for the API are recommended. Cloud Run needs a billing account with a card. Not chosen yet.
+2. **AI provider.** See decision 32: Groq's free plan is the default; its capacity is about 24 mock interviews and 100 extempore sessions a day for the whole academy.
+3. **Sending email and error tracking.** See decision 33: Resend and Sentry free plans are suggested; both need accounts, and email needs a domain the academy controls.
 4. **Supabase free plan pauses a project after about a week with no activity**, and has no self-serve backups. Fine for development; for the live academy, decide whether that risk is acceptable or whether the paid plan is worth it.
 5. **Video approach** (decision 28): confirm plain signed files.
 6. **Trainers.** They currently land on the student home and have no screens of their own. What should a trainer be able to do in Phase 2?
