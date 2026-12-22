@@ -1,0 +1,90 @@
+"""WINGZHub API application factory."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import APIRoute
+
+from app.core.config import Settings, get_settings
+from app.core.db import create_pool
+from app.core.errors import install_error_handlers
+from app.core.logging import configure_logging
+from app.core.media_tokens import MediaTokenSigner
+from app.core.middleware import RequestMiddleware
+from app.core.ratelimit import RateLimiter
+from app.core.security import TokenVerifier
+from app.integrations.storage import build_storage
+from app.integrations.supabase_admin import SupabaseAuthAdmin
+from app.modules import admin_features, admin_students, catalog, health, me, quizzes
+
+API_PREFIX = "/api/v1"
+
+
+def _operation_id(route: APIRoute) -> str:
+    return route.name
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.pool = await create_pool(settings)
+        if not hasattr(app.state, "auth_admin"):
+            app.state.auth_admin = SupabaseAuthAdmin(settings)
+        try:
+            yield
+        finally:
+            await app.state.auth_admin.aclose()
+            await app.state.pool.close()
+
+    docs_on = not settings.is_production
+    app = FastAPI(
+        title="WINGZHub API",
+        version="0.1.0",
+        lifespan=lifespan,
+        # No interactive docs or schema in production.
+        docs_url=f"{API_PREFIX}/docs" if docs_on else None,
+        redoc_url=None,
+        openapi_url=f"{API_PREFIX}/openapi.json" if docs_on else None,
+        generate_unique_id_function=_operation_id,
+    )
+
+    app.state.settings = settings
+    app.state.logger = logging.getLogger("wingz.app")
+    app.state.verifier = TokenVerifier(settings)
+    app.state.media_signer = MediaTokenSigner(settings.media_signing_key.get_secret_value())
+    app.state.storage = build_storage(settings)
+    app.state.ip_limiter = RateLimiter(settings.rate_limit_ip_per_minute)
+    app.state.user_limiter = RateLimiter(settings.rate_limit_user_per_minute)
+    app.state.sensitive_limiter = RateLimiter(settings.rate_limit_sensitive_per_minute)
+
+    install_error_handlers(app)
+
+    # The browser never calls this API directly in normal use (the web server
+    # proxies), so CORS only needs our own origin.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Device-Id"],
+        max_age=600,
+    )
+    app.add_middleware(RequestMiddleware, settings=settings, ip_limiter=app.state.ip_limiter)
+
+    v1 = APIRouter(prefix=API_PREFIX)
+    for module in (health, me, catalog, quizzes, admin_students, admin_features):
+        v1.include_router(module.router)
+    app.include_router(v1)
+    return app
+
+
+def app_factory() -> FastAPI:  # used by: uvicorn app.main:app_factory --factory
+    return create_app()
