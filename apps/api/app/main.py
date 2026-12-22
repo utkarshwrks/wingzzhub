@@ -28,9 +28,13 @@ from app.modules import (
     admin_library,
     admin_quizzes,
     admin_reviews,
+    admin_settings,
     admin_students,
     admin_team,
+    ai_practice,
     catalog,
+    companies,
+    counselling,
     devices,
     fees,
     health,
@@ -39,6 +43,8 @@ from app.modules import (
     me,
     quizzes,
     reviews,
+    staff_counselling,
+    staff_question_bank,
     uploads,
 )
 
@@ -121,6 +127,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         admin_reviews,
         admin_library,
         admin_audit,
+        admin_settings,
+        counselling,
+        staff_counselling,
+        companies,
+        staff_question_bank,
+        ai_practice,
     ):
         v1.include_router(module.router)
     app.include_router(v1)

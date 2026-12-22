@@ -147,6 +147,32 @@ DATABASE_RULES: dict[str, tuple[int, str, str]] = {
     "WZ203": (409, "not_staff", "This person is not on the team."),
     "WZ301": (409, "payment_already_voided", "This payment was already cancelled."),
     "WZ401": (409, "too_many_pending", "You already have submissions waiting for review."),
+    "WZ501": (409, "slot_not_available", "That time is not available. Please pick another slot."),
+    "WZ502": (
+        409,
+        "too_late_to_book",
+        "That slot starts too soon to book. Please pick a later one.",
+    ),
+    "WZ503": (409, "slot_taken", "Someone just booked that slot. Please pick another."),
+    "WZ504": (409, "booking_clash", "You already have a session at that time."),
+    "WZ505": (409, "too_many_upcoming", "You already have the most upcoming sessions allowed."),
+    "WZ506": (409, "weekly_limit", "You have reached the number of sessions allowed in a week."),
+    "WZ507": (409, "too_late_to_change", "It is too close to the start to cancel or move this."),
+    "WZ508": (409, "no_more_reschedules", "This session cannot be moved again."),
+    "WZ509": (409, "booking_state", "This booking can no longer be changed."),
+    "WZ510": (409, "session_not_started", "This session has not started yet."),
+    "WZ701": (429, "daily_limit", "You have used today's practice sessions. Come back tomorrow."),
+    "WZ702": (
+        409,
+        "session_not_active",
+        "This practice session has ended. Please start a new one.",
+    ),
+    "WZ703": (
+        409,
+        "turn_limit",
+        "This practice session has reached its length. Finish it for feedback.",
+    ),
+    "WZ704": (409, "nothing_to_review", "Answer at least one question to get feedback."),
 }
 
 
