@@ -8,8 +8,9 @@ import { requireMe } from "@/lib/auth/guard";
 /**
  * The frame around everything under /admin.
  *
- * Admins get the whole area. Trainers get the review queue and nothing else:
- * their menu has one item, and every other admin page calls `requireAdmin()`
+ * Admins get the whole area. Trainers get the review queue, their counselling
+ * sessions and the question bank review, and nothing else: their menu lists
+ * only those, and every other admin page calls `requireAdmin()`
  * (src/features/admin/require-role.ts), which answers them with "not found"
  * on the server. Anyone else gets "not found" here, and none of the admin
  * screens are rendered or linked for them. The API enforces the same rules
