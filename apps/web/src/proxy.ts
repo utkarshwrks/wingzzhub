@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { buildCsp } from "@/lib/security";
+import { buildCsp, parseOrigins } from "@/lib/security";
 
 /**
  * Runs before every page and API request.
@@ -38,6 +38,7 @@ export async function proxy(request: NextRequest) {
     isDev,
     supabaseOrigin: supabaseUrl ? new URL(supabaseUrl).origin : "'self'",
     turnstile: Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY),
+    storageOrigins: parseOrigins(process.env.STORAGE_ORIGINS, isDev),
   });
 
   const requestHeaders = new Headers(request.headers);

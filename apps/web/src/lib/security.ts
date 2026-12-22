@@ -54,6 +54,8 @@ export interface CspOptions {
   isDev: boolean;
   supabaseOrigin: string;
   turnstile: boolean;
+  /** Origins of the private file storage: uploads go straight there, media plays from there. */
+  storageOrigins?: readonly string[];
 }
 
 /**
@@ -63,7 +65,13 @@ export interface CspOptions {
  * style-src allows inline styles because the UI primitives position menus and
  * dialogs with style attributes; inline styles cannot run code.
  */
-export function buildCsp({ nonce, isDev, supabaseOrigin, turnstile }: CspOptions): string {
+export function buildCsp({
+  nonce,
+  isDev,
+  supabaseOrigin,
+  turnstile,
+  storageOrigins = [],
+}: CspOptions): string {
   const turnstileOrigin = "https://challenges.cloudflare.com";
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
@@ -76,9 +84,10 @@ export function buildCsp({ nonce, isDev, supabaseOrigin, turnstile }: CspOptions
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:"],
     "font-src": ["'self'"],
-    "connect-src": ["'self'", ...(isDev ? ["ws:", "wss:"] : [])],
+    // The browser talks to our own origin, plus the file storage for uploads.
+    "connect-src": ["'self'", ...storageOrigins, ...(isDev ? ["ws:", "wss:"] : [])],
     // Lesson media is served from private storage through short-lived links.
-    "media-src": ["'self'", "https://*.r2.cloudflarestorage.com"],
+    "media-src": ["'self'", "blob:", ...storageOrigins],
     "frame-src": turnstile ? [turnstileOrigin] : ["'none'"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
@@ -112,4 +121,21 @@ export class AttemptLimiter {
     }
     return count <= this.limit;
   }
+}
+
+/** Parses the STORAGE_ORIGINS setting: a comma-separated list of https origins. */
+export function parseOrigins(value: string | undefined, allowHttp = false): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+    .flatMap((entry) => {
+      try {
+        const url = new URL(entry);
+        const ok = url.protocol === "https:" || (allowHttp && url.protocol === "http:");
+        return ok ? [url.origin] : [];
+      } catch {
+        return [];
+      }
+    });
 }

@@ -6,6 +6,7 @@ import {
   CSRF_HEADER,
   CSRF_HEADER_VALUE,
   isForwardablePath,
+  parseOrigins,
   passesCsrfCheck,
   safeNextPath,
 } from "@/lib/security";
@@ -105,6 +106,30 @@ describe("Content Security Policy", () => {
     expect(buildCsp({ ...base, isDev: false, turnstile: true })).toContain(
       "frame-src https://challenges.cloudflare.com",
     );
+  });
+});
+
+describe("storage origins in the CSP", () => {
+  const base = {
+    nonce: "abc123",
+    supabaseOrigin: "https://x.supabase.co",
+    turnstile: false,
+    isDev: false,
+  };
+
+  it("adds the storage origin for uploads and media, and nothing else", () => {
+    const csp = buildCsp({ ...base, storageOrigins: ["https://acct.r2.cloudflarestorage.com"] });
+    expect(csp).toContain("connect-src 'self' https://acct.r2.cloudflarestorage.com;");
+    expect(csp).toContain("media-src 'self' blob: https://acct.r2.cloudflarestorage.com;");
+    expect(csp).not.toContain("*");
+  });
+
+  it("accepts only well-formed https origins", () => {
+    expect(parseOrigins("https://a.example.com/path, http://b.example.com, nonsense, ")).toEqual([
+      "https://a.example.com",
+    ]);
+    expect(parseOrigins("http://127.0.0.1:9000", true)).toEqual(["http://127.0.0.1:9000"]);
+    expect(parseOrigins(undefined)).toEqual([]);
   });
 });
 

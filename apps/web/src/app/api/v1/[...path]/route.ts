@@ -18,7 +18,13 @@ export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 1_048_576;
 const FORWARD_REQUEST_HEADERS = ["content-type", "accept", "idempotency-key"];
-const FORWARD_RESPONSE_HEADERS = ["content-type", "location", "retry-after", "x-request-id"];
+const FORWARD_RESPONSE_HEADERS = [
+  "content-type",
+  "content-disposition",
+  "location",
+  "retry-after",
+  "x-request-id",
+];
 
 function problem(status: number, code: string, message: string) {
   return NextResponse.json(
