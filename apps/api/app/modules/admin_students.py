@@ -14,9 +14,25 @@ from pydantic import EmailStr, Field, field_validator
 
 from app.auth.context import AdminDep, Ctx
 from app.core import idempotency
-from app.core.errors import bad_request, conflict, error_responses, not_found, unavailable
+from app.core.errors import (
+    bad_request,
+    conflict,
+    error_responses,
+    not_found,
+    rate_limited,
+    unavailable,
+)
 from app.core.schemas import LimitParam, OffsetParam, PageMeta, RequestModel, ResponseModel
 from app.integrations.supabase_admin import AuthAdminError
+from app.modules.admin_fees import (
+    CourseFee,
+    ExpiringAccess,
+    PendingDue,
+    like_pattern,
+    load_access_expiring,
+    load_course_fees,
+    load_top_dues,
+)
 
 router = APIRouter(prefix="/admin", tags=["admin: students"])
 
@@ -60,6 +76,30 @@ class EnrollUser(RequestModel):
     enrollments: list[EnrollmentIn] = Field(min_length=1, max_length=20)
 
 
+class EnrollmentEdit(RequestModel):
+    """One course of a student. Only the fields that are sent change."""
+
+    course_id: UUID
+    fee_amount: Money | None = None
+    access_until: date | None = None
+    next_due_on: date | None = None
+    # 'cancelled' removes the course. The row and its payments are kept.
+    status: Literal["active", "paused", "cancelled"] | None = None
+
+
+class UpdateStudent(RequestModel):
+    full_name: str | None = Field(default=None, min_length=1, max_length=120)
+    phone: str | None = Field(default=None, min_length=7, max_length=20, pattern=r"^[0-9+ -]+$")
+    enrollments: list[EnrollmentEdit] | None = Field(default=None, max_length=20)
+
+    @field_validator("enrollments")
+    @classmethod
+    def _unique_courses(cls, value: list[EnrollmentEdit] | None) -> list[EnrollmentEdit] | None:
+        if value is not None and len({e.course_id for e in value}) != len(value):
+            raise ValueError("each course can be listed only once")
+        return value
+
+
 class StudentCreated(ResponseModel):
     id: UUID
     email: str
@@ -89,6 +129,8 @@ class StudentSummary(ResponseModel):
     status: Literal["active", "blocked"]
     must_change_password: bool
     created_at: datetime
+    # Null until the student has signed in for the first time.
+    last_sign_in_at: datetime | None
     total_fee: Decimal
     total_paid: Decimal
     total_due: Decimal
@@ -107,6 +149,40 @@ class BlockStudent(RequestModel):
     reason: str | None = Field(default=None, max_length=500)
 
 
+class PasswordReset(ResponseModel):
+    id: UUID
+    # Shown once. It is not stored anywhere and cannot be retrieved later.
+    temporary_password: str
+
+
+class StudentDevice(ResponseModel):
+    id: UUID
+    label: str
+    is_current: bool
+    first_seen_at: datetime
+    last_seen_at: datetime
+
+
+class GeneralUser(ResponseModel):
+    id: UUID
+    full_name: str
+    email: str
+    phone: str | None
+    status: Literal["active", "blocked"]
+    created_at: datetime
+
+
+class GeneralUserPage(ResponseModel):
+    items: list[GeneralUser]
+    page: PageMeta
+
+
+# The dashboard looks one week ahead and shows short lists; the full lists
+# are at /admin/fees/expiring and /admin/fees/top-dues.
+OVERVIEW_EXPIRY_DAYS = 7
+OVERVIEW_LIST_SIZE = 5
+
+
 class Overview(ResponseModel):
     students: int
     students_blocked: int
@@ -115,12 +191,21 @@ class Overview(ResponseModel):
     fees_total: Decimal
     fees_collected: Decimal
     fees_pending: Decimal
+    # Resumes and LinkedIn links waiting for a first look ("pending reviews").
     submissions_pending: int
+    submissions_in_review: int
     security_flags_open: int
+    access_expiring_days: int
+    access_expiring_count: int
+    access_expiring: list[ExpiringAccess]
+    top_pending_dues: list[PendingDue]
+    course_fees: list[CourseFee]
 
 
 _SUMMARY_SQL = """
     select p.id, p.full_name, p.email, p.phone, p.status, p.must_change_password, p.created_at,
+           (select max(a.at) from app.audit_log a
+            where a.actor_id = p.id and a.action = 'auth.sign_in') as last_sign_in_at,
            f.total_fee, f.total_paid, f.total_due
     from app.profiles p
     join app.student_fee_summary f on f.user_id = p.id
@@ -176,11 +261,21 @@ async def overview(ctx: AdminDep) -> Overview:
           (select coalesce(sum(total_paid), 0) from app.student_fee_summary) as fees_collected,
           (select coalesce(sum(total_due), 0) from app.student_fee_summary) as fees_pending,
           (select count(*) from app.submissions where status = 'pending') as submissions_pending,
+          (select count(*) from app.submissions where status = 'in_review')
+            as submissions_in_review,
           (select count(*) from app.security_flags where resolved_at is null) as security_flags_open
         """
     )
     assert row is not None
-    return Overview(**dict(row))
+    expiring = await load_access_expiring(ctx, OVERVIEW_EXPIRY_DAYS)
+    return Overview(
+        **dict(row),
+        access_expiring_days=OVERVIEW_EXPIRY_DAYS,
+        access_expiring_count=len(expiring),
+        access_expiring=expiring[:OVERVIEW_LIST_SIZE],
+        top_pending_dues=await load_top_dues(ctx, OVERVIEW_LIST_SIZE),
+        course_fees=await load_course_fees(ctx),
+    )
 
 
 @router.post(
@@ -262,6 +357,42 @@ async def create_student(
     return StudentCreated(id=user_id, email=body.email, temporary_password=password)
 
 
+_LIST_FILTER = """
+    where p.role = 'student'
+      and ($1::text is null
+           or p.full_name ilike $1 or p.email ilike $1 or coalesce(p.phone, '') ilike $1)
+      and ($2::app.account_status is null or p.status = $2::app.account_status)
+      and ($3::uuid is null or exists (
+            select 1 from app.enrollments e
+            where e.user_id = p.id and e.course_id = $3 and e.status <> 'cancelled'))
+      and ($4::text is null
+           or ($4 = 'due' and f.total_due > 0)
+           or ($4 = 'cleared' and f.total_fee > 0 and f.total_due = 0)
+           or ($4 = 'no_fee' and f.total_fee = 0))
+      and ($5::boolean is null or $5::boolean = exists (
+            select 1 from app.audit_log a
+            where a.actor_id = p.id and a.action = 'auth.sign_in'))
+      and ($6::integer is null or exists (
+            select 1 from app.enrollments e
+            where e.user_id = p.id and e.status = 'active'
+              and e.access_until between app.today() and app.today() + $6::integer))
+"""
+
+_LIST_COUNT = (
+    "select count(*) from app.profiles p join app.student_fee_summary f on f.user_id = p.id"
+)
+
+StudentSort = Literal["newest", "oldest", "name", "due"]
+
+# Fixed fragments chosen by name; nothing from the request is put into SQL text.
+_LIST_ORDER: dict[str, str] = {
+    "newest": " order by p.created_at desc, p.id",
+    "oldest": " order by p.created_at, p.id",
+    "name": " order by lower(p.full_name), p.id",
+    "due": " order by f.total_due desc, lower(p.full_name), p.id",
+}
+
+
 @router.get(
     "/students",
     response_model=StudentPage,
@@ -276,36 +407,26 @@ async def list_students(
         str | None, Query(min_length=1, max_length=80, description="Name, email or phone")
     ] = None,
     status: Annotated[Literal["active", "blocked"] | None, Query()] = None,
+    course_id: Annotated[UUID | None, Query(description="Enrolled in this course")] = None,
+    fee_state: Annotated[Literal["due", "cleared", "no_fee"] | None, Query()] = None,
+    signed_in: Annotated[
+        bool | None, Query(description="false: has not signed in yet; true: has signed in")
+    ] = None,
+    expiring_within_days: Annotated[
+        int | None, Query(ge=0, le=365, description="Course access ends within this many days")
+    ] = None,
+    sort: Annotated[StudentSort, Query()] = "newest",
 ) -> StudentPage:
-    pattern = None
-    if q:
-        escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        pattern = f"%{escaped}%"
+    args = (like_pattern(q), status, course_id, fee_state, signed_in, expiring_within_days)
     rows = await ctx.db.fetch(
-        _SUMMARY_SQL
-        + """
-        where p.role = 'student'
-          and ($1::text is null
-               or p.full_name ilike $1 or p.email ilike $1 or coalesce(p.phone, '') ilike $1)
-          and ($2::app.account_status is null or p.status = $2::app.account_status)
-        order by p.created_at desc, p.id
-        limit $3 offset $4
-        """,
-        pattern,
-        status,
+        _SUMMARY_SQL + _LIST_FILTER + _LIST_ORDER[sort] + " limit $7 offset $8",
+        *args,
         limit,
         offset,
     )
     total: int = await ctx.db.fetchval(
-        """
-        select count(*) from app.profiles p
-        where p.role = 'student'
-          and ($1::text is null
-               or p.full_name ilike $1 or p.email ilike $1 or coalesce(p.phone, '') ilike $1)
-          and ($2::app.account_status is null or p.status = $2::app.account_status)
-        """,
-        pattern,
-        status,
+        _LIST_COUNT + _LIST_FILTER,
+        *args,
     )
     return StudentPage(
         items=[StudentSummary(**dict(r)) for r in rows],
@@ -338,12 +459,48 @@ async def get_student(student_id: UUID, ctx: AdminDep) -> StudentDetail:
         join app.courses c on c.id = e.course_id
         join app.enrollment_fee_summary s on s.enrollment_id = e.id
         where e.user_id = $1
-        order by c.sort_order
+        order by c.sort_order, c.title
         """,
         student_id,
     )
     data: dict[str, Any] = dict(row)
     return StudentDetail(**data, enrollments=[StudentEnrollment(**dict(e)) for e in enrollments])
+
+
+@router.get(
+    "/users",
+    response_model=GeneralUserPage,
+    responses=error_responses(401, 403, 422),
+    summary="General users (signed up, not enrolled), to upgrade one to a student",
+)
+async def list_general_users(
+    ctx: AdminDep,
+    limit: LimitParam = 25,
+    offset: OffsetParam = 0,
+    q: Annotated[
+        str | None, Query(min_length=1, max_length=80, description="Name, email or phone")
+    ] = None,
+) -> GeneralUserPage:
+    where = """
+        from app.profiles p
+        where p.role = 'user'
+          and ($1::text is null
+               or p.full_name ilike $1 or p.email ilike $1 or coalesce(p.phone, '') ilike $1)
+    """
+    pattern = like_pattern(q)
+    rows = await ctx.db.fetch(
+        "select p.id, p.full_name, p.email, p.phone, p.status, p.created_at"
+        + where
+        + " order by p.created_at desc, p.id limit $2 offset $3",
+        pattern,
+        limit,
+        offset,
+    )
+    total: int = await ctx.db.fetchval("select count(*)" + where, pattern)
+    return GeneralUserPage(
+        items=[GeneralUser(**dict(r)) for r in rows],
+        page=PageMeta(total=total, limit=limit, offset=offset),
+    )
 
 
 @router.post(
@@ -359,8 +516,9 @@ async def enroll_user(user_id: UUID, body: EnrollUser, ctx: AdminDep) -> Student
         raise not_found("User not found.")
     if role in ("admin", "trainer"):
         raise bad_request("staff_cannot_enroll", "Staff accounts cannot be enrolled as students.")
+    # The database promotes a general user to a student when the first
+    # enrolment is inserted (trigger enrollments_promote_user).
     await _insert_enrollments(ctx, user_id, body.enrollments)
-    await ctx.db.execute("update app.profiles set role = 'student' where id = $1", user_id)
     await ctx.audit(
         "student.enrolled",
         entity_type="profile",
@@ -434,4 +592,186 @@ async def reset_devices(student_id: UUID, ctx: AdminDep) -> Response:
     await _student_or_404(ctx, student_id)
     await ctx.db.execute("delete from app.user_devices where user_id = $1", student_id)
     await ctx.audit("student.devices_reset", entity_type="profile", entity_id=student_id)
+    return Response(status_code=204)
+
+
+@router.patch(
+    "/students/{student_id}",
+    response_model=StudentDetail,
+    responses=error_responses(400, 401, 403, 404, 422),
+    summary="Edit a student's details and courses in one step",
+)
+async def update_student(student_id: UUID, body: UpdateStudent, ctx: AdminDep) -> StudentDetail:
+    """Everything in the request is saved together or not at all.
+
+    Each entry of `enrollments` names a course. A course the student does not
+    have yet is added; one they have is changed, and only in the fields sent.
+    Courses that are not listed are left alone. To remove a course send
+    `status: "cancelled"`: the enrolment and its payments are kept.
+    """
+    await _student_or_404(ctx, student_id)
+    sent = body.model_fields_set
+    changed: list[str] = []
+
+    if "full_name" in sent and body.full_name is not None:
+        changed.append("full_name")
+    if "phone" in sent:
+        changed.append("phone")
+    if changed:
+        await ctx.db.execute(
+            """
+            update app.profiles
+            set full_name = case when $2::boolean then $3::text else full_name end,
+                phone = case when $4::boolean then $5::text else phone end
+            where id = $1
+            """,
+            student_id,
+            "full_name" in changed,
+            body.full_name,
+            "phone" in changed,
+            body.phone,
+        )
+
+    courses: dict[str, list[str]] = {}
+    for item in body.enrollments or []:
+        fields = sorted(item.model_fields_set - {"course_id"})
+        courses[str(item.course_id)] = fields
+        exists = await ctx.db.fetchval(
+            "select 1 from app.enrollments where user_id = $1 and course_id = $2 for update",
+            student_id,
+            item.course_id,
+        )
+        if not exists:
+            if item.status == "cancelled":
+                raise bad_request(
+                    "not_enrolled_in_course", "The student is not enrolled in that course."
+                )
+            await _insert_enrollments(
+                ctx,
+                student_id,
+                [
+                    EnrollmentIn(
+                        course_id=item.course_id,
+                        fee_amount=item.fee_amount if item.fee_amount is not None else Decimal("0"),
+                        access_until=item.access_until,
+                        next_due_on=item.next_due_on,
+                    )
+                ],
+            )
+            if item.status == "paused":
+                await ctx.db.execute(
+                    "update app.enrollments set status = 'paused' "
+                    "where user_id = $1 and course_id = $2",
+                    student_id,
+                    item.course_id,
+                )
+            continue
+        try:
+            await ctx.db.execute(
+                """
+                update app.enrollments
+                set fee_amount = case when $3::boolean then $4::numeric else fee_amount end,
+                    access_until = case when $5::boolean then $6::date else access_until end,
+                    next_due_on = case when $7::boolean then $8::date else next_due_on end,
+                    status = coalesce($9::app.enrollment_status, status)
+                where user_id = $1 and course_id = $2
+                """,
+                student_id,
+                item.course_id,
+                "fee_amount" in fields and item.fee_amount is not None,
+                item.fee_amount,
+                "access_until" in fields,
+                item.access_until,
+                "next_due_on" in fields,
+                item.next_due_on,
+                item.status,
+            )
+        except asyncpg.CheckViolationError as exc:
+            raise bad_request(
+                "invalid_dates", "The access date cannot be before the course start date."
+            ) from exc
+
+    if changed or courses:
+        # Field names and ids only: the values are personal data.
+        await ctx.audit(
+            "student.updated",
+            entity_type="profile",
+            entity_id=student_id,
+            details={"fields": changed, "courses": courses},
+        )
+    return await get_student(student_id, ctx)
+
+
+@router.post(
+    "/students/{student_id}/reset-password",
+    response_model=PasswordReset,
+    responses=error_responses(401, 403, 404, 422, 429, 503),
+    summary="Give a student a new temporary password",
+)
+async def reset_student_password(
+    student_id: UUID, request: Request, ctx: AdminDep
+) -> PasswordReset:
+    """The new password is returned once and is not stored.
+
+    The student must choose their own password at the next sign-in. Changing a
+    password through Supabase Auth's admin API signs the account out everywhere,
+    so the sessions that were open stop working.
+    """
+    allowed, retry_after = request.app.state.sensitive_limiter.hit(
+        f"reset-password:{ctx.principal.user_id}"
+    )
+    if not allowed:
+        raise rate_limited(retry_after)
+    await _student_or_404(ctx, student_id)
+    await ctx.db.execute(
+        "update app.profiles set must_change_password = true where id = $1", student_id
+    )
+    await ctx.audit("student.password_reset", entity_type="profile", entity_id=student_id)
+    password = generate_password()
+    try:
+        # Last, so a failure here undoes the steps above and nothing is half done.
+        await request.app.state.auth_admin.set_password(student_id, password)
+    except AuthAdminError as exc:
+        raise unavailable("auth_unavailable", "Could not reset the password. Try again.") from exc
+    return PasswordReset(id=student_id, temporary_password=password)
+
+
+@router.get(
+    "/students/{student_id}/devices",
+    response_model=list[StudentDevice],
+    responses=error_responses(401, 403, 404, 422),
+    summary="A student's registered devices",
+)
+async def list_student_devices(student_id: UUID, ctx: AdminDep) -> list[StudentDevice]:
+    await _student_or_404(ctx, student_id)
+    rows = await ctx.db.fetch(
+        """
+        select id, label, is_current, first_seen_at, last_seen_at
+        from app.user_devices
+        where user_id = $1
+        order by is_current desc, last_seen_at desc
+        """,
+        student_id,
+    )
+    return [StudentDevice(**dict(r)) for r in rows]
+
+
+@router.delete(
+    "/students/{student_id}/devices/{device_id}",
+    status_code=204,
+    responses=error_responses(401, 403, 404, 422),
+    summary="Forget one of a student's devices",
+)
+async def remove_student_device(student_id: UUID, device_id: UUID, ctx: AdminDep) -> Response:
+    deleted = await ctx.db.execute(
+        "delete from app.user_devices where id = $1 and user_id = $2", device_id, student_id
+    )
+    if deleted != "DELETE 1":
+        raise not_found("Device not found.")
+    await ctx.audit(
+        "student.device_removed",
+        entity_type="profile",
+        entity_id=student_id,
+        details={"device_id": str(device_id)},
+    )
     return Response(status_code=204)
