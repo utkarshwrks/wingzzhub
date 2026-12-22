@@ -139,6 +139,34 @@ No technical measure stops a determined enrolled student from recording their sc
 | Dependency audit in CI | `pip-audit`, `pnpm audit` | Runs in CI on every push; no known vulnerabilities in either as of 23 Dec 2026 |
 | Automatic update alerts | `.github/dependabot.yml` | Active on GitHub |
 
+### 8. Counselling, question bank and AI practice (Phase 3)
+
+| Control | Where | Status |
+| --- | --- | --- |
+| Double booking is impossible | Exclusion constraints on `app.bookings` for the trainer and for the student, inside the booking transaction; an `Idempotency-Key` stops one student's double tap | **Tested**: `test_many_students_asking_for_one_slot_make_exactly_one_booking`, `test_one_student_tapping_many_times_gets_one_booking`, `test_a_student_cannot_be_in_two_sessions_at_once` |
+| Booking limits and cut-offs decided by the database | `app.book_slot`, `cancel_booking`, `reschedule_booking` read `app.settings`; nothing is decided in the browser | **Tested**: `test_every_limit_answers_with_its_own_code`, `test_a_move_that_fails_leaves_the_old_session_booked` |
+| The meeting link reaches only the student who booked, only while booked | Returned by the database function for a `booked` session until one hour after it ends; never in slot lists | **Tested**: `test_the_meeting_link_and_the_booking_belong_to_the_student_who_booked`, `test_the_link_disappears_an_hour_after_the_session` |
+| Trainers see only their own sessions, with names only | `/staff/counselling/*`; email and phone only in the admin view | **Tested**: `test_a_trainer_manages_only_the_sessions_booked_with_them`, `test_a_trainer_cannot_see_or_change_another_trainers_setup` |
+| Calendar files and emails cannot be injected into | `app/core/ics.py` escapes all text, strips control characters and accepts only plain https links; email headers with line breaks are refused; HTML bodies escape every value; subjects carry no user text | **Tested**: `test_hostile_text_cannot_add_lines_or_components`, `test_only_a_plain_https_link_is_written`, `test_a_cancelled_event_never_carries_the_link_even_if_given_one` |
+| Calendar files never expose the other person's address | Emailed files carry the academy's address and the recipient's own; the downloaded file carries none | Reviewed; see `tests/test_ics.py` |
+| Email is sent from an outbox, at least once, never from the request | Claim, send with no transaction open, mark; stuck claims are re-offered after 10 minutes, five tries at most; stored errors hold a class name or status only | **Tested**: `test_the_worker_key_and_a_crash_in_the_middle` |
+| The background sender has no user and no service role | It presents a key whose hash is in `app.service_keys`, which the API role cannot read | **Tested** in `tests/sql/test_phase3_database.py` |
+| Unapproved questions and company guides are invisible to students | RLS shows students approved rows only, and a question of an unapproved company is hidden; every list, count, filter and error treats a draft as missing | **Tested**: `test_after_the_real_import_students_see_nothing_until_a_trainer_approves`, `test_unapproved_rows_leave_every_list_count_and_filter` |
+| Everything imported is a draft; status changes only through review | A trigger forces `draft` on insert and refuses status edits outside `app.review_*` | **Tested**: `test_the_six_real_files_import_as_drafts_with_nothing_skipped`, `test_trainer_edits_a_question_but_cannot_touch_its_status`, `test_reimport_never_overwrites_an_edit_or_resurrects_a_rejection` |
+| Model answers are not in lists | Answer, working and the correct option come only from the reveal call, which is recorded | **Tested** in `tests/test_companies.py` (raw response text is searched) |
+| Questions are never called official | The API returns one fixed label, "Reported by candidates and preparation sites — not official"; there is no "official" field | **Tested** |
+| Import and delete are admin only; sources must be https | `/admin/question-bank/*` | **Tested**: `test_import_is_admin_only_and_checks_what_it_is_given`, `test_trainers_review_and_edit_but_reach_no_admin_route` |
+| Nothing personal is sent to an AI provider | The request holds fixed instructions, the chosen role/company/topic and the conversation. No name, phone, email, user id, session id or IP. Emails, links, long numbers (typed or spoken), ids and the caller's own name, email and phone are removed before sending and before storing | **Tested**: `test_nothing_personal_is_sent_even_when_the_student_types_it`, `test_the_http_request_to_the_provider_carries_no_identity` |
+| Student text cannot steer the model into anything that matters | The model has no tools, no data and no retrieval. Student text is user content inside delimiters. The reply must match a JSON schema and is rebuilt field by field as bounded plain text; anything containing the instructions' canary is thrown away; speech figures are computed by the server, never taken from the model | **Tested**: `test_injection_attempts_are_only_ever_delimited_candidate_text`, `test_a_tricked_question_is_thrown_away`, `test_markup_and_extra_fields_in_a_question_are_stripped`, `test_feedback_is_rebuilt_field_by_field_as_plain_bounded_text`, `test_extempore_feedback_cannot_overrule_the_server` |
+| AI output is shown as plain text | The API strips tags, links and control characters; the web renders text nodes only | API **tested**; web tests listed with the screens |
+| Daily limit per student in the database; academy-wide budget in the API | `app.start_ai_session` claims the use; the provider chain keeps under the free limits and answers "busy" instead of calling | **Tested**: `test_daily_limit_stops_before_the_provider_is_called`, `test_academy_wide_budget_says_busy_without_calling_the_provider`, `test_provider_busy_at_start_refunds_the_daily_use` |
+| No key means "Coming soon" | The feature is `coming_soon` by default; with the switch on but no key, `/me` still reports it as coming soon and every route answers 503 `ai_not_configured` | **Tested**: `test_coming_soon_by_default_every_route_refuses`, `test_feature_on_without_a_provider_is_not_configured` |
+| Provider keys and error text never leave the API | Keys go in headers, never in addresses; provider error bodies are not returned or logged | **Tested**: `test_provider_errors_never_reach_the_client_or_the_logs` |
+| The demo provider cannot run in production | `AI_PROVIDER=fake` stops the API from starting when `ENVIRONMENT=production` | Checked in `Settings._check` and the registry |
+| Admin settings are bounded | `app.set_setting` enforces each key's range; changes are audited with old and new values | **Tested** in `tests/test_settings.py` |
+
+Student AI sessions are not written to the audit log: the database lets students write only sign-in and profile entries there. The session rows are the record.
+
 ## Attack tests
 
 `apps/api/tests/test_attacks.py` calls the API the way an attacker would, with real signed tokens, against a real Postgres with the real migrations.
@@ -168,7 +196,7 @@ No technical measure stops a determined enrolled student from recording their sc
 | Forging audit entries | `test_audit_log_accepts_only_the_entries_a_caller_may_write`, `test_audit_log_cannot_be_written_or_altered_through_the_api` | Refused |
 | Beating the "3 waiting submissions" limit with parallel requests | `test_pending_limit_holds_under_concurrent_submissions` | Exactly 3 accepted |
 
-Totals at the time of writing: API 359 tests, web 564 unit tests, 9 end-to-end checks.
+Totals at the time of writing: API 815 tests, web 564 unit tests, 9 end-to-end checks.
 
 ### The five risks of the old app
 
@@ -238,6 +266,12 @@ In rough order of importance:
 12. **The upload helper keeps a note in the browser's local storage** so an interrupted upload can continue: a hash and the upload id, no file name, removed after 24 hours and on sign-out. The id is not a credential.
 13. **An admin's search text is sent to the API in the address of the request**, so the host's access logs must not record query strings.
 14. **`TRUSTED_IP_HEADER` and `STORAGE_ORIGINS` must be set for the real host**, or rate limits can be dodged and media links will be refused.
+15. **AI practice has never run against a real provider.** It is tested with a scripted provider and recorded-shape HTTP mocks. Four provider details could not be confirmed from documentation and are marked `UNCONFIRMED DETAIL` in `app/integrations/ai`. Test with a real Groq key before switching the feature on.
+16. **Speech-to-text happens in the student's browser.** In Chrome the browser sends audio to Google's speech service; the screen says so and offers typing instead. No audio reaches WINGZHub.
+17. **Name removal is deliberately broad.** Every part of a student's name of three or more letters is removed from what is sent and stored, so a student called "Happy" sees "[name]" for that word.
+18. **A database connection is held while the model answers** (up to about 45 seconds). With the free limits (about 10 requests a minute) this cannot exhaust the pool, but it must be revisited if limits rise.
+19. **Email senders are tested with fakes only**; nothing has been sent through Resend or SMTP.
+20. **Half of the question bank comes from preparation-site collections**, not first-hand candidate accounts. The label says so; a trainer decides what is approved.
 
 ## Before going live
 
