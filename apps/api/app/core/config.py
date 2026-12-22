@@ -1,0 +1,109 @@
+"""Validated environment configuration. The API refuses to start if it is wrong."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from typing import Literal, Self
+
+from pydantic import Field, SecretStr, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+Environment = Literal["development", "test", "production"]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", case_sensitive=False)
+
+    environment: Environment = "development"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+
+    # Postgres, connecting as the least-privilege role wingz_api.
+    database_url: SecretStr
+    db_pool_min: int = Field(default=1, ge=0, le=20)
+    db_pool_max: int = Field(default=10, ge=1, le=50)
+    # 0 is required behind Supabase's transaction pooler (port 6543). With a direct
+    # or session connection, a cache saves one round trip per query.
+    db_statement_cache_size: int = Field(default=0, ge=0, le=1000)
+
+    # Supabase Auth.
+    supabase_url: str = Field(pattern=r"^https?://[^\s/]+$")
+    supabase_secret_key: SecretStr
+    # Only for projects still on the legacy shared JWT secret. Leave empty to
+    # verify tokens against the project's public signing keys (JWKS).
+    supabase_jwt_secret: SecretStr | None = None
+    supabase_jwt_audience: str = "authenticated"
+    # Project ref of the live Supabase project. If set, the API refuses to start
+    # against it unless ENVIRONMENT=production.
+    production_supabase_ref: str | None = None
+
+    # Comma-separated list of browser origins allowed by CORS.
+    web_origins: str = "http://localhost:3000"
+    # Shared with the web server. Forwarded client IPs are trusted only when a
+    # request carries this secret.
+    proxy_shared_secret: SecretStr | None = None
+
+    # Media links.
+    media_signing_key: SecretStr = Field(min_length=32)
+    media_token_ttl_seconds: int = Field(default=300, ge=30, le=900)
+    storage_url_ttl_seconds: int = Field(default=60, ge=15, le=600)
+
+    # Cloudflare R2 (optional until files are uploaded).
+    r2_account_id: str | None = None
+    r2_access_key_id: SecretStr | None = None
+    r2_secret_access_key: SecretStr | None = None
+    r2_bucket: str | None = None
+
+    # Limits.
+    rate_limit_ip_per_minute: int = Field(default=300, ge=1)
+    rate_limit_user_per_minute: int = Field(default=120, ge=1)
+    rate_limit_sensitive_per_minute: int = Field(default=10, ge=1)
+    max_request_bytes: int = Field(default=1_048_576, ge=1024)
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment == "production"
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.web_origins.split(",") if o.strip()]
+
+    @property
+    def jwt_issuer(self) -> str:
+        return f"{self.supabase_url}/auth/v1"
+
+    @property
+    def r2_configured(self) -> bool:
+        return all(
+            [self.r2_account_id, self.r2_access_key_id, self.r2_secret_access_key, self.r2_bucket]
+        )
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if self.db_pool_min > self.db_pool_max:
+            raise ValueError("DB_POOL_MIN cannot be larger than DB_POOL_MAX")
+
+        ref = (self.production_supabase_ref or "").strip()
+        if ref and not self.is_production and ref in self.supabase_url:
+            raise ValueError(
+                "SUPABASE_URL points at the live project but ENVIRONMENT is not production"
+            )
+        if ref and not self.is_production and ref in self.database_url.get_secret_value():
+            raise ValueError(
+                "DATABASE_URL points at the live project but ENVIRONMENT is not production"
+            )
+
+        if self.is_production:
+            if not self.supabase_url.startswith("https://"):
+                raise ValueError("SUPABASE_URL must use https in production")
+            if not self.cors_origins or any(
+                not o.startswith("https://") for o in self.cors_origins
+            ):
+                raise ValueError("WEB_ORIGINS must list https origins in production")
+            if self.proxy_shared_secret is None:
+                raise ValueError("PROXY_SHARED_SECRET is required in production")
+        return self
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

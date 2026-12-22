@@ -1,0 +1,143 @@
+"""Request middleware: request id, size limit, IP rate limit, security headers, access log."""
+
+from __future__ import annotations
+
+import hmac
+import ipaddress
+import logging
+import re
+import time
+import uuid
+from typing import Any
+
+from starlette.datastructures import Headers, MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from app.core.config import Settings
+from app.core.errors import BodyTooLargeError, error_json
+from app.core.ratelimit import RateLimiter
+
+logger = logging.getLogger("wingz.access")
+
+_REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+_UNLIMITED_PATHS = ("/api/v1/health",)
+
+
+def resolve_client_ip(scope: Scope, headers: Headers, settings: Settings) -> str:
+    """The caller's IP.
+
+    X-Forwarded-For is believed only when the request also carries the secret
+    shared with our own web server; otherwise anyone could fake their address
+    to dodge rate limits.
+    """
+    client = scope.get("client")
+    direct = client[0] if client else "unknown"
+    secret = settings.proxy_shared_secret
+    if secret is None:
+        return direct
+    presented = headers.get("x-proxy-secret", "")
+    if not hmac.compare_digest(presented.encode(), secret.get_secret_value().encode()):
+        return direct
+    forwarded = headers.get("x-forwarded-for", "").split(",")[0].strip()
+    try:
+        return str(ipaddress.ip_address(forwarded))
+    except ValueError:
+        return direct
+
+
+class RequestMiddleware:
+    def __init__(self, app: ASGIApp, settings: Settings, ip_limiter: RateLimiter) -> None:
+        self.app = app
+        self.settings = settings
+        self.ip_limiter = ip_limiter
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        settings = self.settings
+        headers = Headers(scope=scope)
+        inbound_id = headers.get("x-request-id", "")
+        request_id = inbound_id if _REQUEST_ID.match(inbound_id) else uuid.uuid4().hex
+        client_ip = resolve_client_ip(scope, headers, settings)
+
+        state: dict[str, Any] = scope.setdefault("state", {})
+        state["request_id"] = request_id
+        state["client_ip"] = client_ip
+
+        started = time.perf_counter()
+        status_holder = {"status": 500}
+
+        async def send_wrapper(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                status_holder["status"] = message["status"]
+                out = MutableHeaders(scope=message)
+                out["X-Request-ID"] = request_id
+                out["X-Content-Type-Options"] = "nosniff"
+                out["X-Frame-Options"] = "DENY"
+                out["Referrer-Policy"] = "no-referrer"
+                out["Cross-Origin-Resource-Policy"] = "same-site"
+                out["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+                if "cache-control" not in out:
+                    out["Cache-Control"] = "no-store"
+                if settings.is_production:
+                    out["Strict-Transport-Security"] = "max-age=63072000; includeSubDomains"
+                    out["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+            await send(message)
+
+        async def respond(status: int, code: str, message: str, extra: dict[str, str]) -> None:
+            response = error_json(status, code, message, request_id, headers=extra or None)
+            await response(scope, receive, send_wrapper)
+
+        path: str = scope["path"]
+        try:
+            # 1. Request size.
+            declared = headers.get("content-length")
+            if declared is not None and (
+                not declared.isdigit() or int(declared) > settings.max_request_bytes
+            ):
+                await respond(413, "payload_too_large", "The request is too large.", {})
+                return
+
+            # 2. Per-IP rate limit.
+            if not path.startswith(_UNLIMITED_PATHS):
+                allowed, retry_after = self.ip_limiter.hit(f"ip:{client_ip}")
+                if not allowed:
+                    await respond(
+                        429,
+                        "rate_limited",
+                        "Too many requests. Please wait a moment and try again.",
+                        {"Retry-After": str(retry_after)},
+                    )
+                    return
+
+            received = 0
+
+            async def receive_wrapper() -> Message:
+                nonlocal received
+                message = await receive()
+                if message["type"] == "http.request":
+                    received += len(message.get("body", b""))
+                    if received > settings.max_request_bytes:
+                        raise BodyTooLargeError
+                return message
+
+            await self.app(scope, receive_wrapper, send_wrapper)
+        finally:
+            route = scope.get("route")
+            logger.info(
+                "request",
+                extra={
+                    "event": "request",
+                    "request_id": request_id,
+                    "method": scope["method"],
+                    # The route template, never the raw URL: no ids from query strings,
+                    # no tokens.
+                    "route": getattr(route, "path", None) or "unmatched",
+                    "status": status_holder["status"],
+                    "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+                    "user_id": state.get("user_id"),
+                    "ip": client_ip,
+                },
+            )
