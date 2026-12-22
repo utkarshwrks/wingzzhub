@@ -11,6 +11,8 @@ import {
   Library,
   UserRoundSearch,
   MessagesSquare,
+  ScrollText,
+  ShieldCheck,
   SlidersHorizontal,
   Sparkles,
   Trophy,
@@ -81,5 +83,17 @@ export function studentNav(features: FeatureState[]): NavItem[] {
 export const ADMIN_NAV: NavItem[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard, primary: true },
   { href: "/admin/students", label: "Students", icon: Users, primary: true },
-  { href: "/admin/features", label: "Access", icon: SlidersHorizontal, primary: true },
+  { href: "/admin/content", label: "Content", icon: GraduationCap, primary: true },
+  { href: "/admin/reviews", label: "Reviews", icon: FileText, primary: true },
+  { href: "/admin/quizzes", label: "Quizzes", icon: ClipboardCheck },
+  { href: "/admin/fees", label: "Fees", icon: IndianRupee },
+  { href: "/admin/library", label: "Library", icon: Library },
+  { href: "/admin/features", label: "Access", icon: SlidersHorizontal },
+  { href: "/admin/team", label: "Team", icon: ShieldCheck },
+  { href: "/admin/audit", label: "Audit log", icon: ScrollText },
+];
+
+/** Trainers review submissions and nothing else in the admin area. */
+export const TRAINER_NAV: NavItem[] = [
+  { href: "/admin/reviews", label: "Reviews", icon: FileText, primary: true },
 ];

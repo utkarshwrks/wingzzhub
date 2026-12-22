@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 
 import { Logo } from "./logo";
+import { MoreMenu } from "./more-menu";
 import type { NavItem } from "./nav";
 import { NavLink } from "./nav-link";
 import { ThemeToggle } from "./theme-toggle";
@@ -27,7 +28,8 @@ interface AppShellProps {
  * destinations (thumb reach). Desktop: a sidebar with everything.
  */
 export function AppShell({ nav, user, homeHref, area, navLabel, children }: AppShellProps) {
-  const primary = nav.filter((item) => item.primary && item.state !== "soon").slice(0, 5);
+  const primary = nav.filter((item) => item.primary && item.state !== "soon").slice(0, 4);
+  const hasMore = nav.length > primary.length;
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
@@ -109,6 +111,11 @@ export function AppShell({ nav, user, homeHref, area, navLabel, children }: AppS
               </NavLink>
             </li>
           ))}
+          {hasMore ? (
+            <li className="flex-1">
+              <MoreMenu nav={nav} label={navLabel} />
+            </li>
+          ) : null}
         </ul>
       </nav>
     </div>
