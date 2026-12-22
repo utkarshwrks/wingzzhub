@@ -18,6 +18,7 @@ from app.core.errors import (
     unavailable,
 )
 from app.core.schemas import RequestModel, ResponseModel
+from app.integrations.ai.registry import ai_configured
 from app.integrations.supabase_admin import AuthAdminError
 
 router = APIRouter(prefix="/me", tags=["me"])
@@ -73,8 +74,11 @@ class Done(ResponseModel):
     ok: Literal[True] = True
 
 
-async def _load_me(ctx: Ctx) -> Me:
+async def _load_me(ctx: Ctx, request: Request) -> Me:
     p = ctx.principal
+    # AI practice reads as "Coming soon" until a provider key is configured,
+    # whatever the feature switch says.
+    ai_ready = ai_configured(request.app.state)
     features = await ctx.db.fetch("select * from app.my_features()")
     enrollments = await ctx.db.fetch(
         """
@@ -96,18 +100,22 @@ async def _load_me(ctx: Ctx) -> Me:
         must_change_password=p.must_change_password,
         features=[
             FeatureState(
-                key=f["feature_key"], title=f["title"], mode=f["mode"], allowed=f["allowed"]
+                key=f["feature_key"],
+                title=f["title"],
+                mode="coming_soon" if hidden else f["mode"],
+                allowed=f["allowed"] and not hidden,
             )
             for f in features
+            for hidden in [f["feature_key"] == "ai_practice" and not ai_ready]
         ],
         enrollments=[MyEnrollment(**dict(e)) for e in enrollments],
     )
 
 
 @router.get("", response_model=Me, responses=error_responses(401, 403), summary="My account")
-async def get_me(ctx: BaseCtxDep) -> Me:
+async def get_me(request: Request, ctx: BaseCtxDep) -> Me:
     """Profile, enrollments and the features this user may use. Drives the app shell."""
-    return await _load_me(ctx)
+    return await _load_me(ctx, request)
 
 
 @router.patch(
@@ -122,7 +130,7 @@ async def update_me(body: UpdateMe, request: Request, ctx: CtxDep) -> Me:
     changed = sorted(body.model_fields_set & {"full_name", "phone"})
     changed = [name for name in changed if getattr(body, name) is not None]
     if not changed:
-        return await _load_me(ctx)
+        return await _load_me(ctx, request)
     if ctx.principal.role == "student":
         log_denied(request, "managed_by_academy", ctx.principal.user_id)
         raise forbidden(
@@ -146,7 +154,7 @@ async def update_me(body: UpdateMe, request: Request, ctx: CtxDep) -> Me:
         entity_id=ctx.principal.user_id,
         details={"fields": changed},
     )
-    me = await _load_me(ctx)
+    me = await _load_me(ctx, request)
     if row is not None:
         me.full_name, me.phone = row["full_name"], row["phone"]
     return me

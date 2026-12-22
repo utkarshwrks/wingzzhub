@@ -71,6 +71,28 @@ class Settings(BaseSettings):
     outbox_worker_key: SecretStr | None = None
     outbox_interval_seconds: int = Field(default=60, ge=0, le=3600)
 
+    # AI practice (optional). With no key the feature shows as "Coming soon".
+    # Groq's free plan is the default; Gemini's free tier trains on what it is
+    # sent, so it stays off unless switched on deliberately (decision 32).
+    groq_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None
+    gemini_enabled: bool = False
+    ai_provider: Literal["auto", "fake"] = "auto"
+    ai_groq_question_model: str = "openai/gpt-oss-20b"
+    ai_groq_feedback_model: str = "openai/gpt-oss-120b"
+    ai_gemini_model: str = "gemini-3.5-flash-lite"
+    ai_timeout_seconds: float = Field(default=20.0, gt=0, le=60)
+    # Academy-wide budgets, kept a little under the providers' free limits.
+    ai_groq_requests_per_minute: int = Field(default=8, ge=1)
+    ai_groq_requests_per_day: int = Field(default=95, ge=1)
+    ai_groq_tokens_per_minute: int = Field(default=7000, ge=1)
+    ai_gemini_requests_per_minute: int = Field(default=5, ge=1)
+    ai_gemini_requests_per_day: int = Field(default=100, ge=1)
+    ai_rate_limit_user_per_minute: int = Field(default=20, ge=1)
+    ai_interview_max_questions: int = Field(default=6, ge=1, le=12)
+    ai_extempore_prep_seconds: int = Field(default=60, ge=10, le=300)
+    ai_extempore_speak_seconds: int = Field(default=120, ge=30, le=600)
+
     # Limits.
     rate_limit_ip_per_minute: int = Field(default=300, ge=1)
     rate_limit_user_per_minute: int = Field(default=120, ge=1)
@@ -111,6 +133,8 @@ class Settings(BaseSettings):
             )
 
         if self.is_production:
+            if self.ai_provider == "fake":
+                raise ValueError("AI_PROVIDER=fake is not allowed in production")
             if not self.supabase_url.startswith("https://"):
                 raise ValueError("SUPABASE_URL must use https in production")
             if not self.cors_origins or any(

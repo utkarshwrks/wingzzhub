@@ -54,7 +54,9 @@ async def test_default_settings_for_each_kind_of_user(
     # specific courses
     assert not spoken["resume_review"] and placement["resume_review"]
     # coming soon: nobody but staff
-    assert not general["ai_practice"] and not spoken["ai_practice"] and admin["ai_practice"]
+    assert not general["counselling"] and not spoken["counselling"] and admin["counselling"]
+    # AI practice has no provider key here, so it reads as coming soon for everyone.
+    assert not general["ai_practice"] and not spoken["ai_practice"] and not admin["ai_practice"]
 
 
 async def test_expired_student_falls_back_to_general_access(

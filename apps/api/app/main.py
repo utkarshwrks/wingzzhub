@@ -96,6 +96,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             if app.state.email_sender is not None:
                 await app.state.email_sender.aclose()
+            ai_chain = getattr(app.state, "ai_chain", None)
+            if ai_chain is not None:
+                await ai_chain.aclose()
             await app.state.auth_admin.aclose()
             await app.state.pool.close()
 
