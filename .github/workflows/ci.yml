@@ -83,7 +83,25 @@ jobs:
       - name: Types
         run: uv run mypy
       - name: Tests (includes the attack tests and row-level security tests)
-        run: uv run pytest -q
+        run: uv run pytest -q --junitxml=pytest-report.xml
+      - name: Show failing tests on the run page
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+
+          if not os.path.exists("pytest-report.xml"):
+              raise SystemExit(0)
+          for case in ET.parse("pytest-report.xml").iter("testcase"):
+              for kind in ("failure", "error"):
+                  node = case.find(kind)
+                  if node is None:
+                      continue
+                  text = (node.get("message") or "") + " | " + (node.text or "")[-1200:]
+                  text = text.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+                  print(f"::error title={case.get('classname')}.{case.get('name')}::{text}")
+          PY
       - name: OpenAPI file is up to date
         run: uv run python -m scripts.export_openapi --check
       - name: Dependency audit
