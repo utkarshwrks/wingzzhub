@@ -26,11 +26,26 @@ jobs:
         run: |
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
             | tar -xz -C /usr/local/bin gitleaks
-      # Any secret anywhere in the history fails the build.
+      # Any secret anywhere in the history fails the build. Findings are shown
+      # as annotations with the rule, file and line, never the value itself.
       - name: Scan the whole history
-        run: gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1
+        run: gitleaks git --config .gitleaks.toml --redact --no-banner --exit-code 1 --report-format json --report-path /tmp/gitleaks-history.json
       - name: Scan the working tree
-        run: gitleaks dir --config .gitleaks.toml --redact --no-banner --exit-code 1
+        if: always()
+        run: gitleaks dir --config .gitleaks.toml --redact --no-banner --exit-code 1 --report-format json --report-path /tmp/gitleaks-tree.json
+      - name: Show what was found
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          for report in ("/tmp/gitleaks-history.json", "/tmp/gitleaks-tree.json"):
+              path = pathlib.Path(report)
+              if not path.exists():
+                  continue
+              for f in json.loads(path.read_text() or "[]"):
+                  commit = (f.get("Commit") or "working tree")[:7]
+                  print(f"::error file={f['File']},line={f['StartLine']}::Possible secret: rule {f['RuleID']} ({commit})")
+          PY
 
   api:
     name: API
