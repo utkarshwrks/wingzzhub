@@ -14,14 +14,14 @@ import { requireMe } from "@/lib/auth/guard";
  * enforces the same rule again on every request.
  */
 
-/** Admins only. Call at the top of every admin page except the review queue. */
+/** Admins only. Call at the top of every admin page that trainers must not see. */
 export async function requireAdmin(): Promise<Me> {
   const me = await requireMe();
   if (me.role !== "admin") notFound();
   return me;
 }
 
-/** Admins and trainers. Only the review queue pages use this. */
+/** Admins and trainers: the review queue, counselling and question bank pages. */
 export async function requireStaff(): Promise<Me> {
   const me = await requireMe();
   if (me.role !== "admin" && me.role !== "trainer") notFound();

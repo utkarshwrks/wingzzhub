@@ -32,8 +32,9 @@ describe("admin pages", () => {
     expect(text).toMatch(/await require(Admin|Staff)\(\)/);
   });
 
-  it("only the review queue admits trainers", () => {
+  it("only the trainer areas admit trainers", () => {
+    const trainerAreas = ["reviews/", "counselling/", "question-bank/"];
     const staff = all.filter(({ text }) => /await requireStaff\(\)/.test(text)).map((p) => p.file);
-    expect(staff.every((file) => file.startsWith("reviews/"))).toBe(true);
+    expect(staff.every((file) => trainerAreas.some((area) => file.startsWith(area)))).toBe(true);
   });
 });

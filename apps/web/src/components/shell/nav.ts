@@ -12,6 +12,7 @@ import {
   UserRoundSearch,
   MessagesSquare,
   ScrollText,
+  Settings,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -88,12 +89,17 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/quizzes", label: "Quizzes", icon: ClipboardCheck },
   { href: "/admin/fees", label: "Fees", icon: IndianRupee },
   { href: "/admin/library", label: "Library", icon: Library },
+  { href: "/admin/counselling", label: "Counselling", icon: CalendarClock },
+  { href: "/admin/question-bank", label: "Question bank", icon: MessagesSquare },
   { href: "/admin/features", label: "Access", icon: SlidersHorizontal },
   { href: "/admin/team", label: "Team", icon: ShieldCheck },
   { href: "/admin/audit", label: "Audit log", icon: ScrollText },
+  { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
-/** Trainers review submissions and nothing else in the admin area. */
+/** Trainers review submissions, run their counselling sessions and review questions. */
 export const TRAINER_NAV: NavItem[] = [
   { href: "/admin/reviews", label: "Reviews", icon: FileText, primary: true },
+  { href: "/admin/counselling", label: "Counselling", icon: CalendarClock, primary: true },
+  { href: "/admin/question-bank", label: "Question bank", icon: MessagesSquare, primary: true },
 ];

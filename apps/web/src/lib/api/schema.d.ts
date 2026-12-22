@@ -24,6 +24,147 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/counselling/bookings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every counselling booking, latest first */
+    get: operations["admin_list_bookings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/counselling/bookings/export.csv": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The bookings list as a CSV file (times in India time) */
+    get: operations["admin_export_bookings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/counselling/trainers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every trainer and whether students can book them */
+    get: operations["admin_list_counselling_trainers"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/counselling/trainers/{user_id}/availability": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A trainer's weekly hours */
+    get: operations["admin_list_availability"];
+    put?: never;
+    /** Add weekly hours for a trainer */
+    post: operations["admin_add_availability"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/counselling/trainers/{user_id}/availability/{window_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Change a trainer's weekly hours */
+    put: operations["admin_update_availability"];
+    post?: never;
+    /** Remove a trainer's weekly hours */
+    delete: operations["admin_delete_availability"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/counselling/trainers/{user_id}/exceptions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A trainer's time off and extra hours, from today */
+    get: operations["admin_list_exceptions"];
+    put?: never;
+    /** Add time off or extra hours for a trainer */
+    post: operations["admin_add_exception"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/counselling/trainers/{user_id}/exceptions/{exception_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Change a trainer's exception */
+    put: operations["admin_update_exception"];
+    post?: never;
+    /** Remove a trainer's exception */
+    delete: operations["admin_delete_exception"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/counselling/trainers/{user_id}/profile": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A trainer's counselling profile */
+    get: operations["admin_get_counselling_profile"];
+    /** Save a trainer's counselling profile */
+    put: operations["admin_save_counselling_profile"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/courses": {
     parameters: {
       query?: never;
@@ -442,6 +583,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/outbox": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Booking emails: waiting, sent and failed (never their content) */
+    get: operations["admin_list_outbox"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/outbox/send": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send the emails that are due, now
+     * @description Sends up to `limit` due mails and answers with numbers only. With no
+     *     email service set up, nothing is sent and `configured` is false.
+     *
+     *     The sending runs in its own short transactions (not this request's), so a
+     *     mail that went out stays marked as sent whatever happens afterwards.
+     */
+    post: operations["admin_send_outbox"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/overview": {
     parameters: {
       query?: never;
@@ -505,6 +687,80 @@ export interface paths {
     /** Cancel a payment recorded by mistake. It is kept, marked as cancelled. */
     post: operations["admin_void_payment"];
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/question-bank/companies/{company_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a company with its rounds (and, with force, its questions) */
+    delete: operations["admin_delete_company"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/question-bank/import": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Import researched companies and questions, all as drafts
+     * @description Repeatable: importing the same files again changes nothing, and a row
+     *     that was approved, rejected or edited is never touched. A row that breaks
+     *     a rule is left out and listed; the rest still loads. The whole request is
+     *     limited to 1 MB.
+     */
+    post: operations["admin_import_question_bank"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/question-bank/questions/{question_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a question and the marks students made on it */
+    delete: operations["admin_delete_question"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/question-bank/rounds/{round_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a round; its questions stay, without a round */
+    delete: operations["admin_delete_round"];
     options?: never;
     head?: never;
     patch?: never;
@@ -618,6 +874,44 @@ export interface paths {
      */
     get: operations["export_results"];
     put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The numbers an admin may tune */
+    get: operations["admin_list_settings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/settings/{key}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change one setting
+     * @description Takes effect at once: the next booking or practice session uses it. A
+     *     value outside the setting's range is refused with the range in the message.
+     */
+    put: operations["admin_update_setting"];
     post?: never;
     delete?: never;
     options?: never;
@@ -922,6 +1216,421 @@ export interface paths {
     put?: never;
     /** Enroll an existing user, making them a student */
     post: operations["enroll_user"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ai/extempore/sessions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start an extempore round: a random topic and the timers
+     * @description Picks a topic (avoiding the caller's recent ones) and takes one of
+     *     today's extempore rounds. The model is not called until the speech is sent.
+     */
+    post: operations["start_extempore"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ai/extempore/sessions/{session_id}/speech": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send the speech and get feedback with pace and filler words
+     * @description Pace, filler words and repeated words are computed here from the
+     *     transcript; the model adds feedback on content, structure and clarity.
+     *
+     *     Safe to repeat: a finished session returns the feedback it already has. If
+     *     the AI coach is busy (503 `ai_busy`) nothing is stored and the session
+     *     stays open, so the same speech can be sent again; abandoning it instead
+     *     gives today's use back.
+     */
+    post: operations["submit_speech"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ai/interview/options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Job roles and companies to choose from for a mock interview */
+    get: operations["interview_options"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ai/interview/sessions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start a mock interview and get the first question
+     * @description Takes one of today's mock interviews and asks the first question.
+     *
+     *     A session the caller left open is closed first. If the AI coach is busy
+     *     (503 `ai_busy`), nothing is used up: today's count is given back.
+     */
+    post: operations["start_interview"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ai/interview/sessions/{session_id}/answers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Answer the current question and get the next one
+     * @description Stores the answer to question `turn` and asks the next question.
+     *
+     *     Safe to repeat: posting the same `turn` again stores nothing new. If the
+     *     next question was already asked it is returned as it was; if the AI coach
+     *     was busy the first time (503 `ai_busy`, the answer was kept), the repeat
+     *     asks for the question again.
+     *
+     *     `done: true` means there are no more questions (the turn limit, or
+     *     `finish: true` was sent): call finish for the feedback.
+     */
+    post: operations["answer_question"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ai/interview/sessions/{session_id}/finish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * End a mock interview and get feedback
+     * @description One feedback call on the whole interview. Safe to repeat: a finished
+     *     session returns the feedback it already has. If the AI coach is busy the
+     *     session stays open, so this can be called again.
+     */
+    post: operations["finish_interview"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ai/sessions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The caller's own practice sessions, newest first */
+    get: operations["list_sessions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ai/sessions/{session_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One of the caller's own sessions, with what was said and the feedback */
+    get: operations["get_session"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ai/sessions/{session_id}/abandon": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Close a session without feedback
+     * @description Does nothing to a session that is already closed. Today's use is given
+     *     back only when the session could not get feedback because the AI coach was
+     *     busy and nothing was answered: leaving a session does not earn a new one.
+     */
+    post: operations["abandon_session"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ai/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Whether AI practice can be used by the caller, and today's use
+     * @description For the web app to decide between the tool and "Coming soon".
+     *
+     *     `available` is true only when the feature is open to the caller and a
+     *     provider is configured. Safe to call when the feature is off.
+     */
+    get: operations["ai_status"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/companies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Approved company guides
+     * @description Approved companies by name, for everyone, staff included.
+     */
+    get: operations["list_companies"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/companies/{slug}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One approved company with its approved rounds
+     * @description 404 for a company that does not exist and for one that is not approved.
+     */
+    get: operations["get_company"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/counselling/bookings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My counselling sessions, latest first */
+    get: operations["list_my_bookings"];
+    put?: never;
+    /**
+     * Book a slot
+     * @description One transaction: the booking and its confirmation mails happen together
+     *     or not at all. Sending the same Idempotency-Key again (a double tap, a
+     *     retry after a timeout) returns the first booking instead of asking twice.
+     */
+    post: operations["book_counselling_slot"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/counselling/bookings/{booking_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One of my counselling sessions */
+    get: operations["get_my_booking"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/counselling/bookings/{booking_id}/calendar.ics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My booked session as a calendar file
+     * @description The same event as the one in the confirmation email (same id and
+     *     revision), as a plain calendar file with no addresses in it.
+     */
+    get: operations["download_booking_calendar"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/counselling/bookings/{booking_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel my session
+     * @description Allowed until the cancellation cutoff. The trainer is told by email.
+     */
+    post: operations["cancel_my_booking"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/counselling/bookings/{booking_id}/reschedule": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Move my session to another open slot of the same trainer
+     * @description The old time is released and the new one taken in one step: if the new
+     *     slot cannot be had, nothing changes. Returns the new booking, whose
+     *     `rescheduled_from` is the old one.
+     */
+    post: operations["reschedule_my_booking"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/counselling/limits": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The booking rules, and how many sessions I have coming */
+    get: operations["get_booking_limits"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/counselling/slots": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Open slots between two India dates
+     * @description Slots that can be booked now: not taken, not clashing with a session the
+     *     caller already has, not too soon and not beyond the booking horizon. At
+     *     most 31 days per request. The meeting link is never part of a slot.
+     */
+    get: operations["list_open_slots"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/counselling/trainers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Trainers who take counselling bookings */
+    get: operations["list_counselling_trainers"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -1327,6 +2036,105 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/question-bank/filters": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What the question list can be filtered by
+     * @description Built from approved, visible questions only: a topic, a company or a
+     *     round that exists only on drafts is not offered.
+     */
+    get: operations["question_filters"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/question-bank/questions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Approved questions, without answers, a page at a time
+     * @description Ordered by id, so every question appears exactly once as you page.
+     *
+     *     A company or a round that does not exist, or is not approved, gives an
+     *     empty list, the same as one with no questions.
+     */
+    get: operations["list_bank_questions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/question-bank/questions/{question_id}/progress": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Mark a question as known or bookmark it */
+    put: operations["set_question_progress"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/question-bank/questions/{question_id}/reveal": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Show the answer of one question (recorded)
+     * @description 404 for a question that does not exist, is not approved, or whose
+     *     company is not approved.
+     */
+    post: operations["reveal_question"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/question-bank/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How many questions there are, and how far the caller has got */
+    get: operations["question_bank_summary"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/quizzes": {
     parameters: {
       query?: never;
@@ -1493,6 +2301,341 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/counselling/availability": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My weekly hours */
+    get: operations["staff_list_availability"];
+    put?: never;
+    /**
+     * Add weekly hours
+     * @description The hours are cut into slots of `slot_minutes` and must divide into
+     *     whole slots. Hours on one weekday may not overlap.
+     */
+    post: operations["staff_add_availability"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/counselling/availability/{window_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Change weekly hours */
+    put: operations["staff_update_availability"];
+    post?: never;
+    /** Remove weekly hours */
+    delete: operations["staff_delete_availability"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/counselling/bookings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Sessions booked with me, latest first
+     * @description The student's name only: no email and no phone.
+     */
+    get: operations["staff_list_bookings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/counselling/bookings/{booking_id}/cancel": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Cancel a session booked with me (an admin: any session)
+     * @description No cutoff for staff. The reason is required: the student is told by email.
+     */
+    post: operations["staff_cancel_booking"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/counselling/bookings/{booking_id}/outcome": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Record that a session happened, or that the student did not come
+     * @description Possible once the session has started. May be corrected afterwards.
+     */
+    post: operations["staff_set_booking_outcome"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/counselling/exceptions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My time off and extra hours, from today */
+    get: operations["staff_list_exceptions"];
+    put?: never;
+    /**
+     * Add time off or extra hours on one date
+     * @description `unavailable` with no times is the whole day off; with times, that part
+     *     of the day. `extra` adds hours that day, cut into slots like weekly hours.
+     */
+    post: operations["staff_add_exception"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/counselling/exceptions/{exception_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Change an exception */
+    put: operations["staff_update_exception"];
+    post?: never;
+    /** Remove an exception */
+    delete: operations["staff_delete_exception"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/counselling/profile": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My counselling profile */
+    get: operations["staff_get_counselling_profile"];
+    /**
+     * Save my counselling profile
+     * @description Replaces all three fields. Bookings cannot be accepted without a meeting link.
+     */
+    put: operations["staff_save_counselling_profile"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/question-bank/companies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Companies in any state, with how many rounds and questions each has */
+    get: operations["staff_list_companies"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/question-bank/companies/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Approve, reject or send companies back to draft */
+    post: operations["staff_review_companies"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/question-bank/companies/{company_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One company with all its rounds */
+    get: operations["staff_get_company"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Edit a company guide (its status does not change) */
+    patch: operations["staff_update_company"];
+    trace?: never;
+  };
+  "/api/v1/staff/question-bank/counts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** How many companies, rounds and questions are in each state */
+    get: operations["question_bank_counts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/question-bank/questions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The review queue: questions in any state, with answers */
+    get: operations["staff_list_questions"];
+    put?: never;
+    /** Add one question by hand, as a draft */
+    post: operations["staff_create_question"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/question-bank/questions/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Approve, reject or send questions back to draft */
+    post: operations["staff_review_questions"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/question-bank/questions/{question_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One question with its answer and review history */
+    get: operations["staff_get_question"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Edit a question (its status does not change) */
+    patch: operations["staff_update_question"];
+    trace?: never;
+  };
+  "/api/v1/staff/question-bank/rounds": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Rounds in any state */
+    get: operations["staff_list_rounds"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/question-bank/rounds/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Approve, reject or send rounds back to draft */
+    post: operations["staff_review_rounds"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/question-bank/rounds/{round_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One round */
+    get: operations["staff_get_round"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Edit a round (its status does not change) */
+    patch: operations["staff_update_round"];
     trace?: never;
   };
   "/api/v1/staff/quizzes": {
@@ -1873,6 +3016,21 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** Abandoned */
+    Abandoned: {
+      /** Refunded */
+      refunded: boolean;
+      /**
+       * Session Id
+       * Format: uuid
+       */
+      session_id: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "active" | "finished" | "abandoned";
+    };
     /**
      * AdminAsset
      * @description Never includes where the file is stored.
@@ -1907,6 +3065,70 @@ export interface components {
       sort_order: number;
       /** Title */
       title: string;
+    };
+    /** AdminBooking */
+    AdminBooking: {
+      /** Cancel Reason */
+      cancel_reason: string | null;
+      /** Cancelled At */
+      cancelled_at: string | null;
+      /** Cancelled By */
+      cancelled_by: ("student" | "trainer" | "admin") | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Ends At
+       * Format: date-time
+       */
+      ends_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Reschedule Count */
+      reschedule_count: number;
+      /** Rescheduled From */
+      rescheduled_from: string | null;
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "booked" | "cancelled" | "completed" | "no_show";
+      /** Student Email */
+      student_email: string;
+      /**
+       * Student Id
+       * Format: uuid
+       */
+      student_id: string;
+      /** Student Name */
+      student_name: string;
+      /** Student Phone */
+      student_phone: string | null;
+      /** Topic */
+      topic: string;
+      /**
+       * Trainer Id
+       * Format: uuid
+       */
+      trainer_id: string;
+      /** Trainer Name */
+      trainer_name: string;
+    };
+    /** AdminBookingPage */
+    AdminBookingPage: {
+      /** Items */
+      items: components["schemas"]["AdminBooking"][];
+      page: components["schemas"]["PageMeta"];
     };
     /** AdminCourse */
     AdminCourse: {
@@ -2165,6 +3387,71 @@ export interface components {
        */
       updated_at: string;
     };
+    /** AiLimits */
+    AiLimits: {
+      /** Answer Max Chars */
+      answer_max_chars: number;
+      /** Extempore Prep Seconds */
+      extempore_prep_seconds: number;
+      /** Extempore Speak Seconds */
+      extempore_speak_seconds: number;
+      /** Interview Max Questions */
+      interview_max_questions: number;
+      /** Speech Max Seconds */
+      speech_max_seconds: number;
+      /** Speech Min Seconds */
+      speech_min_seconds: number;
+      /** Speech Min Words */
+      speech_min_words: number;
+    };
+    /** AiStatus */
+    AiStatus: {
+      /** Available */
+      available: boolean;
+      /** Configured */
+      configured: boolean;
+      /** Feature Allowed */
+      feature_allowed: boolean;
+      limits: components["schemas"]["AiLimits"];
+      /** Providers */
+      providers: string[];
+      /** Usage Today */
+      usage_today: components["schemas"]["UsageToday"][];
+    };
+    /** AnswerIn */
+    AnswerIn: {
+      /** Answer */
+      answer: string;
+      /** Duration Seconds */
+      duration_seconds?: number | null;
+      /**
+       * Finish
+       * @default false
+       */
+      finish: boolean;
+      /** Turn */
+      turn: number;
+    };
+    /** AnswerOut */
+    AnswerOut: {
+      /** Done */
+      done: boolean;
+      /** Max Turns */
+      max_turns: number;
+      /** Next Turn */
+      next_turn: number | null;
+      /** Question */
+      question: string | null;
+      /** Replayed */
+      replayed: boolean;
+      /**
+       * Session Id
+       * Format: uuid
+       */
+      session_id: string;
+      /** Turn */
+      turn: number;
+    };
     /** AnswerSaved */
     AnswerSaved: {
       /**
@@ -2297,10 +3584,157 @@ export interface components {
       /** Next Cursor */
       next_cursor: string | null;
     };
+    /** AvailabilityException */
+    AvailabilityException: {
+      /** Booked Sessions */
+      booked_sessions: number;
+      /** End Time */
+      end_time: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "unavailable" | "extra";
+      /** Note */
+      note: string | null;
+      /**
+       * On Date
+       * Format: date
+       */
+      on_date: string;
+      /** Slot Minutes */
+      slot_minutes: number | null;
+      /** Start Time */
+      start_time: string | null;
+    };
+    /** BetterAnswer */
+    BetterAnswer: {
+      /** Question Number */
+      question_number: number | null;
+      /** Sample Answer */
+      sample_answer: string;
+    };
     /** BlockStudent */
     BlockStudent: {
       /** Reason */
       reason?: string | null;
+    };
+    /** BookSlot */
+    BookSlot: {
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /**
+       * Topic
+       * @default
+       */
+      topic: string;
+      /**
+       * Trainer Id
+       * Format: uuid
+       */
+      trainer_id: string;
+    };
+    /** Booking */
+    Booking: {
+      /** Can Change */
+      can_change: boolean;
+      /** Cancel Reason */
+      cancel_reason: string | null;
+      /** Cancelled By */
+      cancelled_by: ("student" | "trainer" | "admin") | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Ends At
+       * Format: date-time
+       */
+      ends_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Meeting Url */
+      meeting_url: string | null;
+      /**
+       * Replayed
+       * @default false
+       */
+      replayed: boolean;
+      /** Reschedule Count */
+      reschedule_count: number;
+      /** Rescheduled From */
+      rescheduled_from: string | null;
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "booked" | "cancelled" | "completed" | "no_show";
+      /** Topic */
+      topic: string;
+      /**
+       * Trainer Id
+       * Format: uuid
+       */
+      trainer_id: string;
+      /** Trainer Name */
+      trainer_name: string;
+    };
+    /** BookingLimits */
+    BookingLimits: {
+      /** Cancel Cutoff Minutes */
+      cancel_cutoff_minutes: number;
+      /** Horizon Days */
+      horizon_days: number;
+      /** Max Per Week */
+      max_per_week: number;
+      /** Max Reschedules */
+      max_reschedules: number;
+      /** Max Upcoming */
+      max_upcoming: number;
+      /** Min Notice Minutes */
+      min_notice_minutes: number;
+      /** Upcoming */
+      upcoming: number;
+    };
+    /** BookingPage */
+    BookingPage: {
+      /** Items */
+      items: components["schemas"]["Booking"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** BookingState */
+    BookingState: {
+      /** Cancelled At */
+      cancelled_at: string | null;
+      /** Cancelled By */
+      cancelled_by: ("student" | "trainer" | "admin") | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "booked" | "cancelled" | "completed" | "no_show";
     };
     /** BulkPasteIn */
     BulkPasteIn: {
@@ -2330,6 +3764,11 @@ export interface components {
       /** Valid */
       valid: boolean;
     };
+    /** CancelBooking */
+    CancelBooking: {
+      /** Reason */
+      reason?: string | null;
+    };
     /** ChangePassword */
     ChangePassword: {
       /** New Password */
@@ -2343,6 +3782,92 @@ export interface components {
       discarded: number;
       /** Remaining */
       remaining: number;
+    };
+    /** CompanyDetail */
+    CompanyDetail: {
+      /** About */
+      about: string;
+      /**
+       * Checked On
+       * Format: date
+       */
+      checked_on: string;
+      /** Hiring Process */
+      hiring_process: string;
+      /** Name */
+      name: string;
+      /** Question Count */
+      question_count: number | null;
+      /** Rounds */
+      rounds: components["schemas"]["CompanyRound"][];
+      /** Slug */
+      slug: string;
+      /** Source Url */
+      source_url: string;
+      /** Tips */
+      tips: string[];
+    };
+    /** CompanyList */
+    CompanyList: {
+      /** Items */
+      items: components["schemas"]["CompanySummary"][];
+    };
+    /** CompanyOption */
+    CompanyOption: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+    };
+    /** CompanyRound */
+    CompanyRound: {
+      /**
+       * Checked On
+       * Format: date
+       */
+      checked_on: string;
+      /** Description */
+      description: string;
+      /** Duration Minutes */
+      duration_minutes: number | null;
+      /** Format */
+      format: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Position */
+      position: number;
+      /** Sections */
+      sections: components["schemas"]["RoundSection"][];
+      /** Source Url */
+      source_url: string;
+    };
+    /** CompanySummary */
+    CompanySummary: {
+      /** About */
+      about: string;
+      /** Name */
+      name: string;
+      /** Question Count */
+      question_count: number | null;
+      /** Round Count */
+      round_count: number;
+      /** Slug */
+      slug: string;
+    };
+    /** Correction */
+    Correction: {
+      /** Corrected */
+      corrected: string;
+      /** Original */
+      original: string;
     };
     /** CourseCard */
     CourseCard: {
@@ -2460,6 +3985,73 @@ export interface components {
       /** Url */
       url: string;
     };
+    /**
+     * CreateQuestion
+     * @description One question added by hand. It is saved as a draft, whoever sends it.
+     *
+     *     `options` left out or null: an open question (HR, essay, coding), with no
+     *     `correct_index`. The source link is required: a question that cannot be
+     *     traced is not stored.
+     */
+    CreateQuestion: {
+      /** Company Id */
+      company_id?: string | null;
+      /** Correct Index */
+      correct_index?: number | null;
+      /**
+       * Difficulty
+       * @default medium
+       * @enum {string}
+       */
+      difficulty: "easy" | "medium" | "hard";
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind:
+        | "aptitude"
+        | "reasoning"
+        | "verbal"
+        | "technical"
+        | "coding"
+        | "hr"
+        | "managerial"
+        | "group_discussion"
+        | "essay"
+        | "other";
+      /**
+       * Model Answer
+       * @default
+       */
+      model_answer: string;
+      /** Options */
+      options?: string[] | null;
+      /** Prompt */
+      prompt: string;
+      /** Round Id */
+      round_id?: string | null;
+      /**
+       * Source Name
+       * @default
+       */
+      source_name: string;
+      /** Source Url */
+      source_url: string;
+      /** Topic */
+      topic: string;
+      /**
+       * Verified
+       * @default false
+       */
+      verified: boolean;
+      /**
+       * Working
+       * @default
+       */
+      working: string;
+      /** Year Reported */
+      year_reported?: number | null;
+    };
     /** CreateStudent */
     CreateStudent: {
       /**
@@ -2569,6 +4161,32 @@ export interface components {
     ErrorResponse: {
       error: components["schemas"]["ErrorBody"];
     };
+    /** ExceptionIn */
+    ExceptionIn: {
+      /** End Time */
+      end_time?: string | null;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "unavailable" | "extra";
+      /** Note */
+      note?: string | null;
+      /**
+       * On Date
+       * Format: date
+       */
+      on_date: string;
+      /** Slot Minutes */
+      slot_minutes?: number | null;
+      /** Start Time */
+      start_time?: string | null;
+    };
+    /** ExceptionList */
+    ExceptionList: {
+      /** Items */
+      items: components["schemas"]["AvailabilityException"][];
+    };
     /** ExpiringAccess */
     ExpiringAccess: {
       /**
@@ -2601,6 +4219,58 @@ export interface components {
        * Format: uuid
        */
       student_id: string;
+    };
+    /** ExtemporeFeedback */
+    ExtemporeFeedback: {
+      clarity: components["schemas"]["Scored"];
+      content: components["schemas"]["Scored"];
+      /** Corrections */
+      corrections: components["schemas"]["Correction"][];
+      /** Improvements */
+      improvements: string[];
+      metrics: components["schemas"]["SpeechMetrics"];
+      /** Strengths */
+      strengths: string[];
+      structure: components["schemas"]["StructureScore"];
+      /** Summary */
+      summary: string;
+    };
+    /** ExtemporeResult */
+    ExtemporeResult: {
+      feedback: components["schemas"]["ExtemporeFeedback"];
+      /**
+       * Session Id
+       * Format: uuid
+       */
+      session_id: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "active" | "finished" | "abandoned";
+      /** Topic */
+      topic: string;
+    };
+    /** ExtemporeStarted */
+    ExtemporeStarted: {
+      /**
+       * Difficulty
+       * @enum {string}
+       */
+      difficulty: "easy" | "medium" | "hard";
+      /** Prep Seconds */
+      prep_seconds: number;
+      /** Remaining Today */
+      remaining_today: number | null;
+      /**
+       * Session Id
+       * Format: uuid
+       */
+      session_id: string;
+      /** Speak Seconds */
+      speak_seconds: number;
+      /** Topic */
+      topic: string;
     };
     /** FeatureSetting */
     FeatureSetting: {
@@ -2695,6 +4365,73 @@ export interface components {
       /** Url */
       url: string;
     };
+    /** FillerCount */
+    FillerCount: {
+      /** Count */
+      count: number;
+      /** Word */
+      word: string;
+    };
+    /** FilterCompany */
+    FilterCompany: {
+      /** Name */
+      name: string;
+      /** Question Count */
+      question_count: number;
+      /** Rounds */
+      rounds: components["schemas"]["FilterRound"][];
+      /** Slug */
+      slug: string;
+    };
+    /** FilterDifficulty */
+    FilterDifficulty: {
+      /**
+       * Difficulty
+       * @enum {string}
+       */
+      difficulty: "easy" | "medium" | "hard";
+      /** Question Count */
+      question_count: number;
+    };
+    /** FilterKind */
+    FilterKind: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind:
+        | "aptitude"
+        | "reasoning"
+        | "verbal"
+        | "technical"
+        | "coding"
+        | "hr"
+        | "managerial"
+        | "group_discussion"
+        | "essay"
+        | "other";
+      /** Question Count */
+      question_count: number;
+    };
+    /** FilterRound */
+    FilterRound: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Question Count */
+      question_count: number;
+    };
+    /** FilterTopic */
+    FilterTopic: {
+      /** Question Count */
+      question_count: number;
+      /** Topic */
+      topic: string;
+    };
     /** GeneralUser */
     GeneralUser: {
       /**
@@ -2740,6 +4477,11 @@ export interface components {
       /** User Id */
       user_id?: string | null;
     };
+    /** HTTPValidationError */
+    HTTPValidationError: {
+      /** Detail */
+      detail?: components["schemas"]["ValidationError"][];
+    };
     /** Health */
     Health: {
       /**
@@ -2747,6 +4489,144 @@ export interface components {
        * @constant
        */
       status: "ok";
+    };
+    /** ImportCounts */
+    ImportCounts: {
+      /** Inserted */
+      inserted: number;
+      /** Protected */
+      protected: number;
+      /** Skipped */
+      skipped: number;
+      /** Unchanged */
+      unchanged: number;
+      /** Updated */
+      updated: number;
+    };
+    /** ImportFile */
+    ImportFile: {
+      /** Content */
+      content: {
+        [key: string]: unknown;
+      };
+      /** Name */
+      name: string;
+    };
+    /** ImportFileSummary */
+    ImportFileSummary: {
+      /** Companies */
+      companies: number;
+      /** Name */
+      name: string;
+      /** Questions */
+      questions: number;
+      /** Rounds */
+      rounds: number;
+    };
+    /** ImportQuestionCounts */
+    ImportQuestionCounts: {
+      /** Inserted */
+      inserted: number;
+      /** Protected */
+      protected: number;
+      /** Round Not Found */
+      round_not_found: number;
+      /** Skipped */
+      skipped: number;
+      /** Unchanged */
+      unchanged: number;
+      /** Updated */
+      updated: number;
+    };
+    /**
+     * ImportRequest
+     * @description `dry_run: true` checks everything and reports exactly what an import
+     *     would do, and writes nothing.
+     */
+    ImportRequest: {
+      /**
+       * Dry Run
+       * @default false
+       */
+      dry_run: boolean;
+      /** Files */
+      files: components["schemas"]["ImportFile"][];
+    };
+    /** ImportResult */
+    ImportResult: {
+      /** Clean */
+      clean: boolean;
+      companies: components["schemas"]["ImportCounts"];
+      /** Dry Run */
+      dry_run: boolean;
+      /** Files */
+      files: components["schemas"]["ImportFileSummary"][];
+      /** Problems */
+      problems: components["schemas"]["SkippedRow"][];
+      questions: components["schemas"]["ImportQuestionCounts"];
+      /** Refused */
+      refused: components["schemas"]["RefusedRow"][];
+      rounds: components["schemas"]["ImportCounts"];
+    };
+    /** InterviewFeedback */
+    InterviewFeedback: {
+      better_answer: components["schemas"]["BetterAnswer"];
+      clarity: components["schemas"]["Scored"];
+      content: components["schemas"]["Scored"];
+      /** Improvements */
+      improvements: string[];
+      /** Strengths */
+      strengths: string[];
+      structure: components["schemas"]["Scored"];
+      /** Summary */
+      summary: string;
+    };
+    /** InterviewOptions */
+    InterviewOptions: {
+      /** Companies */
+      companies: components["schemas"]["CompanyOption"][];
+      /** Company Name Max Chars */
+      company_name_max_chars: number;
+      /** Other Max Chars */
+      other_max_chars: number;
+      /** Other Role Key */
+      other_role_key: string;
+      /** Roles */
+      roles: components["schemas"]["RoleOption"][];
+    };
+    /** InterviewResult */
+    InterviewResult: {
+      feedback: components["schemas"]["InterviewFeedback"];
+      /**
+       * Session Id
+       * Format: uuid
+       */
+      session_id: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "active" | "finished" | "abandoned";
+    };
+    /** InterviewStarted */
+    InterviewStarted: {
+      /** Company Name */
+      company_name: string | null;
+      /** Max Turns */
+      max_turns: number;
+      /** Question */
+      question: string;
+      /** Remaining Today */
+      remaining_today: number | null;
+      /** Role */
+      role: string;
+      /**
+       * Session Id
+       * Format: uuid
+       */
+      session_id: string;
+      /** Turn */
+      turn: number;
     };
     /** LeaderboardEntry */
     LeaderboardEntry: {
@@ -3225,11 +5105,81 @@ export interface components {
       /** Url */
       url: string | null;
     };
-    /**
-     * NoBody
-     * @description These actions take no input. Anything sent (a score, a time) is rejected.
-     */
-    NoBody: Record<string, never>;
+    /** OutboxCounts */
+    OutboxCounts: {
+      /**
+       * Failed
+       * @default 0
+       */
+      failed: number;
+      /**
+       * Pending
+       * @default 0
+       */
+      pending: number;
+      /**
+       * Sending
+       * @default 0
+       */
+      sending: number;
+      /**
+       * Sent
+       * @default 0
+       */
+      sent: number;
+    };
+    /** OutboxMail */
+    OutboxMail: {
+      /** Attempts */
+      attempts: number;
+      /** Claimed At */
+      claimed_at: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "booking_confirmed" | "booking_cancelled" | "booking_rescheduled";
+      /** Last Error */
+      last_error: string | null;
+      /**
+       * Next Attempt At
+       * Format: date-time
+       */
+      next_attempt_at: string;
+      /** Sent At */
+      sent_at: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "sending" | "sent" | "failed";
+      /** To Name */
+      to_name: string;
+      /**
+       * To User Id
+       * Format: uuid
+       */
+      to_user_id: string;
+    };
+    /** OutboxPage */
+    OutboxPage: {
+      counts: components["schemas"]["OutboxCounts"];
+      /** Items */
+      items: components["schemas"]["OutboxMail"][];
+      page: components["schemas"]["PageMeta"];
+      /** Sender Configured */
+      sender_configured: boolean;
+    };
     /** Overview */
     Overview: {
       /** Access Expiring */
@@ -3441,6 +5391,69 @@ export interface components {
       /** Prompt */
       prompt: string;
     };
+    /** QuestionAnswer */
+    QuestionAnswer: {
+      /** Correct Index */
+      correct_index: number | null;
+      /** Label */
+      label: string;
+      /** Model Answer */
+      model_answer: string;
+      /**
+       * Question Id
+       * Format: uuid
+       */
+      question_id: string;
+      /** Verified */
+      verified: boolean;
+      /** Working */
+      working: string;
+    };
+    /** QuestionBankCounts */
+    QuestionBankCounts: {
+      companies: components["schemas"]["StatusCounts"];
+      questions: components["schemas"]["StatusCounts"];
+      /** Questions Hidden By Company */
+      questions_hidden_by_company: number;
+      rounds: components["schemas"]["StatusCounts"];
+    };
+    /** QuestionBankSummary */
+    QuestionBankSummary: {
+      /** Bookmarked */
+      bookmarked: number;
+      /** Companies */
+      companies: components["schemas"]["SummaryCompany"][];
+      /** General Count */
+      general_count: number;
+      /** Known */
+      known: number;
+      /** Label */
+      label: string;
+      /** Revealed */
+      revealed: number;
+      /** Total */
+      total: number;
+    };
+    /**
+     * QuestionFilters
+     * @description Only values that at least one visible question has.
+     */
+    QuestionFilters: {
+      /** Companies */
+      companies: components["schemas"]["FilterCompany"][];
+      /** Difficulties */
+      difficulties: components["schemas"]["FilterDifficulty"][];
+      /** General Count */
+      general_count: number;
+      /** Kinds */
+      kinds: components["schemas"]["FilterKind"][];
+      /** Label */
+      label: string;
+      /** Topics */
+      topics: components["schemas"]["FilterTopic"][];
+      /** Total */
+      total: number;
+    };
     /** QuestionIn */
     QuestionIn: {
       /** Correct Index */
@@ -3451,6 +5464,90 @@ export interface components {
       options: string[];
       /** Prompt */
       prompt: string;
+    };
+    /**
+     * QuestionItem
+     * @description A question without its answer. `has_answer` says there is one to reveal.
+     */
+    QuestionItem: {
+      /** Bookmarked */
+      bookmarked: boolean;
+      /** Company Name */
+      company_name: string | null;
+      /** Company Slug */
+      company_slug: string | null;
+      /**
+       * Difficulty
+       * @enum {string}
+       */
+      difficulty: "easy" | "medium" | "hard";
+      /** Has Answer */
+      has_answer: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind:
+        | "aptitude"
+        | "reasoning"
+        | "verbal"
+        | "technical"
+        | "coding"
+        | "hr"
+        | "managerial"
+        | "group_discussion"
+        | "essay"
+        | "other";
+      /** Known */
+      known: boolean;
+      /** Options */
+      options: string[] | null;
+      /** Prompt */
+      prompt: string;
+      /** Revealed */
+      revealed: boolean;
+      /** Round Id */
+      round_id: string | null;
+      /** Round Name */
+      round_name: string | null;
+      /** Source Name */
+      source_name: string;
+      /** Source Url */
+      source_url: string;
+      /** Topic */
+      topic: string;
+      /** Verified */
+      verified: boolean;
+      /** Year Reported */
+      year_reported: number | null;
+    };
+    /** QuestionPage */
+    QuestionPage: {
+      /** Items */
+      items: components["schemas"]["QuestionItem"][];
+      /** Label */
+      label: string;
+      /** Next After */
+      next_after: string | null;
+    };
+    /** QuestionProgress */
+    QuestionProgress: {
+      /** Bookmarked */
+      bookmarked: boolean;
+      /** Known */
+      known: boolean;
+      /**
+       * Question Id
+       * Format: uuid
+       */
+      question_id: string;
+      /** Revealed */
+      revealed: boolean;
     };
     /** QueueItem */
     QueueItem: {
@@ -3838,6 +5935,23 @@ export interface components {
        */
       completed: boolean;
     };
+    /**
+     * RefusedRow
+     * @description A row the checks refused before anything reached the database.
+     */
+    RefusedRow: {
+      /** File */
+      file: string;
+      /** Index */
+      index: number | null;
+      /** Reason */
+      reason: string;
+      /**
+       * Type
+       * @enum {string}
+       */
+      type: "file" | "company" | "round" | "question";
+    };
     /** Removed */
     Removed: {
       /** Removed */
@@ -3867,6 +5981,21 @@ export interface components {
     Reordered: {
       /** Count */
       count: number;
+    };
+    /** RepeatedWord */
+    RepeatedWord: {
+      /** Times */
+      times: number;
+      /** Word */
+      word: string;
+    };
+    /** RescheduleBooking */
+    RescheduleBooking: {
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
     };
     /** Rescored */
     Rescored: {
@@ -3915,6 +6044,21 @@ export interface components {
        */
       user_id: string;
     };
+    /**
+     * Review
+     * @description Approve, reject or send back to draft. All of the ids, or none.
+     */
+    Review: {
+      /** Ids */
+      ids: string[];
+      /** Note */
+      note?: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "draft" | "approved" | "rejected";
+    };
     /** ReviewItem */
     ReviewItem: {
       /** Correct Index */
@@ -3937,6 +6081,25 @@ export interface components {
       /** Selected Index */
       selected_index: number | null;
     };
+    /** ReviewResult */
+    ReviewResult: {
+      /** Hidden By Company */
+      hidden_by_company: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "draft" | "approved" | "rejected";
+      /** Updated */
+      updated: number;
+    };
+    /** RoleOption */
+    RoleOption: {
+      /** Key */
+      key: string;
+      /** Title */
+      title: string;
+    };
     /** RoleRevoked */
     RoleRevoked: {
       /**
@@ -3949,6 +6112,15 @@ export interface components {
        * @enum {string}
        */
       role: "user" | "student" | "trainer" | "admin";
+    };
+    /** RoundSection */
+    RoundSection: {
+      /** Minutes */
+      minutes?: number | null;
+      /** Name */
+      name: string;
+      /** Questions */
+      questions?: number | null;
     };
     /** SaveAnswer */
     SaveAnswer: {
@@ -3980,6 +6152,140 @@ export interface components {
       /** Position Seconds */
       position_seconds: number;
     };
+    /** Scored */
+    Scored: {
+      /** Comment */
+      comment: string;
+      /** Score */
+      score: number;
+    };
+    /** Section */
+    Section: {
+      /** Minutes */
+      minutes?: number | null;
+      /** Name */
+      name: string;
+      /** Questions */
+      questions?: number | null;
+    };
+    /** SectionOut */
+    SectionOut: {
+      /** Minutes */
+      minutes?: number | null;
+      /** Name */
+      name: string;
+      /** Questions */
+      questions?: number | null;
+    };
+    /** SendOutbox */
+    SendOutbox: {
+      /**
+       * Limit
+       * @default 10
+       */
+      limit: number;
+    };
+    /** SendOutboxResult */
+    SendOutboxResult: {
+      /** Claimed */
+      claimed: number;
+      /** Configured */
+      configured: boolean;
+      /** Gave Up */
+      gave_up: number;
+      /** Retry Later */
+      retry_later: number;
+      /** Sent */
+      sent: number;
+      /** Unmarked */
+      unmarked: number;
+    };
+    /** SessionDetail */
+    SessionDetail: {
+      /** Company Name */
+      company_name: string | null;
+      extempore_feedback: components["schemas"]["ExtemporeFeedback"] | null;
+      /** Finished At */
+      finished_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      interview_feedback: components["schemas"]["InterviewFeedback"] | null;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "mock_interview" | "extempore";
+      /** Max Turns */
+      max_turns: number;
+      /** Next Turn */
+      next_turn: number | null;
+      /** Role */
+      role: string | null;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "active" | "finished" | "abandoned";
+      /** Student Turns */
+      student_turns: number;
+      /** Topic */
+      topic: string | null;
+      /** Turn Count */
+      turn_count: number;
+      /** Turns */
+      turns: components["schemas"]["Turn"][];
+    };
+    /** SessionItem */
+    SessionItem: {
+      /** Company Name */
+      company_name: string | null;
+      extempore_feedback: components["schemas"]["ExtemporeFeedback"] | null;
+      /** Finished At */
+      finished_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      interview_feedback: components["schemas"]["InterviewFeedback"] | null;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "mock_interview" | "extempore";
+      /** Role */
+      role: string | null;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "active" | "finished" | "abandoned";
+      /** Student Turns */
+      student_turns: number;
+      /** Topic */
+      topic: string | null;
+      /** Turn Count */
+      turn_count: number;
+    };
+    /** SessionPage */
+    SessionPage: {
+      /** Items */
+      items: components["schemas"]["SessionItem"][];
+      page: components["schemas"]["PageMeta"];
+    };
     /** SessionStart */
     SessionStart: {
       /**
@@ -3995,6 +6301,465 @@ export interface components {
        * @enum {string}
        */
       device: "ok" | "limit";
+    };
+    /** SetOutcome */
+    SetOutcome: {
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "completed" | "no_show";
+    };
+    /**
+     * SetQuestionProgress
+     * @description Send `known`, `bookmarked` or both. A mark that is left out is not changed.
+     */
+    SetQuestionProgress: {
+      /** Bookmarked */
+      bookmarked?: boolean | null;
+      /** Known */
+      known?: boolean | null;
+    };
+    /** Setting */
+    Setting: {
+      /** Description */
+      description: string;
+      /** Key */
+      key: string;
+      /** Max Value */
+      max_value: number;
+      /** Min Value */
+      min_value: number;
+      /** Unit */
+      unit: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Updated By Name */
+      updated_by_name: string | null;
+      /** Value */
+      value: number;
+    };
+    /** SettingList */
+    SettingList: {
+      /** Items */
+      items: components["schemas"]["Setting"][];
+    };
+    /**
+     * SkippedRow
+     * @description A row the database skipped.
+     */
+    SkippedRow: {
+      /** Reason */
+      reason: string;
+      /** Ref */
+      ref: string;
+      /** Type */
+      type: string;
+    };
+    /** Slot */
+    Slot: {
+      /**
+       * Ends At
+       * Format: date-time
+       */
+      ends_at: string;
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /**
+       * Trainer Id
+       * Format: uuid
+       */
+      trainer_id: string;
+      /** Trainer Name */
+      trainer_name: string;
+    };
+    /** SlotList */
+    SlotList: {
+      /**
+       * From Date
+       * Format: date
+       */
+      from_date: string;
+      /** Slots */
+      slots: components["schemas"]["Slot"][];
+      /**
+       * Timezone
+       * @default Asia/Kolkata
+       * @constant
+       */
+      timezone: "Asia/Kolkata";
+      /**
+       * To Date
+       * Format: date
+       */
+      to_date: string;
+    };
+    /** SpeechIn */
+    SpeechIn: {
+      /** Duration Seconds */
+      duration_seconds: number;
+      /** Transcript */
+      transcript: string;
+      /**
+       * Typed
+       * @default false
+       */
+      typed: boolean;
+    };
+    /** SpeechMetrics */
+    SpeechMetrics: {
+      /** Duration Seconds */
+      duration_seconds: number | null;
+      /** Filler Total */
+      filler_total: number;
+      /** Fillers */
+      fillers: components["schemas"]["FillerCount"][];
+      /** Fillers Per 100 Words */
+      fillers_per_100_words: number;
+      /** Pace */
+      pace: ("slow" | "good" | "fast") | null;
+      /** Repeated Words */
+      repeated_words: components["schemas"]["RepeatedWord"][];
+      /** Too Short */
+      too_short: boolean;
+      /** Typed */
+      typed: boolean;
+      /** Word Count */
+      word_count: number;
+      /** Words Per Minute */
+      words_per_minute: number | null;
+    };
+    /** StaffCancelBooking */
+    StaffCancelBooking: {
+      /** Reason */
+      reason: string;
+    };
+    /** StaffCompany */
+    StaffCompany: {
+      /** About */
+      about: string;
+      /**
+       * Checked On
+       * Format: date
+       */
+      checked_on: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Edited */
+      edited: boolean;
+      /** Edited At */
+      edited_at: string | null;
+      /** Edited By Name */
+      edited_by_name: string | null;
+      /** Hidden Reason */
+      hidden_reason: string | null;
+      /** Hiring Process */
+      hiring_process: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      questions: components["schemas"]["StatusCounts"];
+      /** Review Note */
+      review_note: string | null;
+      /** Reviewed At */
+      reviewed_at: string | null;
+      /** Reviewed By Name */
+      reviewed_by_name: string | null;
+      rounds: components["schemas"]["StatusCounts"];
+      /** Slug */
+      slug: string;
+      /** Source Url */
+      source_url: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "draft" | "approved" | "rejected";
+      /** Tips */
+      tips: string[];
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Visible To Students */
+      visible_to_students: boolean;
+    };
+    /** StaffCompanyDetail */
+    StaffCompanyDetail: {
+      /** About */
+      about: string;
+      /**
+       * Checked On
+       * Format: date
+       */
+      checked_on: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Edited */
+      edited: boolean;
+      /** Edited At */
+      edited_at: string | null;
+      /** Edited By Name */
+      edited_by_name: string | null;
+      /** Hidden Reason */
+      hidden_reason: string | null;
+      /** Hiring Process */
+      hiring_process: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      questions: components["schemas"]["StatusCounts"];
+      /** Review Note */
+      review_note: string | null;
+      /** Reviewed At */
+      reviewed_at: string | null;
+      /** Reviewed By Name */
+      reviewed_by_name: string | null;
+      /** Round List */
+      round_list: components["schemas"]["StaffRound"][];
+      rounds: components["schemas"]["StatusCounts"];
+      /** Slug */
+      slug: string;
+      /** Source Url */
+      source_url: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "draft" | "approved" | "rejected";
+      /** Tips */
+      tips: string[];
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Visible To Students */
+      visible_to_students: boolean;
+    };
+    /** StaffCompanyPage */
+    StaffCompanyPage: {
+      /** Items */
+      items: components["schemas"]["StaffCompany"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** StaffQuestion */
+    StaffQuestion: {
+      /** Company Id */
+      company_id: string | null;
+      /** Company Name */
+      company_name: string | null;
+      /** Company Slug */
+      company_slug: string | null;
+      /** Company Status */
+      company_status: ("draft" | "approved" | "rejected") | null;
+      /** Correct Index */
+      correct_index: number | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Difficulty
+       * @enum {string}
+       */
+      difficulty: "easy" | "medium" | "hard";
+      /** Edited */
+      edited: boolean;
+      /** Edited At */
+      edited_at: string | null;
+      /** Edited By Name */
+      edited_by_name: string | null;
+      /** Hidden Reason */
+      hidden_reason: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind:
+        | "aptitude"
+        | "reasoning"
+        | "verbal"
+        | "technical"
+        | "coding"
+        | "hr"
+        | "managerial"
+        | "group_discussion"
+        | "essay"
+        | "other";
+      /** Model Answer */
+      model_answer: string;
+      /** Options */
+      options: string[] | null;
+      /** Prompt */
+      prompt: string;
+      /** Review Note */
+      review_note: string | null;
+      /** Reviewed At */
+      reviewed_at: string | null;
+      /** Reviewed By Name */
+      reviewed_by_name: string | null;
+      /** Round Id */
+      round_id: string | null;
+      /** Round Name */
+      round_name: string | null;
+      /** Round Status */
+      round_status: ("draft" | "approved" | "rejected") | null;
+      /** Source Name */
+      source_name: string;
+      /** Source Url */
+      source_url: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "draft" | "approved" | "rejected";
+      /** Topic */
+      topic: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Verified */
+      verified: boolean;
+      /** Visible To Students */
+      visible_to_students: boolean;
+      /** Working */
+      working: string;
+      /** Year Reported */
+      year_reported: number | null;
+    };
+    /** StaffQuestionPage */
+    StaffQuestionPage: {
+      /** Items */
+      items: components["schemas"]["StaffQuestion"][];
+      /** Label */
+      label: string;
+      page: components["schemas"]["PageMeta"];
+    };
+    /** StaffRound */
+    StaffRound: {
+      /**
+       * Checked On
+       * Format: date
+       */
+      checked_on: string;
+      /**
+       * Company Id
+       * Format: uuid
+       */
+      company_id: string;
+      /** Company Name */
+      company_name: string;
+      /** Company Slug */
+      company_slug: string;
+      /**
+       * Company Status
+       * @enum {string}
+       */
+      company_status: "draft" | "approved" | "rejected";
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Description */
+      description: string;
+      /** Duration Minutes */
+      duration_minutes: number | null;
+      /** Edited */
+      edited: boolean;
+      /** Edited At */
+      edited_at: string | null;
+      /** Edited By Name */
+      edited_by_name: string | null;
+      /** Format */
+      format: string;
+      /** Hidden Reason */
+      hidden_reason: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Name */
+      name: string;
+      /** Position */
+      position: number;
+      /** Question Count */
+      question_count: number;
+      /** Review Note */
+      review_note: string | null;
+      /** Reviewed At */
+      reviewed_at: string | null;
+      /** Reviewed By Name */
+      reviewed_by_name: string | null;
+      /** Sections */
+      sections: components["schemas"]["SectionOut"][];
+      /** Source Url */
+      source_url: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "draft" | "approved" | "rejected";
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Visible To Students */
+      visible_to_students: boolean;
+    };
+    /** StaffRoundPage */
+    StaffRoundPage: {
+      /** Items */
+      items: components["schemas"]["StaffRound"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** StartExtempore */
+    StartExtempore: {
+      /** Difficulty */
+      difficulty?: ("easy" | "medium" | "hard") | null;
+    };
+    /** StartInterview */
+    StartInterview: {
+      /** Company Id */
+      company_id?: string | null;
+      /** Company Name */
+      company_name?: string | null;
+      /** Role */
+      role: string;
+      /** Role Other */
+      role_other?: string | null;
     };
     /** StartUpload */
     StartUpload: {
@@ -4014,12 +6779,43 @@ export interface components {
       /** Size Bytes */
       size_bytes: number;
     };
+    /** StatusCounts */
+    StatusCounts: {
+      /**
+       * Approved
+       * @default 0
+       */
+      approved: number;
+      /**
+       * Draft
+       * @default 0
+       */
+      draft: number;
+      /**
+       * Rejected
+       * @default 0
+       */
+      rejected: number;
+    };
     /** StoredPart */
     StoredPart: {
       /** Part Number */
       part_number: number;
       /** Size Bytes */
       size_bytes: number;
+    };
+    /** StructureScore */
+    StructureScore: {
+      /** Comment */
+      comment: string;
+      /** Has Closing */
+      has_closing: boolean;
+      /** Has Opening */
+      has_opening: boolean;
+      /** Has Points */
+      has_points: boolean;
+      /** Score */
+      score: number;
     };
     /** StudentCreated */
     StudentCreated: {
@@ -4188,6 +6984,15 @@ export interface components {
        */
       upload_id: string;
     };
+    /** SummaryCompany */
+    SummaryCompany: {
+      /** Name */
+      name: string;
+      /** Question Count */
+      question_count: number;
+      /** Slug */
+      slug: string;
+    };
     /** TeamMember */
     TeamMember: {
       /**
@@ -4254,6 +7059,164 @@ export interface components {
       /** Total */
       total: number;
     };
+    /** Trainer */
+    Trainer: {
+      /** Bio */
+      bio: string;
+      /**
+       * Trainer Id
+       * Format: uuid
+       */
+      trainer_id: string;
+      /** Trainer Name */
+      trainer_name: string;
+    };
+    /** TrainerBooking */
+    TrainerBooking: {
+      /** Cancel Reason */
+      cancel_reason: string | null;
+      /** Cancelled By */
+      cancelled_by: ("student" | "trainer" | "admin") | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Ends At
+       * Format: date-time
+       */
+      ends_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Reschedule Count */
+      reschedule_count: number;
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "booked" | "cancelled" | "completed" | "no_show";
+      /**
+       * Student Id
+       * Format: uuid
+       */
+      student_id: string;
+      /** Student Name */
+      student_name: string;
+      /** Topic */
+      topic: string;
+    };
+    /** TrainerBookingPage */
+    TrainerBookingPage: {
+      /** Items */
+      items: components["schemas"]["TrainerBooking"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** TrainerList */
+    TrainerList: {
+      /** Items */
+      items: components["schemas"]["Trainer"][];
+    };
+    /** TrainerProfile */
+    TrainerProfile: {
+      /** Accepts Bookings */
+      accepts_bookings: boolean;
+      /** Bio */
+      bio: string;
+      /** Full Name */
+      full_name: string;
+      /** Meeting Url */
+      meeting_url: string | null;
+      /** Updated At */
+      updated_at: string | null;
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+      /** Weekly Windows */
+      weekly_windows: number;
+    };
+    /** TrainerState */
+    TrainerState: {
+      /** Accepts Bookings */
+      accepts_bookings: boolean;
+      /**
+       * Account Status
+       * @enum {string}
+       */
+      account_status: "active" | "blocked";
+      /** Bookable */
+      bookable: boolean;
+      /** Full Name */
+      full_name: string;
+      /** Has Profile */
+      has_profile: boolean;
+      /** Meeting Url */
+      meeting_url: string | null;
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "trainer" | "admin";
+      /** Upcoming Bookings */
+      upcoming_bookings: number;
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+      /** Weekly Windows */
+      weekly_windows: number;
+    };
+    /** TrainerStateList */
+    TrainerStateList: {
+      /** Items */
+      items: components["schemas"]["TrainerState"][];
+    };
+    /** Turn */
+    Turn: {
+      /** Content */
+      content: string;
+      /** Duration Seconds */
+      duration_seconds: number | null;
+      /** Position */
+      position: number;
+      /**
+       * Speaker
+       * @enum {string}
+       */
+      speaker: "interviewer" | "student";
+      /** Word Count */
+      word_count: number | null;
+    };
+    /**
+     * UpdateCompany
+     * @description Only the fields that are sent change. The slug and the review status
+     *     cannot be changed here. `tips` is the whole list, one tip per entry.
+     */
+    UpdateCompany: {
+      /** About */
+      about?: string | null;
+      /** Checked On */
+      checked_on?: string | null;
+      /** Hiring Process */
+      hiring_process?: string | null;
+      /** Name */
+      name?: string | null;
+      /** Source Url */
+      source_url?: string | null;
+      /** Tips */
+      tips?: string[] | null;
+    };
     /** UpdateFeature */
     UpdateFeature: {
       /** Course Ids */
@@ -4287,6 +7250,84 @@ export interface components {
       /** Phone */
       phone?: string | null;
     };
+    /**
+     * UpdateQuestion
+     * @description Only the fields that are sent change.
+     *
+     *     `options: null` turns the question into an open one (send
+     *     `correct_index: null` with it); `round_id: null` and `year_reported:
+     *     null` clear those. The company of a question and its review status
+     *     cannot be changed here.
+     */
+    UpdateQuestion: {
+      /** Correct Index */
+      correct_index?: number | null;
+      /** Difficulty */
+      difficulty?: ("easy" | "medium" | "hard") | null;
+      /** Kind */
+      kind?:
+        | (
+            | "aptitude"
+            | "reasoning"
+            | "verbal"
+            | "technical"
+            | "coding"
+            | "hr"
+            | "managerial"
+            | "group_discussion"
+            | "essay"
+            | "other"
+          )
+        | null;
+      /** Model Answer */
+      model_answer?: string | null;
+      /** Options */
+      options?: string[] | null;
+      /** Prompt */
+      prompt?: string | null;
+      /** Round Id */
+      round_id?: string | null;
+      /** Source Name */
+      source_name?: string | null;
+      /** Source Url */
+      source_url?: string | null;
+      /** Topic */
+      topic?: string | null;
+      /** Verified */
+      verified?: boolean | null;
+      /** Working */
+      working?: string | null;
+      /** Year Reported */
+      year_reported?: number | null;
+    };
+    /**
+     * UpdateRound
+     * @description Only the fields that are sent change. `duration_minutes: null` clears
+     *     it. `sections` is the whole list.
+     */
+    UpdateRound: {
+      /** Checked On */
+      checked_on?: string | null;
+      /** Description */
+      description?: string | null;
+      /** Duration Minutes */
+      duration_minutes?: number | null;
+      /** Format */
+      format?: string | null;
+      /** Name */
+      name?: string | null;
+      /** Position */
+      position?: number | null;
+      /** Sections */
+      sections?: components["schemas"]["Section"][] | null;
+      /** Source Url */
+      source_url?: string | null;
+    };
+    /** UpdateSetting */
+    UpdateSetting: {
+      /** Value */
+      value: number;
+    };
     /** UpdateStudent */
     UpdateStudent: {
       /** Enrollments */
@@ -4295,6 +7336,21 @@ export interface components {
       full_name?: string | null;
       /** Phone */
       phone?: string | null;
+    };
+    /** UpdateTrainerProfile */
+    UpdateTrainerProfile: {
+      /**
+       * Accepts Bookings
+       * @default false
+       */
+      accepts_bookings: boolean;
+      /**
+       * Bio
+       * @default
+       */
+      bio: string;
+      /** Meeting Url */
+      meeting_url?: string | null;
     };
     /** UploadCompleted */
     UploadCompleted: {
@@ -4387,16 +7443,99 @@ export interface components {
        */
       upload_id: string;
     };
+    /** UsageToday */
+    UsageToday: {
+      /** Daily Limit */
+      daily_limit: number;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "mock_interview" | "extempore";
+      /** Remaining */
+      remaining: number | null;
+      /** Used */
+      used: number;
+    };
+    /** ValidationError */
+    ValidationError: {
+      /** Context */
+      ctx?: Record<string, never>;
+      /** Input */
+      input?: unknown;
+      /** Location */
+      loc: (string | number)[];
+      /** Message */
+      msg: string;
+      /** Error Type */
+      type: string;
+    };
     /** VoidPayment */
     VoidPayment: {
       /** Reason */
       reason: string;
+    };
+    /** Window */
+    Window: {
+      /** End Time */
+      end_time: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Slot Minutes */
+      slot_minutes: number;
+      /** Slots */
+      slots: number;
+      /** Start Time */
+      start_time: string;
+      /** Weekday */
+      weekday: number;
+    };
+    /** WindowIn */
+    WindowIn: {
+      /**
+       * End Time
+       * @description India time, HH:MM or 24:00
+       */
+      end_time: string;
+      /**
+       * Slot Minutes
+       * @default 30
+       */
+      slot_minutes: number;
+      /**
+       * Start Time
+       * @description India time, HH:MM
+       */
+      start_time: string;
+      /**
+       * Weekday
+       * @description 1 = Monday ... 7 = Sunday
+       */
+      weekday: number;
+    };
+    /** WindowList */
+    WindowList: {
+      /** Items */
+      items: components["schemas"]["Window"][];
     };
     /** WriteReview */
     WriteReview: {
       /** Feedback */
       feedback: string;
     };
+    /**
+     * NoBody
+     * @description These actions take no input. Anything sent is rejected.
+     */
+    app__modules__ai_practice__NoBody: Record<string, never>;
+    /**
+     * NoBody
+     * @description These actions take no input. Anything sent (a score, a time) is rejected.
+     */
+    app__modules__quizzes__NoBody: Record<string, never>;
   };
   responses: never;
   parameters: never;
@@ -4448,6 +7587,799 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_list_bookings: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+        trainer_id?: string | null;
+        student_id?: string | null;
+        status?: ("booked" | "cancelled" | "completed" | "no_show") | null;
+        /** @description India date */
+        from?: string | null;
+        /** @description India date, included */
+        to?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminBookingPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_export_bookings: {
+    parameters: {
+      query?: {
+        trainer_id?: string | null;
+        student_id?: string | null;
+        status?: ("booked" | "cancelled" | "completed" | "no_show") | null;
+        /** @description India date */
+        from?: string | null;
+        /** @description India date, included */
+        to?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/csv": unknown;
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_list_counselling_trainers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrainerStateList"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_list_availability: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WindowList"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_add_availability: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WindowIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Window"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_update_availability: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+        window_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WindowIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Window"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_availability: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+        window_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_list_exceptions: {
+    parameters: {
+      query?: {
+        /** @description India date */
+        from?: string | null;
+        /** @description India date */
+        to?: string | null;
+      };
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExceptionList"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_add_exception: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExceptionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AvailabilityException"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_update_exception: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+        exception_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExceptionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AvailabilityException"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_exception: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+        exception_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_get_counselling_profile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrainerProfile"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_save_counselling_profile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        user_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateTrainerProfile"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrainerProfile"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -6277,6 +10209,110 @@ export interface operations {
       };
     };
   };
+  admin_list_outbox: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+        status?: ("pending" | "sending" | "sent" | "failed") | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OutboxPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_send_outbox: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["SendOutbox"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SendOutboxResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   overview: {
     parameters: {
       query?: never;
@@ -6484,6 +10520,246 @@ export interface operations {
       };
       /** @description Conflict */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_company: {
+    parameters: {
+      query?: {
+        /** @description Also delete every question of the company, and students' marks */
+        force?: boolean;
+      };
+      header?: never;
+      path: {
+        company_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_import_question_bank: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Request Entity Too Large */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_question: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        question_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_round: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        round_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -6843,6 +11119,106 @@ export interface operations {
         };
         content: {
           "text/csv": string;
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_list_settings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SettingList"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_update_setting: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        key: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateSetting"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Setting"];
         };
       };
       /** @description Unauthorized */
@@ -8200,6 +12576,1349 @@ export interface operations {
       };
     };
   };
+  start_extempore: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StartExtempore"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExtemporeStarted"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  submit_speech: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SpeechIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExtemporeResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  interview_options: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InterviewOptions"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  start_interview: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StartInterview"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InterviewStarted"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  answer_question: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AnswerIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnswerOut"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  finish_interview: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["app__modules__ai_practice__NoBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InterviewResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_sessions: {
+    parameters: {
+      query?: {
+        /** @description Only this kind of practice */
+        kind?: ("mock_interview" | "extempore") | null;
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SessionPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_session: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SessionDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  abandon_session: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["app__modules__ai_practice__NoBody"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Abandoned"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  ai_status: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiStatus"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_companies: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyList"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_company: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_my_bookings: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BookingPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  book_counselling_slot: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A unique value per intended write, e.g. a UUID. Reuse it when retrying. */
+        "Idempotency-Key": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["BookSlot"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Booking"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_my_booking: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        booking_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Booking"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  download_booking_calendar: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        booking_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "text/calendar": unknown;
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  cancel_my_booking: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        booking_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CancelBooking"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Booking"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  reschedule_my_booking: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        booking_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RescheduleBooking"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Booking"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_booking_limits: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BookingLimits"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_open_slots: {
+    parameters: {
+      query?: {
+        /** @description India date, default today */
+        from?: string | null;
+        /** @description India date, included; default from + 7 days */
+        to?: string | null;
+        trainer_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SlotList"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_counselling_trainers: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrainerList"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   list_courses: {
     parameters: {
       query?: never;
@@ -9274,6 +14993,279 @@ export interface operations {
       };
     };
   };
+  question_filters: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuestionFilters"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_bank_questions: {
+    parameters: {
+      query?: {
+        /** @description Company slug */
+        company?: string | null;
+        /** @description A round of a company */
+        round_id?: string | null;
+        /** @description The whole topic */
+        topic?: string | null;
+        kind?:
+          | (
+              | "aptitude"
+              | "reasoning"
+              | "verbal"
+              | "technical"
+              | "coding"
+              | "hr"
+              | "managerial"
+              | "group_discussion"
+              | "essay"
+              | "other"
+            )
+          | null;
+        difficulty?: ("easy" | "medium" | "hard") | null;
+        /** @description Only questions that belong to no company */
+        general_only?: boolean;
+        /** @description Only questions I bookmarked */
+        bookmarked_only?: boolean;
+        /** @description `next_after` of the page before; omit for the first page */
+        after?: string | null;
+        /** @description Page size (max 50) */
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuestionPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  set_question_progress: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        question_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetQuestionProgress"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuestionProgress"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  reveal_question: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        question_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuestionAnswer"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  question_bank_summary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuestionBankSummary"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   list_quizzes: {
     parameters: {
       query?: {
@@ -9484,7 +15476,7 @@ export interface operations {
     };
     requestBody?: {
       content: {
-        "application/json": components["schemas"]["NoBody"] | null;
+        "application/json": components["schemas"]["app__modules__quizzes__NoBody"] | null;
       };
     };
     responses: {
@@ -9548,7 +15540,7 @@ export interface operations {
     };
     requestBody?: {
       content: {
-        "application/json": components["schemas"]["NoBody"] | null;
+        "application/json": components["schemas"]["app__modules__quizzes__NoBody"] | null;
       };
     };
     responses: {
@@ -9764,6 +15756,1592 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["MySubmission"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_availability: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WindowList"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_add_availability: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WindowIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Window"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_update_availability: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        window_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["WindowIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Window"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_delete_availability: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        window_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_bookings: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+        /** @description India date */
+        from?: string | null;
+        /** @description India date, included */
+        to?: string | null;
+        status?: ("booked" | "cancelled" | "completed" | "no_show") | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrainerBookingPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_cancel_booking: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        booking_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StaffCancelBooking"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BookingState"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_set_booking_outcome: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        booking_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SetOutcome"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BookingState"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_exceptions: {
+    parameters: {
+      query?: {
+        /** @description India date */
+        from?: string | null;
+        /** @description India date */
+        to?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExceptionList"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_add_exception: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExceptionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AvailabilityException"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_update_exception: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        exception_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ExceptionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AvailabilityException"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_delete_exception: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        exception_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_get_counselling_profile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrainerProfile"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_save_counselling_profile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateTrainerProfile"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TrainerProfile"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_companies: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+        /** @description Only rows in this state */
+        status?: ("draft" | "approved" | "rejected") | null;
+        /** @description Text to search for */
+        q?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffCompanyPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_review_companies: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Review"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_get_company: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        company_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffCompanyDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_update_company: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        company_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateCompany"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffCompanyDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  question_bank_counts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["QuestionBankCounts"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_questions: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+        /** @description Only rows in this state */
+        status?: ("draft" | "approved" | "rejected") | null;
+        company_id?: string | null;
+        /** @description Only questions that belong to no company */
+        general_only?: boolean;
+        kind?:
+          | (
+              | "aptitude"
+              | "reasoning"
+              | "verbal"
+              | "technical"
+              | "coding"
+              | "hr"
+              | "managerial"
+              | "group_discussion"
+              | "essay"
+              | "other"
+            )
+          | null;
+        difficulty?: ("easy" | "medium" | "hard") | null;
+        /** @description true: answer checked by calculation; false: not */
+        verified?: boolean | null;
+        /** @description Text to search for */
+        q?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffQuestionPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_create_question: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateQuestion"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffQuestion"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_review_questions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Review"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_get_question: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        question_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffQuestion"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_update_question: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        question_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateQuestion"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffQuestion"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_rounds: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+        /** @description Only rows in this state */
+        status?: ("draft" | "approved" | "rejected") | null;
+        company_id?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffRoundPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_review_rounds: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Review"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReviewResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_get_round: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        round_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffRound"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_update_round: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        round_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateRound"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffRound"];
         };
       };
       /** @description Unauthorized */
