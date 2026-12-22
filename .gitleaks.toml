@@ -1,0 +1,28 @@
+# Secret scanning rules. Runs in CI and fails the build on any finding.
+title = "WINGZHub"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret (service) key"
+regex = '''sb_secret_[A-Za-z0-9_\-]{20,}'''
+
+[[rules]]
+id = "postgres-url-with-password"
+description = "Postgres connection string with a password"
+regex = '''postgres(?:ql)?://[^:\s/@]+:[^@\s]{6,}@[^\s/]+'''
+
+[allowlist]
+description = "Placeholders, and the local throwaway databases used in tests and CI"
+regexes = [
+  '''postgres(?:ql)?://[^:\s]+:(postgres|password|YOUR[-_A-Z]*|\[?YOUR-PASSWORD\]?|NOT_SET_YET|<[^>]+>|\$\{?[A-Za-z_]+\}?|\{[a-z_]+\})@''',
+  '''sb_publishable_(test|placeholder)[A-Za-z0-9_]*''',
+]
+paths = [
+  '''(^|/)uv\.lock$''',
+  '''(^|/)pnpm-lock\.yaml$''',
+  '''(^|/)package-lock\.json$''',
+  '''(^|/)openapi\.json$''',
+]
