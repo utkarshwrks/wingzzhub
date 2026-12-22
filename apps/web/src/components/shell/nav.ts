@@ -1,0 +1,85 @@
+import {
+  BookOpen,
+  Building2,
+  CalendarClock,
+  ClipboardCheck,
+  FileText,
+  GraduationCap,
+  House,
+  IndianRupee,
+  LayoutDashboard,
+  Library,
+  UserRoundSearch,
+  MessagesSquare,
+  SlidersHorizontal,
+  Sparkles,
+  Trophy,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+
+import type { components } from "@/lib/api/schema";
+
+type FeatureState = components["schemas"]["FeatureState"];
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  /** Shown in the phone's bottom bar. */
+  primary?: boolean;
+  state?: "open" | "locked" | "soon";
+}
+
+const FEATURE_NAV: Record<
+  string,
+  { href: string; label: string; icon: LucideIcon; primary?: boolean }
+> = {
+  courses: { href: "/courses", label: "Courses", icon: GraduationCap, primary: true },
+  library: { href: "/library", label: "Library", icon: Library, primary: true },
+  quiz: { href: "/quizzes", label: "Quizzes", icon: ClipboardCheck, primary: true },
+  leaderboard: { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
+  resume_review: { href: "/resume-review", label: "Resume review", icon: FileText },
+  linkedin_review: { href: "/linkedin-review", label: "LinkedIn review", icon: UserRoundSearch },
+  fees: { href: "/fees", label: "My fees", icon: IndianRupee },
+  counselling: { href: "/counselling", label: "Counselling", icon: CalendarClock },
+  companies: { href: "/companies", label: "Companies", icon: Building2 },
+  question_bank: { href: "/question-bank", label: "Question bank", icon: MessagesSquare },
+  ai_practice: { href: "/ai-practice", label: "AI practice", icon: Sparkles },
+};
+
+export function featureIcon(key: string): LucideIcon {
+  return FEATURE_NAV[key]?.icon ?? BookOpen;
+}
+
+export function featureHref(key: string): string {
+  return FEATURE_NAV[key]?.href ?? "/";
+}
+
+export function featureNavState(feature: FeatureState): "open" | "locked" | "soon" {
+  if (feature.mode === "coming_soon") return "soon";
+  return feature.allowed ? "open" : "locked";
+}
+
+/**
+ * The student menu. What appears is decided by the feature list the API
+ * returned for this user; the API checks the same rule again on every request,
+ * so hiding a link here is presentation only.
+ */
+export function studentNav(features: FeatureState[]): NavItem[] {
+  const items: NavItem[] = [
+    { href: "/", label: "Home", icon: House, primary: true, state: "open" },
+  ];
+  for (const feature of features) {
+    const def = FEATURE_NAV[feature.key];
+    if (!def) continue;
+    items.push({ ...def, state: featureNavState(feature) });
+  }
+  return items;
+}
+
+export const ADMIN_NAV: NavItem[] = [
+  { href: "/admin", label: "Dashboard", icon: LayoutDashboard, primary: true },
+  { href: "/admin/students", label: "Students", icon: Users, primary: true },
+  { href: "/admin/features", label: "Access", icon: SlidersHorizontal, primary: true },
+];
