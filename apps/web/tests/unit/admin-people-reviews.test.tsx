@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 
 import { AuditDetails } from "@/features/admin/audit/audit-screen";
 import type { Schemas } from "@/features/admin/queries";
-import { safeFilePath, safeHttpsUrl } from "@/features/admin/reviews/filters";
 import { SubmissionCard } from "@/features/admin/reviews/review-screen";
 import { removedMessage } from "@/features/admin/team/team-screen";
 
@@ -46,6 +45,11 @@ describe("review queue item", () => {
     "data:text/html,<script>alert(1)</script>",
     "//evil.example/in/asha",
     "linkedin.com/in/asha",
+    "https://www.linkedin.com@evil.example/",
+    "https://evil.example/in/asha",
+    "https://www.linkedin.com.evil.example/in/asha",
+    "https://www.linkedin.com:8443/in/asha",
+    "https://www.linkedin.com\\@evil.example/in/asha",
   ])("shows %s as text, never as a link", (url) => {
     render(<SubmissionCard item={item({ url })} />);
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
@@ -59,15 +63,10 @@ describe("review queue item", () => {
     expect(screen.getByText('Asha <img src=x onerror="alert(1)">')).toBeInTheDocument();
   });
 
-  it("accepts only https addresses and only our own file paths", () => {
-    expect(safeHttpsUrl("https://www.linkedin.com/in/a")).toBe("https://www.linkedin.com/in/a");
-    expect(safeHttpsUrl(" JAVASCRIPT:alert(1)")).toBeNull();
-    expect(safeHttpsUrl("https://")).toBeNull();
-    expect(safeHttpsUrl(null)).toBeNull();
-    expect(safeFilePath("/api/v1/staff/submission-files?token=abc.DEF_123-x")).not.toBeNull();
-    expect(safeFilePath("https://evil.example/api/v1/x?token=abc")).toBeNull();
-    expect(safeFilePath("//evil.example/api/v1/x?token=abc")).toBeNull();
-    expect(safeFilePath("javascript:alert(1)")).toBeNull();
+  it("says so when no address was sent", () => {
+    render(<SubmissionCard item={item({ url: null })} />);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.getByText("No address was sent.")).toBeInTheDocument();
   });
 });
 

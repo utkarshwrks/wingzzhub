@@ -7,6 +7,7 @@ import { publicEnv } from "@/env";
 import { ApiError } from "@/lib/api/errors";
 import { call, serverApi } from "@/lib/api/server";
 import { clientIp } from "@/lib/auth/device";
+import { parseEmailLink, redeemEmailLink } from "@/lib/auth/email-link";
 import { completeSignIn } from "@/lib/auth/session";
 import { AttemptLimiter } from "@/lib/security";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -177,7 +178,27 @@ export async function signOutAction(): Promise<void> {
   // Ends the session at Supabase. The API then refuses this session's token
   // immediately, even though the token itself has not expired yet.
   await supabase.auth.signOut();
-  redirect("/login");
+  // No redirect here: the browser then loads /login as a whole new page, which
+  // throws away everything the signed-out account had loaded into this tab.
+}
+
+/**
+ * The "continue" button on /auth/switch: the user has agreed to leave the
+ * account they are signed in to and use the emailed link instead. Being a
+ * server action, it is only accepted as a POST from our own pages.
+ */
+export async function continueWithEmailLinkAction(formData: FormData): Promise<void> {
+  const params = new URLSearchParams();
+  for (const name of ["token_hash", "type", "next"]) {
+    const value = formData.get(name);
+    if (typeof value === "string") params.set(name, value);
+  }
+  const link = parseEmailLink(params);
+  if (!link) redirect("/login?error=link");
+
+  const supabase = await createSupabaseServerClient();
+  await supabase.auth.signOut({ scope: "local" });
+  redirect(await redeemEmailLink(link));
 }
 
 export async function requestPasswordResetAction(

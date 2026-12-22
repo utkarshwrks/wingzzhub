@@ -67,8 +67,8 @@ export function LessonEditor({ lessonId }: { lessonId: string }) {
     staleTime: Infinity,
     gcTime: 0,
   });
-  // Once loaded, the editor stays up even if a later reload fails: unsaved text is never dropped.
-  if (query.data) return <Editor key={query.data.id} lesson={query.data} />;
+  // Once loaded, QueryState keeps the editor up even if a later reload fails:
+  // unsaved text is never dropped.
   return (
     <QueryState query={query} what="lesson">
       {(lesson) => <Editor key={lesson.id} lesson={lesson} />}

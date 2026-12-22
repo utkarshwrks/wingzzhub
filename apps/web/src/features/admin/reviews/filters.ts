@@ -51,26 +51,6 @@ export function queueQuery(filters: QueueFilters) {
   };
 }
 
-/**
- * A web address a student typed, if it is safe to make clickable: it must be
- * a well-formed `https:` address. Anything else (http, javascript:, data:,
- * plain text) is shown as text only.
- */
-export function safeHttpsUrl(value: string | null | undefined): string | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value.trim());
-    return url.protocol === "https:" && url.hostname ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-
-/** The file link must be a path on our own site, under the API. */
-export function safeFilePath(value: string): string | null {
-  return /^\/api\/v1\/[A-Za-z0-9/_-]+\?token=[A-Za-z0-9._~%=-]+$/.test(value) ? value : null;
-}
-
 export const KIND_LABEL = { resume: "Resume", linkedin: "LinkedIn profile" } as const;
 export const STATUS_LABEL = {
   pending: "Waiting",

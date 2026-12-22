@@ -685,7 +685,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Block a student. Takes effect on their very next request. */
+    /** Block an account (any role but your own). Takes effect on their very next request. */
     post: operations["block_student"];
     delete?: never;
     options?: never;
@@ -783,7 +783,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Unblock a student */
+    /** Unblock an account (any role but your own) */
     post: operations["unblock_student"];
     delete?: never;
     options?: never;
@@ -1172,7 +1172,13 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /** Update my details */
+    /**
+     * Update my details
+     * @description General users and staff may change their own name and phone.
+     *
+     *     A student's name and phone are printed in the watermark and shown on the
+     *     leaderboard, so only the academy changes them: 403 `managed_by_academy`.
+     */
     patch: operations["update_me"];
     trace?: never;
   };
@@ -1382,10 +1388,11 @@ export interface paths {
      * @description Errors: 404 `not_found` (not the caller's attempt), 409
      *     `attempt_not_submitted`.
      *
-     *     `is_correct` is always filled. `correct_index` and `explanation` stay null
-     *     until the quiz itself has closed (`key_available`), so a student who
-     *     finishes early cannot pass the key on. Staff may open any attempt and
-     *     always get the key.
+     *     `is_correct`, `correct_index` and `explanation` stay null until the quiz
+     *     itself has closed (`key_available`), so a student who finishes early
+     *     cannot tell anyone which choices were right. Until then the review shows
+     *     the score, the total and the caller's own selections. Staff may open any
+     *     attempt and always get everything.
      */
     get: operations["review_attempt"];
     put?: never;
@@ -3882,7 +3889,7 @@ export interface components {
       /** Auto Submitted */
       auto_submitted: boolean;
       /** Email */
-      email: string;
+      email: string | null;
       /** Full Name */
       full_name: string;
       /** Phone */
@@ -3915,7 +3922,7 @@ export interface components {
       /** Explanation */
       explanation: string | null;
       /** Is Correct */
-      is_correct: boolean;
+      is_correct: boolean | null;
       /** Options */
       options: string[];
       /** Position */
@@ -7009,6 +7016,15 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Service Unavailable */
       503: {
         headers: {
@@ -7193,6 +7209,15 @@ export interface operations {
       };
       /** @description Not Found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -7651,6 +7676,15 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
       /** @description Unprocessable Entity */
       422: {
         headers: {
@@ -7810,6 +7844,15 @@ export interface operations {
       };
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
         headers: {
           [name: string]: unknown;
         };

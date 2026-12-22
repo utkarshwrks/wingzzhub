@@ -67,6 +67,9 @@ export function AddStudentForm({ courses }: { courses: { id: string; title: stri
   });
 
   const create = useMutation({
+    // The answer carries a one-time password: it is dropped from the request
+    // cache the moment this view lets go of it, not kept for minutes.
+    gcTime: 0,
     mutationFn: (values: Values) =>
       unwrap(
         api.POST("/api/v1/admin/students", {

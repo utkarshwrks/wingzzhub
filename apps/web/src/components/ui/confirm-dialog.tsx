@@ -2,12 +2,14 @@
 
 import { useState, type ReactNode } from "react";
 
+import { Alert } from "./alert";
 import { Button, type ButtonProps } from "./button";
 import { Dialog, DialogClose, DialogContent, DialogTrigger } from "./dialog";
 
 /**
  * A button that asks before doing something that cannot be undone. The dialog
- * closes itself when `onConfirm` resolves, and stays open if it throws.
+ * closes itself when `onConfirm` resolves, and stays open if it throws. Pass
+ * the failure as `error` to show it inside the dialog, next to the buttons.
  */
 export function ConfirmButton({
   title,
@@ -16,6 +18,8 @@ export function ConfirmButton({
   onConfirm,
   children,
   danger = true,
+  error,
+  onOpenChange,
   ...button
 }: Omit<ButtonProps, "onClick" | "title"> & {
   title: string;
@@ -24,15 +28,24 @@ export function ConfirmButton({
   onConfirm: () => Promise<unknown>;
   children: ReactNode;
   danger?: boolean;
+  /** Why the last try failed, shown inside the open dialog. */
+  error?: ReactNode;
+  /** Told when the dialog opens or closes, e.g. to clear an old error. */
+  onOpenChange?: (open: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  function change(next: boolean) {
+    setOpen(next);
+    onOpenChange?.(next);
+  }
 
   async function confirm() {
     setBusy(true);
     try {
       await onConfirm();
-      setOpen(false);
+      change(false);
     } catch {
       // The caller shows the error; keep the dialog open so the user can retry or cancel.
     } finally {
@@ -41,13 +54,18 @@ export function ConfirmButton({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={change}>
       <DialogTrigger asChild>
         <Button variant={danger ? "danger" : "primary"} {...button}>
           {children}
         </Button>
       </DialogTrigger>
       <DialogContent title={title} description={description}>
+        {error ? (
+          <Alert tone="danger" className="mb-4">
+            {error}
+          </Alert>
+        ) : null}
         <div className="flex justify-end gap-2">
           <DialogClose asChild>
             <Button variant="secondary">Cancel</Button>

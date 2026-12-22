@@ -134,3 +134,102 @@ export function resumePoint(saved: number | null | undefined, duration: number):
   if (Number.isFinite(duration) && duration > 0 && saved >= duration - 3) return 0;
   return saved;
 }
+
+/** Playback speeds offered by the player. */
+export const PLAYBACK_SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
+
+/** Seconds moved by one press of an arrow key. */
+export const SEEK_STEP_SECONDS = 5;
+
+const unit = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** A time as a screen reader should say it: "2 minutes 10 seconds", "1 hour 5 minutes". */
+export function spokenTime(totalSeconds: number): string {
+  const whole = Number.isFinite(totalSeconds) ? Math.max(0, Math.floor(totalSeconds)) : 0;
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const seconds = whole % 60;
+  const parts = [
+    hours > 0 ? unit(hours, "hour") : null,
+    minutes > 0 ? unit(minutes, "minute") : null,
+    seconds > 0 || whole === 0 ? unit(seconds, "second") : null,
+  ].filter(Boolean);
+  return parts.join(" ");
+}
+
+/** What the seek slider announces: "2 minutes 10 seconds of 14 minutes". */
+export function seekValueText(current: number, duration: number): string {
+  if (!Number.isFinite(duration) || duration <= 0) return spokenTime(current);
+  return `${spokenTime(Math.min(current, duration))} of ${spokenTime(duration)}`;
+}
+
+/** A position moved by `delta` seconds, kept inside the file. */
+export function seekTarget(current: number, delta: number, duration: number): number {
+  const from = Number.isFinite(current) ? current : 0;
+  const end = Number.isFinite(duration) && duration > 0 ? duration : Number.POSITIVE_INFINITY;
+  return Math.min(end, Math.max(0, from + delta));
+}
+
+/** Keeps a volume between silent and full. */
+export function clampVolume(value: number): number {
+  return Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 1;
+}
+
+/** A speed the player offers; anything else falls back to normal speed. */
+export function validSpeed(value: number): number {
+  return (PLAYBACK_SPEEDS as readonly number[]).includes(value) ? value : 1;
+}
+
+export type PlayerAction =
+  | { type: "toggle" }
+  | { type: "seekBy"; seconds: number }
+  | { type: "seekTo"; edge: "start" | "end" }
+  | { type: "mute" }
+  | { type: "fullscreen" };
+
+/**
+ * Where in the player a key was pressed:
+ * - "player": the player box itself
+ * - "button": one of its buttons (Space and Enter already press it)
+ * - "seek": the seek slider
+ * - "volume": the volume slider (arrows belong to it)
+ * - "select": the speed menu (every key belongs to it)
+ */
+export type KeyPlace = "player" | "button" | "seek" | "volume" | "select";
+
+/**
+ * Keyboard shortcuts: Space or K play/pause, Left/Right 5 seconds back/forward,
+ * M mute, F full screen; on the seek slider also Up/Down and Home/End.
+ * Returns null when the key should be left to the browser.
+ */
+export function playerKeyAction(key: string, place: KeyPlace): PlayerAction | null {
+  if (place === "select") return null;
+  switch (key) {
+    case " ":
+    case "Spacebar":
+      return place === "button" ? null : { type: "toggle" };
+    case "k":
+    case "K":
+      return { type: "toggle" };
+    case "m":
+    case "M":
+      return { type: "mute" };
+    case "f":
+    case "F":
+      return { type: "fullscreen" };
+    case "ArrowLeft":
+      return place === "volume" ? null : { type: "seekBy", seconds: -SEEK_STEP_SECONDS };
+    case "ArrowRight":
+      return place === "volume" ? null : { type: "seekBy", seconds: SEEK_STEP_SECONDS };
+    case "ArrowDown":
+      return place === "seek" ? { type: "seekBy", seconds: -SEEK_STEP_SECONDS } : null;
+    case "ArrowUp":
+      return place === "seek" ? { type: "seekBy", seconds: SEEK_STEP_SECONDS } : null;
+    case "Home":
+      return place === "seek" ? { type: "seekTo", edge: "start" } : null;
+    case "End":
+      return place === "seek" ? { type: "seekTo", edge: "end" } : null;
+    default:
+      return null;
+  }
+}

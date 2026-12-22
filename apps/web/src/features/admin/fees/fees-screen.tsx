@@ -3,7 +3,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CalendarClock, Download, IndianRupee, Receipt } from "lucide-react";
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useState, type MouseEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,9 +26,11 @@ import { useUrlFilters } from "../url-state";
 import { CourseFeeTable, DaysLeft } from "./course-fee-table";
 import {
   EXPIRING_DAYS,
+  FEES_EXPORT_PATH,
   FEES_PAGE_SIZE,
   MODE_LABEL,
   PAYMENT_MODES,
+  PAYMENTS_EXPORT_PATH,
   feeTableQuery,
   feesExportHref,
   parseFeeFilters,
@@ -68,11 +70,33 @@ const studentLink = (id: string, name: string) => (
   </Link>
 );
 
-function ExportLink({ href, label }: { href: string; label: string }) {
+/**
+ * A plain same-origin link: the browser downloads the file the API builds.
+ *
+ * The rendered link carries no filters. The real address, which can include
+ * the search text (a name, phone or email), is built at the moment of the
+ * click and taken off again straight after, so it is never in the page, in a
+ * bookmark or in "copy link address".
+ */
+export function ExportLink({
+  path,
+  build,
+  label,
+}: {
+  /** The export address without any filters. */
+  path: string;
+  /** The address with the filters on screen, worked out when clicked. */
+  build: () => string;
+  label: string;
+}) {
+  const arm = (event: MouseEvent<HTMLAnchorElement>) => {
+    const link = event.currentTarget;
+    link.setAttribute("href", build());
+    window.setTimeout(() => link.setAttribute("href", path), 0);
+  };
   return (
     <Button asChild variant="secondary">
-      {/* A plain same-origin link: the browser downloads the file the API builds. */}
-      <a href={href} download>
+      <a href={path} download onClick={arm} onAuxClick={arm}>
         <Download aria-hidden="true" />
         {label}
       </a>
@@ -150,15 +174,26 @@ const FEE_COLUMNS: Column<FeeRow>[] = [
   },
 ];
 
-function StudentsFees({ filters, setFilters }: { filters: FeeFilters; setFilters: SetFilters }) {
+function StudentsFees({
+  filters,
+  setFilters,
+  q,
+  setQ,
+}: {
+  filters: FeeFilters;
+  setFilters: SetFilters;
+  /** Search text: kept in the screen's state, never in the address bar. */
+  q: string;
+  setQ: (text: string) => void;
+}) {
   const fees = useQuery({
-    queryKey: [...adminKeys.fees, "table", feeTableQuery(filters), filters.page],
+    queryKey: [...adminKeys.fees, "table", feeTableQuery(filters, q), filters.page],
     queryFn: () =>
       unwrap(
         api.GET("/api/v1/admin/fees", {
           params: {
             query: {
-              ...feeTableQuery(filters),
+              ...feeTableQuery(filters, q),
               limit: FEES_PAGE_SIZE,
               offset: (filters.page - 1) * FEES_PAGE_SIZE,
             },
@@ -168,10 +203,13 @@ function StudentsFees({ filters, setFilters }: { filters: FeeFilters; setFilters
     placeholderData: keepPreviousData,
   });
   const search = useCallback(
-    (q: string) => setFilters({ q, page: 1 }, { replace: true }),
-    [setFilters],
+    (text: string) => {
+      setQ(text);
+      setFilters({ page: 1 }, { replace: true });
+    },
+    [setFilters, setQ],
   );
-  const filtered = Boolean(filters.q || filters.state || filters.course);
+  const filtered = Boolean(q || filters.state || filters.course);
 
   return (
     <div className="flex flex-col gap-4">
@@ -183,7 +221,7 @@ function StudentsFees({ filters, setFilters }: { filters: FeeFilters; setFilters
           id="fee-search"
           label="Search by name, email or phone"
           placeholder="Name, email or phone"
-          value={filters.q}
+          value={q}
           onSearch={search}
         />
         <FilterSelect
@@ -499,6 +537,7 @@ function ExpiringAccess({ filters, setFilters }: { filters: FeeFilters; setFilte
 export function FeesScreen() {
   const [filters, setFilters] = useUrlFilters(parseFeeFilters, serializeFeeFilters);
   const current = TABS.find((tab) => tab.view === filters.view) ?? TABS[0];
+  const [q, setQ] = useState("");
 
   return (
     <div className="flex flex-col gap-5">
@@ -507,9 +546,17 @@ export function FeesScreen() {
         description="Totals are worked out by the server from enrolments and payments."
         actions={
           filters.view === "students" ? (
-            <ExportLink href={feesExportHref(filters)} label="Export fees (CSV)" />
+            <ExportLink
+              path={FEES_EXPORT_PATH}
+              build={() => feesExportHref(filters, q)}
+              label="Export fees (CSV)"
+            />
           ) : filters.view === "payments" ? (
-            <ExportLink href={paymentsExportHref(filters)} label="Export payments (CSV)" />
+            <ExportLink
+              path={PAYMENTS_EXPORT_PATH}
+              build={() => paymentsExportHref(filters)}
+              label="Export payments (CSV)"
+            />
           ) : undefined
         }
       />
@@ -519,7 +566,7 @@ export function FeesScreen() {
         current={current.href}
       />
       {filters.view === "students" ? (
-        <StudentsFees filters={filters} setFilters={setFilters} />
+        <StudentsFees filters={filters} setFilters={setFilters} q={q} setQ={setQ} />
       ) : filters.view === "payments" ? (
         <Payments filters={filters} setFilters={setFilters} />
       ) : filters.view === "courses" ? (

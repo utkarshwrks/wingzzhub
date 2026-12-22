@@ -247,6 +247,26 @@ describe("quiz review", () => {
     ).toBeInTheDocument();
   });
 
+  it("while right/wrong is held back: shows score and own choices only, with no verdict", () => {
+    const base = review();
+    const held = { ...base, items: base.items.map((item) => ({ ...item, is_correct: null })) };
+    render(<QuizReviewView review={held} />);
+    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(screen.getAllByText("Your answer")).toHaveLength(2);
+    expect(screen.getAllByText("Answered")).toHaveLength(2);
+    expect(screen.queryByText("Correct")).not.toBeInTheDocument();
+    expect(screen.queryByText("Wrong")).not.toBeInTheDocument();
+    expect(screen.queryByText("Correct answer")).not.toBeInTheDocument();
+    // Neither the "right" nor the "wrong" colour is used for the chosen option.
+    const chosen = screen.getAllByText("Your answer").map((label) => label.closest("li")!);
+    for (const option of chosen) {
+      expect(option.className).not.toMatch(/success|danger/);
+    }
+    expect(
+      screen.getByText(/Which answers were right.*shown here when the quiz closes, on 27 Dec 2026/),
+    ).toBeInTheDocument();
+  });
+
   it("never marks a correct answer while the key is not available, even if one is present", () => {
     const leaked = review();
     leaked.items[1] = { ...leaked.items[1]!, correct_index: 0, explanation: "Jump is an action." };

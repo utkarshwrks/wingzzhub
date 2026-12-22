@@ -1,22 +1,24 @@
 import { ExternalLink } from "lucide-react";
 
-import { safeHttpsUrl } from "./filters";
+import { isLinkedInUrl } from "@/lib/linkedin-url";
 
 /**
- * The LinkedIn address a student sent. It becomes a link only when it is a
- * valid https address; otherwise it is plain text, so a crafted value can
- * never run script or send a reviewer somewhere unexpected without them
- * seeing the address first.
+ * The LinkedIn address a student sent. It becomes a link only when it passes
+ * the strict LinkedIn check (https, linkedin.com or a subdomain, no user name
+ * part, no port); otherwise it is plain text. So a crafted value such as
+ * "https://www.linkedin.com@evil.example/" can never run script or send a
+ * reviewer to another site.
  */
 export function SubmissionLink({ url }: { url: string | null }) {
-  const safe = safeHttpsUrl(url);
+  const safe = isLinkedInUrl(url) ? url : null;
   if (!url) return <p className="text-muted">No address was sent.</p>;
   if (!safe) {
     return (
       <div className="flex flex-col gap-1">
         <p className="font-mono text-sm break-all">{url}</p>
         <p className="text-muted text-sm">
-          This is not a secure web address, so it is shown as text and cannot be opened from here.
+          This is not a LinkedIn profile address, so it is shown as text and cannot be opened from
+          here.
         </p>
       </div>
     );

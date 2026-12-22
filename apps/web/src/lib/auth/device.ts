@@ -2,6 +2,9 @@ import "server-only";
 
 import { cookies, headers } from "next/headers";
 
+import { serverEnv } from "@/env.server";
+import { clientIpFromHeaders } from "@/lib/security";
+
 export const DEVICE_COOKIE = "wz_device";
 
 /** This browser's device id: a random value in an httpOnly cookie. */
@@ -55,9 +58,14 @@ export async function deviceLabel(): Promise<string> {
   return `${browser} on ${os}`;
 }
 
-/** The caller's address as seen by our own edge, forwarded to the API for rate limits and logs. */
+/**
+ * The caller's address as seen by our own edge, used for sign-in rate limits
+ * and forwarded to the API for its rate limits and logs.
+ *
+ * It is read only from the header named in TRUSTED_IP_HEADER, and for
+ * X-Forwarded-For from the right-hand end, so a caller cannot choose it.
+ */
 export async function clientIp(): Promise<string | null> {
-  const h = await headers();
-  const forwarded = h.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || h.get("x-real-ip") || null;
+  const env = serverEnv();
+  return clientIpFromHeaders(await headers(), env.TRUSTED_IP_HEADER, env.TRUSTED_PROXY_HOPS);
 }

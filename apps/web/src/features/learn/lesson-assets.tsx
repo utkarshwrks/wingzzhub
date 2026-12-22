@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/state";
 import { api, unwrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
+import { isMediaLink } from "@/lib/security";
 
 import { leaveIfDeviceError } from "../home/access";
 import { ExternalLink } from "../home/external-link";
@@ -47,11 +48,10 @@ function FileOpenButton({ asset }: { asset: AssetInfo }) {
           params: { path: { asset_id: asset.id } },
         }),
       );
-      // The link is an address on our own site; anything else is not opened.
-      const target = new URL(link.url, window.location.origin);
-      if (target.origin !== window.location.origin) throw new ApiError(502, null);
-      if (tab) tab.location.replace(target.href);
-      else window.location.assign(target.href);
+      // Only a media link on our own site is ever opened; anything else is refused.
+      if (!isMediaLink(link.url)) throw new ApiError(502, null);
+      if (tab) tab.location.replace(link.url);
+      else window.location.assign(link.url);
     } catch (error) {
       tab?.close();
       if (leaveIfDeviceError(error)) return;

@@ -93,6 +93,9 @@ function InviteForm({ onDone }: { onDone: () => void }) {
   });
 
   const create = useMutation({
+    // The answer carries a one-time password: it is dropped from the request
+    // cache the moment this view lets go of it, not kept for minutes.
+    gcTime: 0,
     mutationFn: (values: InviteValues) =>
       unwrap(
         api.POST("/api/v1/admin/team", {
@@ -223,6 +226,8 @@ function InviteForm({ onDone }: { onDone: () => void }) {
         who={created?.email ?? ""}
         onClose={() => {
           setCreated(null);
+          // The finished request still holds the password: let go of that too.
+          create.reset();
           onDone();
         }}
       />

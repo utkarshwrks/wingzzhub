@@ -18,6 +18,7 @@ import {
   serializeQueueFilters,
 } from "@/features/admin/reviews/filters";
 import {
+  hasStudentFilters,
   parseStudentFilters,
   serializeStudentFilters,
   studentListQuery,
@@ -30,7 +31,6 @@ describe("students list: address ⇄ filters", () => {
   it("has a plain address for the plain list", () => {
     const filters = parseStudentFilters(new URLSearchParams(""));
     expect(filters).toEqual({
-      q: "",
       status: null,
       course: null,
       fee: null,
@@ -43,10 +43,10 @@ describe("students list: address ⇄ filters", () => {
   });
 
   it("round-trips every filter", () => {
-    const address = `q=asha+v&status=blocked&course=${COURSE}&fee=due&signed_in=no&expiring=14&sort=due&page=3`;
+    const address = `status=blocked&course=${COURSE}&fee=due&signed_in=no&expiring=14&sort=due&page=3`;
     const filters = parseStudentFilters(new URLSearchParams(address));
     expect(serializeStudentFilters(filters).toString()).toBe(address);
-    expect(studentListQuery(filters)).toEqual({
+    expect(studentListQuery(filters, "  asha v ")).toEqual({
       q: "asha v",
       status: "blocked",
       course_id: COURSE,
@@ -57,6 +57,17 @@ describe("students list: address ⇄ filters", () => {
       limit: 25,
       offset: 50,
     });
+  });
+
+  it("never reads the search text from the address, and never writes it there", () => {
+    const filters = parseStudentFilters(new URLSearchParams("q=9876543210&status=blocked"));
+    expect(filters).not.toHaveProperty("q");
+    expect(studentListQuery(filters).q).toBeUndefined();
+    expect(serializeStudentFilters({ ...filters, q: "asha@example.com" } as never).toString()).toBe(
+      "status=blocked",
+    );
+    expect(hasStudentFilters(parseStudentFilters(new URLSearchParams("q=asha")))).toBe(false);
+    expect(hasStudentFilters(parseStudentFilters(new URLSearchParams("")), "asha")).toBe(true);
   });
 
   it("ignores values typed into the address that are not allowed", () => {
@@ -79,14 +90,18 @@ describe("students list: address ⇄ filters", () => {
 describe("fees: address ⇄ filters and CSV links", () => {
   it("carries the filters on screen into the fees export link", () => {
     const filters = parseFeeFilters(
-      new URLSearchParams(`q=asha&state=due&course=${COURSE}&page=2`),
+      new URLSearchParams(`q=typed-in-address&state=due&course=${COURSE}&page=2`),
     );
-    expect(feesExportHref(filters)).toBe(
+    // The search text comes from the screen's state, at the moment of the click.
+    expect(feesExportHref(filters, "asha")).toBe(
       `/api/v1/admin/fees/export.csv?q=asha&course_id=${COURSE}&state=due`,
     );
-    expect(serializeFeeFilters(filters).toString()).toBe(
-      `q=asha&state=due&course=${COURSE}&page=2`,
+    expect(feesExportHref(filters)).toBe(
+      `/api/v1/admin/fees/export.csv?course_id=${COURSE}&state=due`,
     );
+    // ...and is never read from, or written to, the address bar.
+    expect(filters).not.toHaveProperty("q");
+    expect(serializeFeeFilters(filters).toString()).toBe(`state=due&course=${COURSE}&page=2`);
   });
 
   it("carries the payment filters into the payments export link", () => {

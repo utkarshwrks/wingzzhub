@@ -53,6 +53,9 @@ export function StudentActions({
     },
   });
   const resetPassword = useMutation({
+    // The answer carries a one-time password: it is dropped from the request
+    // cache the moment this view lets go of it, not kept for minutes.
+    gcTime: 0,
     mutationFn: () => unwrap(api.POST("/api/v1/admin/students/{student_id}/reset-password", path)),
     onSuccess: (result) => setPassword(result.temporary_password),
   });

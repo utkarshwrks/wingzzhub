@@ -8,14 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/state";
 import { api, unwrap } from "@/lib/api/client";
+import { isMediaLink } from "@/lib/security";
 
 import type { Asset } from "./data";
 import { codeOf, messageOf } from "./shared/api-errors";
-
-/** Media links are short-lived addresses on our own site; anything else is refused. */
-export function isMediaLink(url: string): boolean {
-  return url.startsWith("/api/v1/media?");
-}
 
 /** Plays or opens a lesson file the way a student would get it: through a short-lived link. */
 export function AssetPreviewDialog({

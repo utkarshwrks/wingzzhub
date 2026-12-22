@@ -16,7 +16,13 @@ export function readChoice<T extends string>(
   return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : null;
 }
 
-/** Reads free text, trimmed and capped (the API accepts 80 characters). */
-export function readText(params: URLSearchParams, name: string, max = 80): string {
-  return (params.get(name) ?? "").trim().slice(0, max);
+/**
+ * Search text as the API accepts it: trimmed and capped at 80 characters.
+ *
+ * Search text for people (names, phones, emails) is never read from or written
+ * to the address bar. It lives in component state, so it stays out of browser
+ * history and out of the host's page logs.
+ */
+export function cleanSearch(text: string, max = 80): string {
+  return text.trim().slice(0, max);
 }

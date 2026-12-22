@@ -178,8 +178,8 @@ export function QuizScreen({ quizId, tab, page }: { quizId: string; tab: QuizTab
     </div>
   );
 
-  // Once loaded, the screen stays up even if a later reload fails: pasted text is never dropped.
-  if (query.data) return render(query.data);
+  // Once loaded, QueryState keeps the screen up even if a later reload fails:
+  // pasted text is never dropped.
   return (
     <QueryState query={query} what="quiz">
       {render}

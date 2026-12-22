@@ -3,7 +3,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { publicEnv } from "@/env";
 import { serverEnv } from "@/env.server";
 import { apiHeaders } from "@/lib/api/server";
-import { isForwardablePath, passesCsrfCheck } from "@/lib/security";
+import {
+  contentLengthProblem,
+  isAllowedRedirect,
+  isCrossSiteRequest,
+  isForwardablePath,
+  parseOrigins,
+  passesCsrfCheck,
+  readBodyCapped,
+} from "@/lib/security";
 import { getAccessToken } from "@/lib/supabase/server";
 
 /**
@@ -17,11 +25,11 @@ import { getAccessToken } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 const MAX_BODY_BYTES = 1_048_576;
+const BODY_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const FORWARD_REQUEST_HEADERS = ["content-type", "accept", "idempotency-key"];
 const FORWARD_RESPONSE_HEADERS = [
   "content-type",
   "content-disposition",
-  "location",
   "retry-after",
   "x-request-id",
 ];
@@ -33,30 +41,52 @@ function problem(status: number, code: string, message: string) {
   );
 }
 
+function tooLarge() {
+  return problem(413, "payload_too_large", "The request is too large.");
+}
+
 async function forward(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const { path } = await context.params;
   if (!isForwardablePath(path)) return problem(404, "not_found", "Not found.");
 
+  // Another website may not drive a signed-in browser through here at all, not
+  // even for reads: some reads download personal data or write log rows.
+  if (isCrossSiteRequest(request.headers)) {
+    return problem(403, "csrf_failed", "This request was blocked for your safety.");
+  }
   const allowedOrigins = [new URL(publicEnv.NEXT_PUBLIC_SITE_URL).origin, request.nextUrl.origin];
   if (!passesCsrfCheck(request.method, request.headers, allowedOrigins)) {
     return problem(403, "csrf_failed", "This request was blocked for your safety.");
   }
 
+  // Size is checked before anything else is done with the request: first the
+  // declared length, then the bytes as they arrive (a chunked body declares none).
+  const hasBody = BODY_METHODS.has(request.method);
+  if (hasBody) {
+    const declared = contentLengthProblem(request.headers.get("content-length"), MAX_BODY_BYTES);
+    if (declared === "malformed") return problem(400, "bad_request", "The request is not valid.");
+    if (declared === "too_large") return tooLarge();
+  }
+
   const token = await getAccessToken();
   if (!token) return problem(401, "unauthorized", "Please sign in again.");
+
+  let body: Uint8Array<ArrayBuffer> | undefined;
+  if (hasBody) {
+    let read: Uint8Array<ArrayBuffer> | null;
+    try {
+      read = await readBodyCapped(request.body, MAX_BODY_BYTES);
+    } catch {
+      return problem(400, "bad_request", "The request is not valid.");
+    }
+    if (read === null) return tooLarge();
+    if (read.byteLength > 0) body = read;
+  }
 
   const headers = new Headers(await apiHeaders(token));
   for (const name of FORWARD_REQUEST_HEADERS) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
-  }
-
-  let body: ArrayBuffer | undefined;
-  if (!["GET", "HEAD"].includes(request.method)) {
-    body = await request.arrayBuffer();
-    if (body.byteLength > MAX_BODY_BYTES) {
-      return problem(413, "payload_too_large", "The request is too large.");
-    }
   }
 
   const target = new URL(`/api/v1/${path.join("/")}${request.nextUrl.search}`, serverEnv().API_URL);
@@ -78,6 +108,19 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   for (const name of FORWARD_RESPONSE_HEADERS) {
     const value = upstream.headers.get(name);
     if (value) responseHeaders.set(name, value);
+  }
+
+  // The API redirects only to private file storage. A redirect anywhere else
+  // is refused, and a Location on any other kind of answer is dropped.
+  const location = upstream.headers.get("location");
+  if (upstream.status >= 300 && upstream.status < 400 && upstream.status !== 304) {
+    const env = serverEnv();
+    const storage = parseOrigins(env.STORAGE_ORIGINS, env.NODE_ENV === "development");
+    if (!isAllowedRedirect(location, storage)) {
+      await upstream.body?.cancel().catch(() => {});
+      return problem(502, "bad_gateway", "We could not open that. Please try again.");
+    }
+    responseHeaders.set("location", location!);
   }
   return new NextResponse(upstream.status === 204 ? null : upstream.body, {
     status: upstream.status,

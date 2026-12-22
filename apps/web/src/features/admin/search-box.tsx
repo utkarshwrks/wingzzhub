@@ -8,9 +8,10 @@ import { cn } from "@/lib/utils";
 
 /**
  * A search field that reports what was typed after a short pause, so a list
- * is not reloaded on every keystroke. `value` is the search currently applied
- * (from the address bar); when that changes from outside, for example with the
- * back button, the field follows it.
+ * is not reloaded on every keystroke. `value` is the search currently applied,
+ * held in the screen's own state (search text for people is never put in the
+ * address bar); when that changes from outside, for example with "Clear
+ * filters", the field follows it.
  */
 export function SearchBox({
   id,

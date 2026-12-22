@@ -1,11 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { completeSignIn } from "@/lib/auth/session";
-import { safeNextPath } from "@/lib/security";
+import { needsSwitchConfirmation, parseEmailLink, redeemEmailLink } from "@/lib/auth/email-link";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-
-const LINK_TYPES = ["email", "signup", "recovery", "magiclink", "invite"] as const;
-type LinkType = (typeof LINK_TYPES)[number];
 
 /**
  * Where the links in our emails point: confirm a new account, or reset a
@@ -14,35 +10,26 @@ type LinkType = (typeof LINK_TYPES)[number];
  *
  * Unlike /auth/callback, this works when the email is opened on a different
  * device or browser from the one that asked for it.
+ *
+ * If this browser is already signed in, the link is NOT used silently. Anyone
+ * can send a link that carries a token for their own account; opening it
+ * would quietly swap the signed-in account for theirs. The user is shown who
+ * they are signed in as and must choose to continue (/auth/switch).
  */
 export async function GET(request: NextRequest) {
   const url = request.nextUrl;
-  const tokenHash = url.searchParams.get("token_hash");
-  const type = url.searchParams.get("type") as LinkType | null;
-
-  const fail = (reason: string) =>
-    NextResponse.redirect(new URL(`/login?error=${reason}`, url.origin));
-
-  if (!tokenHash || tokenHash.length > 256 || !type || !LINK_TYPES.includes(type)) {
-    return fail("link");
-  }
+  const link = parseEmailLink(url.searchParams);
+  if (!link) return NextResponse.redirect(new URL("/login?error=link", url.origin));
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-  if (error) return fail("link");
-
-  const next =
-    type === "recovery" ? "/change-password" : safeNextPath(url.searchParams.get("next"), "");
-  const outcome = await completeSignIn(next || null);
-  if (!outcome.ok) {
-    const reason = outcome.error.includes("on hold")
-      ? "blocked"
-      : outcome.error.includes("devices")
-        ? "devices"
-        : "failed";
-    return fail(reason);
+  const { data } = await supabase.auth.getClaims();
+  if (needsSwitchConfirmation(data?.claims?.sub)) {
+    const ask = new URL("/auth/switch", url.origin);
+    ask.searchParams.set("token_hash", link.tokenHash);
+    ask.searchParams.set("type", link.type);
+    if (link.next) ask.searchParams.set("next", link.next);
+    return NextResponse.redirect(ask);
   }
-  // A reset link always lands on the password page, whatever the account's home is.
-  const target = type === "recovery" ? "/change-password" : outcome.path;
-  return NextResponse.redirect(new URL(target, url.origin));
+
+  return NextResponse.redirect(new URL(await redeemEmailLink(link), url.origin));
 }

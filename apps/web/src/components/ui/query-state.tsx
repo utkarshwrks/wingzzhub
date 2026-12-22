@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { ApiError } from "@/lib/api/errors";
 
+import { Alert } from "./alert";
 import { Button } from "./button";
 import { EmptyState, LoadProblem, Skeleton } from "./state";
 
@@ -22,6 +23,10 @@ interface QueryStateProps<T> {
 /**
  * The four states of every data screen in one place: loading, failed (with a
  * retry, and "not found" kept separate from "could not load"), empty, loaded.
+ *
+ * When data is already on screen and a later reload fails, the data stays,
+ * with a small notice above it. A background failure must never throw away
+ * what the user is reading, or a form they are half-way through.
  */
 export function QueryState<T>({
   query,
@@ -42,7 +47,10 @@ export function QueryState<T>({
       )
     );
   }
-  if (query.isError) {
+  // Loaded before, and this is the same thing (not the previous page shown as
+  // a placeholder while another loads): keep it up.
+  const stale = query.isError && query.data !== undefined && !query.isPlaceholderData;
+  if (query.isError && !stale) {
     const kind = query.error instanceof ApiError ? query.error.kind : "unavailable";
     const canRetry = kind !== "not_found" && kind !== "forbidden";
     return (
@@ -59,8 +67,38 @@ export function QueryState<T>({
       />
     );
   }
-  if (isEmpty?.(query.data)) {
-    return empty ?? <EmptyState title={`No ${what} yet`} />;
-  }
-  return children(query.data);
+  const data = query.data as T;
+  return (
+    <>
+      {stale ? <RefreshProblem query={query} what={what} /> : null}
+      {isEmpty?.(data) ? (empty ?? <EmptyState title={`No ${what} yet`} />) : children(data)}
+    </>
+  );
+}
+
+function RefreshProblem<T>({ query, what }: { query: UseQueryResult<T>; what: string }) {
+  const kind = query.error instanceof ApiError ? query.error.kind : "unavailable";
+  const gone = kind === "not_found" || kind === "forbidden";
+  return (
+    <Alert tone="warning" className="mb-4">
+      <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <span>
+          {gone
+            ? `This ${what} may have been removed, or you may no longer have access to it. You are seeing what was loaded before.`
+            : `We could not refresh this ${what}. You are seeing what was loaded before.`}
+        </span>
+        {gone ? null : (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="h-11"
+            onClick={() => void query.refetch()}
+            loading={query.isRefetching}
+          >
+            Try again
+          </Button>
+        )}
+      </span>
+    </Alert>
+  );
 }

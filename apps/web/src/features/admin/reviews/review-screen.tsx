@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { FileText, Play, Send, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -17,11 +17,12 @@ import { Skeleton } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
 import { api, unwrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { isSubmissionFileLink } from "@/lib/security";
 
 import { errorMessage, formatDateTime } from "../format";
 import { adminKeys, type Schemas } from "../queries";
 
-import { KIND_LABEL, STATUS_LABEL, STATUS_TONE, safeFilePath } from "./filters";
+import { KIND_LABEL, STATUS_LABEL, STATUS_TONE } from "./filters";
 import { SubmissionLink } from "./submission-link";
 
 type QueueItem = Schemas["QueueItem"];
@@ -30,11 +31,28 @@ const BACK = { href: "/admin/reviews", label: "Review queue" };
 export const FEEDBACK_MAX = 10_000;
 
 /**
- * Feedback being written, by submission id. It lives only in this tab's
- * memory, so moving to the queue and back does not lose it; it is never
- * written to browser storage and is gone when the tab closes or reloads.
+ * Feedback being written, by submission id. It is kept in the signed-in
+ * session's query client, not in a module variable: moving to the queue and
+ * back does not lose it, it is never written to browser storage, and it is
+ * wiped with everything else when the user signs out (the client is cleared),
+ * so the next account on this browser can never see it.
  */
-const drafts = new Map<string, string>();
+const DRAFTS_KEY = ["admin", "review-draft"] as const;
+const draftKey = (id: string) => [...DRAFTS_KEY, id] as const;
+
+export const reviewDrafts = {
+  get(client: QueryClient, id: string): string | undefined {
+    return client.getQueryData<string>(draftKey(id));
+  },
+  set(client: QueryClient, id: string, text: string): void {
+    // Nothing watches these entries, so without this they would be dropped after a few minutes.
+    client.setQueryDefaults(DRAFTS_KEY, { gcTime: Infinity, staleTime: Infinity });
+    client.setQueryData(draftKey(id), text);
+  },
+  drop(client: QueryClient, id: string): void {
+    client.removeQueries({ queryKey: draftKey(id), exact: true });
+  },
+};
 
 function fileSize(bytes: number | null): string {
   if (bytes === null) return "";
@@ -52,7 +70,8 @@ function ResumeFile({ item }: { item: QueueItem }) {
         }),
       ),
     onSuccess: (result) => {
-      const path = safeFilePath(result.url);
+      // Only a file link on our own site, under the API, is ever opened.
+      const path = isSubmissionFileLink(result.url) ? result.url : null;
       setLink(path);
       if (path) window.open(path, "_blank", "noopener,noreferrer");
     },
@@ -137,7 +156,8 @@ export function SubmissionCard({ item }: { item: QueueItem }) {
 
 function FeedbackForm({ item, onSaved }: { item: QueueItem; onSaved: (item: QueueItem) => void }) {
   const toast = useToast();
-  const [text, setText] = useState(() => drafts.get(item.id) ?? item.feedback ?? "");
+  const client = useQueryClient();
+  const [text, setText] = useState(() => reviewDrafts.get(client, item.id) ?? item.feedback ?? "");
   const [touched, setTouched] = useState(false);
   const path = { params: { path: { submission_id: item.id } } };
 
@@ -157,7 +177,7 @@ function FeedbackForm({ item, onSaved }: { item: QueueItem; onSaved: (item: Queu
         }),
       ),
     onSuccess: (next) => {
-      drafts.delete(item.id);
+      reviewDrafts.drop(client, item.id);
       setText(next.feedback ?? "");
       setTouched(false);
       toast.success(
@@ -232,7 +252,7 @@ function FeedbackForm({ item, onSaved }: { item: QueueItem; onSaved: (item: Queu
               aria-describedby={`${fieldDescribedBy("feedback", hint, error) ?? ""} feedback-count`.trim()}
               onChange={(event) => {
                 setText(event.target.value);
-                drafts.set(item.id, event.target.value);
+                reviewDrafts.set(client, item.id, event.target.value);
                 if (send.isError) send.reset();
               }}
             />
@@ -293,7 +313,7 @@ export function ReviewScreen({ id, canDelete }: { id: string; canDelete: boolean
         }),
       ),
     onSuccess: () => {
-      drafts.delete(id);
+      reviewDrafts.drop(client, id);
       void client.invalidateQueries({ queryKey: adminKeys.queue });
       void client.invalidateQueries({ queryKey: adminKeys.overview });
       toast.success("Submission deleted.");
@@ -327,7 +347,6 @@ export function ReviewScreen({ id, canDelete }: { id: string; canDelete: boolean
                 <p className="text-muted text-sm">
                   For submissions sent by mistake. Only admins can delete.
                 </p>
-                {remove.isError ? <Alert tone="danger">{errorMessage(remove.error)}</Alert> : null}
                 <div>
                   <ConfirmButton
                     title="Delete this submission?"
@@ -335,7 +354,9 @@ export function ReviewScreen({ id, canDelete }: { id: string; canDelete: boolean
                       item.kind === "resume" ? "resume file" : "LinkedIn address"
                     } from ${item.student_name} and any feedback on it are removed for good. The student no longer sees it. This cannot be undone.`}
                     confirmLabel="Delete submission"
-                    onConfirm={() => remove.mutateAsync().catch(() => undefined)}
+                    error={remove.isError ? errorMessage(remove.error) : undefined}
+                    onOpenChange={(open) => (open ? undefined : remove.reset())}
+                    onConfirm={() => remove.mutateAsync()}
                   >
                     <Trash2 aria-hidden="true" />
                     Delete submission

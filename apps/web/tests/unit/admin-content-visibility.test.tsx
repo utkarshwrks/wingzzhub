@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { isMediaLink } from "@/features/admin/content/asset-preview";
 import {
   catalogCreateBody,
   catalogSchema,
@@ -22,6 +21,7 @@ import {
   moduleVisibility,
   visibleLessonCount,
 } from "@/features/admin/content/visibility";
+import { isMediaLink } from "@/lib/security";
 
 describe("what students can see", () => {
   it("shows a lesson only when the lesson, its module and its course are all published", () => {

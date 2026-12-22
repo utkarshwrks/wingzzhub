@@ -1,5 +1,5 @@
 import { UUID_PATTERN, isIsoDate } from "../format";
-import { readChoice, readPage, readText } from "../url-params";
+import { cleanSearch, readChoice, readPage } from "../url-params";
 
 export const FEES_PAGE_SIZE = 25;
 
@@ -23,8 +23,7 @@ export interface FeeFilters {
   page: number;
   /** Shared by the students and payments views. */
   course: string | null;
-  // Students view
-  q: string;
+  // Students view. The search text is not here: it is never kept in the address.
   state: (typeof FEE_STATES)[number] | null;
   // Payments view
   student: string | null;
@@ -53,7 +52,6 @@ export function parseFeeFilters(params: URLSearchParams): FeeFilters {
     view: readChoice(params, "view", FEE_VIEWS) ?? "students",
     page: readPage(params),
     course: readUuid(params, "course"),
-    q: readText(params, "q"),
     state: readChoice(params, "state", FEE_STATES),
     student: readUuid(params, "student"),
     mode: readChoice(params, "mode", PAYMENT_MODES),
@@ -69,7 +67,6 @@ export function serializeFeeFilters(filters: FeeFilters): URLSearchParams {
   const params = new URLSearchParams();
   if (filters.view !== "students") params.set("view", filters.view);
   if (filters.view === "students") {
-    if (filters.q) params.set("q", filters.q);
     if (filters.state) params.set("state", filters.state);
     if (filters.course) params.set("course", filters.course);
   }
@@ -89,9 +86,9 @@ export function serializeFeeFilters(filters: FeeFilters): URLSearchParams {
 }
 
 /** Filters of the fees table, as the API names them (list and CSV export). */
-export function feeTableQuery(filters: FeeFilters) {
+export function feeTableQuery(filters: FeeFilters, search = "") {
   return {
-    q: filters.q || undefined,
+    q: cleanSearch(search) || undefined,
     course_id: filters.course ?? undefined,
     state: filters.state ?? undefined,
   };
@@ -109,6 +106,9 @@ export function paymentsQuery(filters: FeeFilters) {
   };
 }
 
+export const FEES_EXPORT_PATH = "/api/v1/admin/fees/export.csv";
+export const PAYMENTS_EXPORT_PATH = "/api/v1/admin/payments/export.csv";
+
 function exportHref(path: string, query: Record<string, string | boolean | undefined>): string {
   const params = new URLSearchParams();
   for (const [name, value] of Object.entries(query)) {
@@ -118,12 +118,16 @@ function exportHref(path: string, query: Record<string, string | boolean | undef
   return qs ? `${path}?${qs}` : path;
 }
 
-/** Same-origin link to the fees table as a CSV file, with the filters on screen. */
-export function feesExportHref(filters: FeeFilters): string {
-  return exportHref("/api/v1/admin/fees/export.csv", feeTableQuery(filters));
+/**
+ * Same-origin link to the fees table as a CSV file, with the filters on
+ * screen. With search text it must only be built at the moment of the click
+ * (see ExportLink), never put in a page address or left in a rendered link.
+ */
+export function feesExportHref(filters: FeeFilters, search = ""): string {
+  return exportHref(FEES_EXPORT_PATH, feeTableQuery(filters, search));
 }
 
 /** Same-origin link to the payments as a CSV file, with the filters on screen. */
 export function paymentsExportHref(filters: FeeFilters): string {
-  return exportHref("/api/v1/admin/payments/export.csv", paymentsQuery(filters));
+  return exportHref(PAYMENTS_EXPORT_PATH, paymentsQuery(filters));
 }

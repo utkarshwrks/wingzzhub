@@ -16,7 +16,7 @@ import { CourseList } from "@/features/learn/course-list";
 import { chooseLevel, CourseOutlineView, lessonNeighbours } from "@/features/learn/course-outline";
 import { LibraryView } from "@/features/library/library-view";
 import { LinkedInForm, submissionProblem } from "@/features/reviews/linkedin-form";
-import { isLinkedInUrl } from "@/features/reviews/linkedin-url";
+import { isLinkedInUrl } from "@/lib/linkedin-url";
 import { resumeFileProblem, resumeProblem } from "@/features/reviews/resume-uploader";
 import { SubmissionList } from "@/features/reviews/submission-list";
 import { ApiError, NetworkError } from "@/lib/api/errors";
@@ -330,7 +330,7 @@ describe("resume review", () => {
   it("catches an obviously wrong file before uploading", () => {
     expect(resumeFileProblem({ name: "cv.pdf", size: 1024 })).toBeNull();
     expect(resumeFileProblem({ name: "CV.DOCX", size: 5 * 1024 * 1024 })).toBeNull();
-    expect(resumeFileProblem({ name: "cv.png", size: 1024 })).toMatch(/PDF, DOC or DOCX/);
+    expect(resumeFileProblem({ name: "cv.png", size: 1024 })).toMatch(/PDF or DOCX/);
     expect(resumeFileProblem({ name: "cv.pdf", size: 5 * 1024 * 1024 + 1 })).toMatch(/5 MB/);
     expect(resumeFileProblem({ name: "cv.pdf", size: 0 })).toMatch(/empty/);
   });
@@ -339,7 +339,7 @@ describe("resume review", () => {
     const refused = (status: number, code: string) =>
       new ApiError(status, { code, message: "raw" });
     expect(resumeProblem(refused(503, "storage_not_configured"))).toMatch(/not available yet/);
-    expect(resumeProblem(refused(422, "file_type_not_allowed"))).toMatch(/PDF, DOC or DOCX/);
+    expect(resumeProblem(refused(422, "file_type_not_allowed"))).toMatch(/PDF or DOCX/);
     expect(resumeProblem(refused(422, "file_size_not_allowed"))).toMatch(/5 MB/);
     expect(resumeProblem(refused(409, "too_many_pending"))).toMatch(/waiting for review/);
   });

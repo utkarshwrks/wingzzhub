@@ -11,8 +11,10 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
  * Shows a temporary password once.
  *
  * The password exists only in the caller's component state. Closing the
- * dialog calls `onClose`, where the caller must drop it; it is never written
- * to storage, to the address bar or to a log, and it cannot be shown again.
+ * dialog calls `onClose`, where the caller must drop it AND call `reset()` on
+ * the mutation that returned it (with `gcTime: 0`), because a finished
+ * mutation keeps its result too. It is never written to storage, to the
+ * address bar or to a log, and it cannot be shown again.
  */
 export function TempPasswordDialog({
   password,

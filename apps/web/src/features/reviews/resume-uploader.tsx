@@ -20,7 +20,7 @@ import { formatBytes } from "../home/format";
 import { submissionProblem } from "./linkedin-form";
 
 export const RESUME_MAX_BYTES = 5 * 1024 * 1024;
-const HINT = "PDF, DOC or DOCX, up to 5 MB.";
+const HINT = "PDF or DOCX, up to 5 MB.";
 
 /**
  * A first look at the chosen file, so an obvious mistake is caught before any
@@ -28,7 +28,7 @@ const HINT = "PDF, DOC or DOCX, up to 5 MB.";
  * of what arrives and refuses anything else.
  */
 export function resumeFileProblem(file: { name: string; size: number }): string | null {
-  if (!/\.(pdf|doc|docx)$/i.test(file.name)) return "Choose a PDF, DOC or DOCX file.";
+  if (!/\.(pdf|docx)$/i.test(file.name)) return "Choose a PDF or DOCX file.";
   if (file.size > RESUME_MAX_BYTES) return "This file is larger than 5 MB. Choose a smaller one.";
   if (file.size === 0) return "This file is empty. Choose another one.";
   return null;
@@ -41,7 +41,7 @@ export function resumeProblem(error: unknown): string {
       return "Uploads are not available yet. Please try again later.";
     }
     if (error.code === "file_type_not_allowed") {
-      return "That type of file is not accepted. Upload a PDF, DOC or DOCX file.";
+      return "That type of file is not accepted. Upload a PDF or DOCX file.";
     }
     if (error.code === "file_size_not_allowed") {
       return "That file is too large. The limit is 5 MB.";
@@ -50,16 +50,20 @@ export function resumeProblem(error: unknown): string {
   return submissionProblem(error);
 }
 
-/** The same, for the upload step, which reports its failure as a sentence. */
-function uploadProblem(message: string): string {
-  if (/storage (is not set up|did not respond)/i.test(message)) {
-    return "Uploads are not available yet. Please try again later.";
+/** The same, for the upload step, which reports the API's error code. */
+export function uploadProblem(code: string | null, message: string): string {
+  switch (code) {
+    case "storage_not_configured":
+    case "storage_unavailable":
+      return "Uploads are not available yet. Please try again later.";
+    case "file_type_not_allowed":
+    case "file_type_mismatch":
+      return "That type of file is not accepted. Upload a PDF or DOCX file.";
+    case "file_size_not_allowed":
+      return "That file is too large. The limit is 5 MB.";
+    default:
+      return message;
   }
-  if (/type of file is not allowed/i.test(message)) {
-    return "That type of file is not accepted. Upload a PDF, DOC or DOCX file.";
-  }
-  if (/too large/i.test(message)) return "That file is too large. The limit is 5 MB.";
-  return message;
 }
 
 /**
@@ -123,7 +127,7 @@ export function ResumeUploader() {
           ref={input}
           id="resume-file"
           type="file"
-          accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
           disabled={busy}
           aria-invalid={fileError ? true : undefined}
           aria-describedby={fieldDescribedBy("resume-file", HINT, fileError ?? undefined)}
@@ -161,7 +165,7 @@ export function ResumeUploader() {
 
       {state.phase === "error" ? (
         <Alert tone="danger" title="The upload did not finish">
-          <p>{uploadProblem(state.message)}</p>
+          <p>{uploadProblem(state.code, state.message)}</p>
           {state.canRetry && file ? (
             <Button variant="secondary" className="mt-2" onClick={() => void send(file)}>
               <RotateCw aria-hidden="true" />

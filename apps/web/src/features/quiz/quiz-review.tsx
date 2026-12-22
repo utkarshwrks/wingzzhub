@@ -1,4 +1,4 @@
-import { Check, CircleCheck, CircleX, Clock, X } from "lucide-react";
+import { Check, CircleCheck, CircleX, Clock, Dot, X } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -9,16 +9,27 @@ import { cn } from "@/lib/utils";
 import { formatDateTime, formatDuration } from "../home/format";
 
 type QuizReview = components["schemas"]["QuizReview"];
-type ReviewItem = components["schemas"]["ReviewItem"];
+/**
+ * `is_correct` is null while the answer key is held back: until the quiz
+ * closes the API says only what the student chose, not whether it was right.
+ */
+export type ReviewItem = Omit<components["schemas"]["ReviewItem"], "is_correct"> & {
+  is_correct: boolean | null;
+};
+export type QuizReviewData = Omit<QuizReview, "items"> & { items: ReviewItem[] };
 
 function ReviewQuestion({ item, showKey }: { item: ReviewItem; showKey: boolean }) {
   const answered = item.selected_index !== null;
+  // Null means "not told yet", which is neither right nor wrong.
+  const marked = item.is_correct !== null;
   return (
     <li className="border-border bg-surface rounded-lg border p-4">
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-muted text-sm font-semibold">Question {item.position}</h3>
         {!answered ? (
           <Badge>Not answered</Badge>
+        ) : !marked ? (
+          <Badge>Answered</Badge>
         ) : item.is_correct ? (
           <Badge tone="success">
             <CircleCheck aria-hidden="true" />
@@ -43,15 +54,18 @@ function ReviewQuestion({ item, showKey }: { item: ReviewItem; showKey: boolean 
               className={cn(
                 "border-border flex items-start gap-2.5 rounded-md border px-3 py-2 text-sm",
                 mine && item.is_correct && "border-success bg-success-soft",
-                mine && !item.is_correct && "border-danger bg-danger-soft",
+                mine && item.is_correct === false && "border-danger bg-danger-soft",
+                mine && !marked && "border-border-strong bg-surface-2",
                 correct && !mine && "border-success",
               )}
             >
               <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center">
                 {mine && item.is_correct ? (
                   <Check className="text-success size-5" aria-hidden="true" />
-                ) : mine ? (
+                ) : mine && marked ? (
                   <X className="text-danger size-5" aria-hidden="true" />
+                ) : mine ? (
+                  <Dot className="text-muted size-5" aria-hidden="true" />
                 ) : correct ? (
                   <Check className="text-success size-5" aria-hidden="true" />
                 ) : null}
@@ -83,8 +97,11 @@ function ReviewQuestion({ item, showKey }: { item: ReviewItem; showKey: boolean 
  * was right. Correct answers and explanations appear only when the API sends
  * them, which is after the quiz has closed for everyone.
  */
-export function QuizReviewView({ review }: { review: QuizReview }) {
+export function QuizReviewView({ review }: { review: QuizReview | QuizReviewData }) {
   const showKey = review.key_available;
+  const items: ReviewItem[] = review.items;
+  // Before the key is released the API may hold back right/wrong as well.
+  const marksHeld = !showKey && items.some((item) => item.is_correct === null);
   return (
     <div className="flex flex-col gap-5">
       <Card>
@@ -124,15 +141,17 @@ export function QuizReviewView({ review }: { review: QuizReview }) {
         </h2>
         {showKey ? null : (
           <Alert tone="info" title="Correct answers come later" live={false}>
-            You can see which of your answers were right. The correct answers and explanations will
+            {marksHeld
+              ? "You can see your score and the answers you chose. Which answers were right, the correct answers and the explanations will"
+              : "You can see which of your answers were right. The correct answers and explanations will"}{" "}
             be shown here when the quiz closes, on {formatDateTime(review.key_available_at)}.
           </Alert>
         )}
-        {review.items.length === 0 ? (
+        {items.length === 0 ? (
           <p className="text-muted">This quiz has no questions to review.</p>
         ) : (
           <ol className="flex flex-col gap-3">
-            {review.items.map((item) => (
+            {items.map((item) => (
               <ReviewQuestion key={item.question_id} item={item} showKey={showKey} />
             ))}
           </ol>

@@ -3,7 +3,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { UserPlus, Users } from "lucide-react";
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -83,19 +83,27 @@ export function StudentsScreen() {
   const [filters, setFilters] = useUrlFilters(parseStudentFilters, serializeStudentFilters);
   const courses = useAdminCourses();
 
+  // The search text is a name, phone or email: it stays here, never in the address bar.
+  const [q, setQ] = useState("");
+
   const students = useQuery({
-    queryKey: [...adminKeys.students, filters],
+    queryKey: [...adminKeys.students, filters, q],
     queryFn: () =>
-      unwrap(api.GET("/api/v1/admin/students", { params: { query: studentListQuery(filters) } })),
+      unwrap(
+        api.GET("/api/v1/admin/students", { params: { query: studentListQuery(filters, q) } }),
+      ),
     placeholderData: keepPreviousData,
   });
 
   const search = useCallback(
-    (q: string) => setFilters({ q, page: 1 }, { replace: true }),
+    (text: string) => {
+      setQ(text);
+      setFilters({ page: 1 }, { replace: true });
+    },
     [setFilters],
   );
   const choose = (patch: Partial<StudentFilters>) => setFilters({ ...patch, page: 1 });
-  const filtered = hasStudentFilters(filters);
+  const filtered = hasStudentFilters(filters, q);
   const total = students.data?.page.total;
 
   return (
@@ -122,7 +130,7 @@ export function StudentsScreen() {
           id="student-search"
           label="Search students by name, email or phone"
           placeholder="Name, email or phone"
-          value={filters.q}
+          value={q}
           onSearch={search}
         />
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
@@ -204,17 +212,17 @@ export function StudentsScreen() {
           <Button
             variant="link"
             className="h-auto self-start px-0 py-1"
-            onClick={() =>
+            onClick={() => {
+              setQ("");
               setFilters({
-                q: "",
                 status: null,
                 course: null,
                 fee: null,
                 signedIn: null,
                 expiring: null,
                 page: 1,
-              })
-            }
+              });
+            }}
           >
             Clear filters
           </Button>

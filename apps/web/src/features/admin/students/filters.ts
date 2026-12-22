@@ -1,5 +1,5 @@
 import { UUID_PATTERN } from "../format";
-import { readChoice, readPage, readText } from "../url-params";
+import { cleanSearch, readChoice, readPage } from "../url-params";
 
 export const STUDENT_PAGE_SIZE = 25;
 
@@ -9,8 +9,12 @@ const SIGNED_IN = ["no", "yes"] as const;
 const SORTS = ["newest", "oldest", "name", "due"] as const;
 export const EXPIRING_CHOICES = [7, 14, 30, 60, 90] as const;
 
+/**
+ * The filters kept in the address bar. The search text (a name, phone or
+ * email) is deliberately not one of them: it stays in the screen's own state
+ * so it never reaches browser history, bookmarks or shared links.
+ */
 export interface StudentFilters {
-  q: string;
   status: (typeof STATUSES)[number] | null;
   course: string | null;
   fee: (typeof FEE_STATES)[number] | null;
@@ -26,7 +30,6 @@ export function parseStudentFilters(params: URLSearchParams): StudentFilters {
   const course = params.get("course");
   const expiring = Number.parseInt(params.get("expiring") ?? "", 10);
   return {
-    q: readText(params, "q"),
     status: readChoice(params, "status", STATUSES),
     course: course && UUID_PATTERN.test(course) ? course : null,
     fee: readChoice(params, "fee", FEE_STATES),
@@ -39,7 +42,6 @@ export function parseStudentFilters(params: URLSearchParams): StudentFilters {
 
 export function serializeStudentFilters(filters: StudentFilters): URLSearchParams {
   const params = new URLSearchParams();
-  if (filters.q) params.set("q", filters.q);
   if (filters.status) params.set("status", filters.status);
   if (filters.course) params.set("course", filters.course);
   if (filters.fee) params.set("fee", filters.fee);
@@ -51,9 +53,9 @@ export function serializeStudentFilters(filters: StudentFilters): URLSearchParam
 }
 
 /** The query the API expects for these filters. */
-export function studentListQuery(filters: StudentFilters) {
+export function studentListQuery(filters: StudentFilters, search = "") {
   return {
-    q: filters.q || undefined,
+    q: cleanSearch(search) || undefined,
     status: filters.status ?? undefined,
     course_id: filters.course ?? undefined,
     fee_state: filters.fee ?? undefined,
@@ -65,9 +67,9 @@ export function studentListQuery(filters: StudentFilters) {
   };
 }
 
-export function hasStudentFilters(filters: StudentFilters): boolean {
+export function hasStudentFilters(filters: StudentFilters, search = ""): boolean {
   return Boolean(
-    filters.q ||
+    cleanSearch(search) ||
     filters.status ||
     filters.course ||
     filters.fee ||

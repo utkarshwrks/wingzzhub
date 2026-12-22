@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { publicEnv } from "@/env";
 import { AuthFrame } from "@/features/auth/auth-frame";
+import { ForgetUploads } from "@/features/auth/forget-uploads";
 import { LoginForm } from "@/features/auth/login-form";
 import { safeNextPath } from "@/lib/security";
 
@@ -39,6 +40,7 @@ export default async function LoginPage({
         </p>
       }
     >
+      <ForgetUploads />
       <LoginForm
         next={next || undefined}
         message={params.error ? MESSAGES[params.error] : undefined}

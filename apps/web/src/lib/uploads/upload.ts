@@ -37,24 +37,98 @@ export class UploadCancelled extends Error {
   }
 }
 
-/** Identifies "the same file for the same place", so a later try can continue. */
-export function resumeKey(file: File, target: UploadTarget): string {
+/** How long an unfinished upload is remembered. After this it starts again. */
+export const RESUME_TTL_MS = 24 * 60 * 60 * 1000;
+
+type Remembered = { id: string; at: number };
+
+/**
+ * Identifies "the same file for the same place", so a later try can continue.
+ * The key is a SHA-256 digest, so the file's name is never written to browser
+ * storage. Null when the browser cannot hash (resume is then skipped).
+ */
+export async function resumeKey(file: File, target: UploadTarget): Promise<string | null> {
   const place = target.purpose === "resume" ? "resume" : `${target.lessonId}:${target.assetKind}`;
-  return `${STORE_PREFIX}${place}:${file.name}:${file.size}:${file.lastModified}`;
+  const tuple = JSON.stringify([place, file.name, file.size, file.lastModified]);
+  try {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tuple));
+    const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    return `${STORE_PREFIX}${hex}`;
+  } catch {
+    return null;
+  }
 }
 
-function remember(key: string, uploadId: string | null): void {
+function parseRemembered(raw: string | null, now: number): Remembered | null {
+  if (!raw) return null;
   try {
-    if (uploadId) window.localStorage.setItem(key, uploadId);
-    else window.localStorage.removeItem(key);
+    const value = JSON.parse(raw) as Partial<Remembered> | null;
+    if (
+      value &&
+      typeof value.id === "string" &&
+      value.id.length > 0 &&
+      value.id.length <= 100 &&
+      typeof value.at === "number" &&
+      Number.isFinite(value.at) &&
+      value.at <= now &&
+      now - value.at < RESUME_TTL_MS
+    ) {
+      return { id: value.id, at: value.at };
+    }
+  } catch {
+    // An old or damaged entry: treated as absent.
+  }
+  return null;
+}
+
+/** Runs `visit` for every remembered upload; entries it returns true for are removed. */
+function sweep(visit: (key: string, raw: string | null) => boolean): void {
+  try {
+    const store = window.localStorage;
+    const doomed: string[] = [];
+    for (let i = 0; i < store.length; i += 1) {
+      const key = store.key(i);
+      if (key?.startsWith(STORE_PREFIX) && visit(key, store.getItem(key))) doomed.push(key);
+    }
+    for (const key of doomed) store.removeItem(key);
+  } catch {
+    // Storage can be unavailable (private mode). There is then nothing to remove.
+  }
+}
+
+/** Removes remembered uploads that are too old or not in the current format. */
+export function purgeStaleUploads(now: number = Date.now()): void {
+  sweep((_key, raw) => parseRemembered(raw, now) === null);
+}
+
+/**
+ * Forgets every unfinished upload this browser remembers. Called on sign-out
+ * and when the login page opens, so the next account on this browser starts clean.
+ */
+export function forgetUploads(): void {
+  sweep(() => true);
+}
+
+function remember(key: string | null, uploadId: string | null): void {
+  if (!key) return;
+  try {
+    if (uploadId) {
+      const value: Remembered = { id: uploadId, at: Date.now() };
+      window.localStorage.setItem(key, JSON.stringify(value));
+    } else {
+      window.localStorage.removeItem(key);
+    }
   } catch {
     // Storage can be unavailable (private mode). Resume is then simply skipped.
   }
 }
 
-function recall(key: string): string | null {
+function recall(key: string | null): string | null {
+  if (!key) return null;
   try {
-    return window.localStorage.getItem(key);
+    const found = parseRemembered(window.localStorage.getItem(key), Date.now());
+    if (!found) window.localStorage.removeItem(key);
+    return found?.id ?? null;
   } catch {
     return null;
   }
@@ -93,7 +167,7 @@ function putPart(
 }
 
 async function findResumable(
-  key: string,
+  key: string | null,
   file: File,
 ): Promise<{ uploadId: string; partCount: number; have: Map<number, number> } | null> {
   const uploadId = recall(key);
@@ -119,7 +193,8 @@ export async function uploadFile(
   target: UploadTarget,
   { onProgress, signal }: UploadOptions = {},
 ): Promise<UploadResult> {
-  const key = resumeKey(file, target);
+  purgeStaleUploads();
+  const key = await resumeKey(file, target);
   const throwIfCancelled = () => {
     if (signal?.aborted) throw new UploadCancelled();
   };
@@ -242,8 +317,12 @@ export async function uploadFile(
   }
 }
 
-/** Removes a started or finished-but-unused upload, so no file is left behind. */
+/**
+ * Removes a started or finished-but-unused upload, so no file is left behind.
+ * The browser's note of it goes too, whether or not the API call succeeds.
+ */
 export async function discardUpload(uploadId: string): Promise<void> {
+  sweep((_key, raw) => parseRemembered(raw, Date.now())?.id === uploadId);
   await unwrap(
     api.DELETE("/api/v1/uploads/{upload_id}", { params: { path: { upload_id: uploadId } } }),
   );

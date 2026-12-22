@@ -15,7 +15,7 @@ import { ApiError } from "@/lib/api/errors";
 
 import { isLockedError, leaveIfDeviceError } from "../home/access";
 
-import { linkedInSchema, type LinkedInValues } from "./linkedin-url";
+import { linkedInSchema, type LinkedInValues } from "@/lib/linkedin-url";
 
 const HINT = "For example https://www.linkedin.com/in/your-name";
 
