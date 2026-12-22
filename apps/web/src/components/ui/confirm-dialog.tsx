@@ -1,0 +1,66 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+
+import { Button, type ButtonProps } from "./button";
+import { Dialog, DialogClose, DialogContent, DialogTrigger } from "./dialog";
+
+/**
+ * A button that asks before doing something that cannot be undone. The dialog
+ * closes itself when `onConfirm` resolves, and stays open if it throws.
+ */
+export function ConfirmButton({
+  title,
+  description,
+  confirmLabel,
+  onConfirm,
+  children,
+  danger = true,
+  ...button
+}: Omit<ButtonProps, "onClick" | "title"> & {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  onConfirm: () => Promise<unknown>;
+  children: ReactNode;
+  danger?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function confirm() {
+    setBusy(true);
+    try {
+      await onConfirm();
+      setOpen(false);
+    } catch {
+      // The caller shows the error; keep the dialog open so the user can retry or cancel.
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant={danger ? "danger" : "primary"} {...button}>
+          {children}
+        </Button>
+      </DialogTrigger>
+      <DialogContent title={title} description={description}>
+        <div className="flex justify-end gap-2">
+          <DialogClose asChild>
+            <Button variant="secondary">Cancel</Button>
+          </DialogClose>
+          <Button
+            variant={danger ? "danger" : "primary"}
+            loading={busy}
+            onClick={() => void confirm()}
+          >
+            {confirmLabel}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

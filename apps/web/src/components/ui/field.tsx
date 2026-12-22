@@ -54,3 +54,33 @@ export function fieldDescribedBy(id: string, hint?: string, error?: string): str
   if (hint) return `${id}-hint`;
   return undefined;
 }
+
+export function Textarea({
+  className,
+  ...props
+}: import("react").TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return (
+    <textarea
+      className={cn(controlClasses, "h-auto min-h-28 py-2.5 leading-relaxed", className)}
+      {...props}
+    />
+  );
+}
+
+/** A checkbox with its label, sized for touch. */
+export function Checkbox({
+  label,
+  description,
+  className,
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string; description?: string }) {
+  return (
+    <label className={cn("flex min-h-11 cursor-pointer items-start gap-3 py-2", className)}>
+      <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-(--accent)" {...props} />
+      <span>
+        <span className="block font-medium">{label}</span>
+        {description ? <span className="text-muted block text-sm">{description}</span> : null}
+      </span>
+    </label>
+  );
+}

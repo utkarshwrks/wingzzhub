@@ -1,0 +1,116 @@
+import type { ReactNode } from "react";
+
+import { cn } from "@/lib/utils";
+
+export interface Column<T> {
+  /** Stable id for the column. */
+  id: string;
+  header: string;
+  cell: (row: T) => ReactNode;
+  align?: "left" | "right";
+  /** Shown as the card's title on phones. Exactly one column should set this. */
+  primary?: boolean;
+  /** Left out of the phone card (still in the table on wider screens). */
+  desktopOnly?: boolean;
+  className?: string;
+}
+
+interface DataTableProps<T> {
+  /** Read out by screen readers as the table's name. */
+  caption: string;
+  columns: Column<T>[];
+  rows: T[];
+  rowKey: (row: T) => string;
+  /** Extra controls for a row (buttons, links), shown last. */
+  actions?: (row: T) => ReactNode;
+  className?: string;
+}
+
+/**
+ * A table that works on a phone. From 768px up it is a real table. Below
+ * that, each row becomes a card with label/value pairs, so nothing scrolls
+ * sideways and nothing is cut off.
+ */
+export function DataTable<T>({
+  caption,
+  columns,
+  rows,
+  rowKey,
+  actions,
+  className,
+}: DataTableProps<T>) {
+  const primary = columns.find((c) => c.primary) ?? columns[0];
+  const rest = columns.filter((c) => c !== primary && !c.desktopOnly);
+
+  return (
+    <div className={className}>
+      <ul aria-label={caption} className="flex flex-col gap-3 md:hidden">
+        {rows.map((row) => (
+          <li key={rowKey(row)} className="border-border bg-surface rounded-lg border p-4">
+            <div className="font-semibold">{primary?.cell(row)}</div>
+            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+              {rest.map((column) => (
+                <div key={column.id} className="contents">
+                  <dt className="text-muted">{column.header}</dt>
+                  <dd className="min-w-0 text-right break-words">{column.cell(row)}</dd>
+                </div>
+              ))}
+            </dl>
+            {actions ? <div className="mt-3 flex flex-wrap gap-2">{actions(row)}</div> : null}
+          </li>
+        ))}
+      </ul>
+
+      <div className="border-border bg-surface hidden overflow-x-auto rounded-lg border md:block">
+        <table className="w-full border-collapse text-sm">
+          <caption className="sr-only">{caption}</caption>
+          <thead>
+            <tr className="border-border text-muted border-b text-left">
+              {columns.map((column) => (
+                <th
+                  key={column.id}
+                  scope="col"
+                  className={cn(
+                    "px-4 py-3 font-medium whitespace-nowrap",
+                    column.align === "right" && "text-right",
+                  )}
+                >
+                  {column.header}
+                </th>
+              ))}
+              {actions ? (
+                <th scope="col" className="px-4 py-3">
+                  <span className="sr-only">Actions</span>
+                </th>
+              ) : null}
+            </tr>
+          </thead>
+          <tbody className="divide-border divide-y">
+            {rows.map((row) => (
+              <tr key={rowKey(row)} className="hover:bg-surface-2">
+                {columns.map((column) => (
+                  <td
+                    key={column.id}
+                    className={cn(
+                      "px-4 py-3 align-middle",
+                      column.align === "right" && "text-right tabular-nums",
+                      column.primary && "font-semibold",
+                      column.className,
+                    )}
+                  >
+                    {column.cell(row)}
+                  </td>
+                ))}
+                {actions ? (
+                  <td className="px-4 py-2 text-right whitespace-nowrap">
+                    <div className="inline-flex gap-2">{actions(row)}</div>
+                  </td>
+                ) : null}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
