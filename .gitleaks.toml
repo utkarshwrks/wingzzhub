@@ -15,14 +15,20 @@ description = "Postgres connection string with a password"
 regex = '''postgres(?:ql)?://[^:\s/@]+:[^@\s]{6,}@[^\s/]+'''
 
 [allowlist]
-description = "Placeholders, and the local throwaway databases used in tests and CI"
+description = "Placeholders, and made-up values used only by tests and local throwaway databases"
 regexes = [
-  '''postgres(?:ql)?://[^:\s]+:(postgres|password|YOUR[-_A-Z]*|\[?YOUR-PASSWORD\]?|NOT_SET_YET|<[^>]+>|\$\{?[A-Za-z_]+\}?|\{[a-z_]+\})@''',
+  '''postgres(?:ql)?://[^:\s]+:(postgres|password|unused|CHANGE_ME|YOUR[-_A-Z]*|\[?YOUR-PASSWORD\]?|NOT_SET_YET|<[^>]+>|\$\{?[A-Za-z_]+\}?|\{[a-z_]+\})@''',
   '''sb_publishable_(test|placeholder)[A-Za-z0-9_]*''',
 ]
 paths = [
+  # Lockfiles and generated API descriptions: long hashes, no secrets.
   '''(^|/)uv\.lock$''',
   '''(^|/)pnpm-lock\.yaml$''',
   '''(^|/)package-lock\.json$''',
   '''(^|/)openapi\.json$''',
+  '''(^|/)schema\.d\.ts$''',
+  # Tests sign their own tokens with made-up keys and never reach a real service.
+  '''^apps/api/tests/''',
+  '''^apps/web/tests/''',
+  '''^apps/web/(playwright|vitest)\.config\.ts$''',
 ]
