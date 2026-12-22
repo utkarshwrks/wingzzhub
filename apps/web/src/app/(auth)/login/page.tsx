@@ -14,6 +14,8 @@ const MESSAGES: Record<string, string> = {
   blocked: "Your access is on hold. Please contact WINGZ Academy.",
   devices: "This account is already used on 2 devices. Ask WINGZ Academy to reset your devices.",
   session: "You have been signed out. Please sign in again.",
+  device:
+    "Your account was opened on another device, so you were signed out here. Sign in to use this device.",
   failed: "We could not sign you in. Please try again.",
 };
 

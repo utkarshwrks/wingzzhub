@@ -51,8 +51,14 @@ describe("web source", () => {
   });
 
   it("keeps tokens out of browser storage", () => {
+    // One exception: the upload helper remembers the id of an unfinished upload
+    // so it can continue after a refresh. That id is not a credential; the API
+    // checks who owns the upload on every call.
+    const allowed = /lib\/uploads\/upload\.ts$/;
     expect(
-      all.filter(({ text }) => /localStorage|sessionStorage/.test(text)).map((f) => f.file),
+      all
+        .filter(({ file, text }) => !allowed.test(file) && /localStorage|sessionStorage/.test(text))
+        .map((f) => f.file),
     ).toEqual([]);
   });
 
