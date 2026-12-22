@@ -123,7 +123,7 @@ jobs:
         run: |
           ! grep -rlE "sb_secret_|PROXY_SHARED_SECRET|SUPABASE_SECRET|MEDIA_SIGNING|R2_SECRET" .next/static
           test "$(find .next/static -name '*.map' | wc -l)" -eq 0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
