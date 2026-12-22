@@ -113,7 +113,27 @@ export function AppShell({ nav, user, homeHref, area, navLabel, children }: AppS
           ))}
           {hasMore ? (
             <li className="flex-1">
-              <MoreMenu nav={nav} label={navLabel} />
+              <MoreMenu label={navLabel}>
+                <ul className="-mx-2 flex flex-col">
+                  {nav.map((item) => (
+                    <li key={item.href}>
+                      <NavLink
+                        href={item.href}
+                        disabled={item.state === "soon"}
+                        className="text-text hover:bg-surface-2 flex min-h-12 items-center gap-3 rounded-md px-3 font-medium"
+                        activeClassName="bg-surface-2"
+                      >
+                        <item.icon className="text-muted size-5 shrink-0" aria-hidden="true" />
+                        <span className="flex-1">{item.label}</span>
+                        {item.state === "soon" ? <Badge>Soon</Badge> : null}
+                        {item.state === "locked" ? (
+                          <Lock className="text-muted size-4" aria-label="Needs enrolment" />
+                        ) : null}
+                      </NavLink>
+                    </li>
+                  ))}
+                </ul>
+              </MoreMenu>
             </li>
           ) : null}
         </ul>

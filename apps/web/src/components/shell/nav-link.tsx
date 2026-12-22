@@ -18,14 +18,12 @@ export function NavLink({
   className,
   activeClassName,
   disabled,
-  onNavigate,
 }: {
   href: string;
   children: ReactNode;
   className?: string;
   activeClassName?: string;
   disabled?: boolean;
-  onNavigate?: () => void;
 }) {
   const pathname = usePathname();
   const active = isActive(pathname, href);
@@ -40,7 +38,6 @@ export function NavLink({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      onClick={onNavigate}
       className={cn(className, active && activeClassName)}
     >
       {children}
