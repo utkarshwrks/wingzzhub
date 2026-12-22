@@ -16,7 +16,7 @@ export type UploadState =
   | { phase: "idle" }
   | { phase: "uploading"; fileName: string; progress: UploadProgress }
   | { phase: "done"; fileName: string; result: UploadResult }
-  | { phase: "error"; fileName: string; message: string; canRetry: boolean };
+  | { phase: "error"; fileName: string; message: string; code: string | null; canRetry: boolean };
 
 /**
  * Upload state for one file picker. `start` resolves with the finished upload
@@ -57,6 +57,7 @@ export function useUpload() {
           phase: "error",
           fileName,
           message: known ? error.message : "The upload failed. Please try again.",
+          code: known ? error.code : null,
           canRetry: !known || error.retryable,
         });
         return null;

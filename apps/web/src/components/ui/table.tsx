@@ -21,6 +21,8 @@ interface DataTableProps<T> {
   columns: Column<T>[];
   rows: T[];
   rowKey: (row: T) => string;
+  /** Extra classes for one row, e.g. to highlight the caller's own row. */
+  rowClassName?: (row: T) => string | undefined;
   /** Extra controls for a row (buttons, links), shown last. */
   actions?: (row: T) => ReactNode;
   className?: string;
@@ -36,6 +38,7 @@ export function DataTable<T>({
   columns,
   rows,
   rowKey,
+  rowClassName,
   actions,
   className,
 }: DataTableProps<T>) {
@@ -46,7 +49,10 @@ export function DataTable<T>({
     <div className={className}>
       <ul aria-label={caption} className="flex flex-col gap-3 md:hidden">
         {rows.map((row) => (
-          <li key={rowKey(row)} className="border-border bg-surface rounded-lg border p-4">
+          <li
+            key={rowKey(row)}
+            className={cn("border-border bg-surface rounded-lg border p-4", rowClassName?.(row))}
+          >
             <div className="font-semibold">{primary?.cell(row)}</div>
             <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
               {rest.map((column) => (
@@ -87,7 +93,7 @@ export function DataTable<T>({
           </thead>
           <tbody className="divide-border divide-y">
             {rows.map((row) => (
-              <tr key={rowKey(row)} className="hover:bg-surface-2">
+              <tr key={rowKey(row)} className={cn("hover:bg-surface-2", rowClassName?.(row))}>
                 {columns.map((column) => (
                   <td
                     key={column.id}
