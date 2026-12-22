@@ -1,0 +1,97 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
+
+test("a signed-out visitor is sent to the login page, which works and is accessible", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("type", "password");
+
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(page.getByLabel("Password", { exact: true })).toHaveAttribute("type", "text");
+
+  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(results.violations).toEqual([]);
+
+  await page.getByRole("link", { name: "Create a free account" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Create your account" })).toBeVisible();
+});
+
+test("protected pages remember where the visitor was going", async ({ page }) => {
+  await page.goto("/admin/students");
+  await expect(page).toHaveURL(/\/login\?next=%2Fadmin%2Fstudents$/);
+});
+
+test("security headers are set", async ({ request }) => {
+  const response = await request.get("/login");
+  const headers = response.headers();
+  const csp = headers["content-security-policy"] ?? "";
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).toContain("object-src 'none'");
+  expect(csp).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
+  expect(csp).not.toContain("unsafe-eval");
+  expect(headers["x-frame-options"]).toBe("DENY");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(headers["strict-transport-security"]).toContain("max-age=63072000");
+  expect(headers["x-powered-by"]).toBeUndefined();
+  expect(headers["cache-control"]).toContain("no-store");
+});
+
+test("the API gateway refuses callers with no session, and writes that fail the CSRF check", async ({
+  request,
+}) => {
+  const read = await request.get("/api/v1/admin/students");
+  expect(read.status()).toBe(401);
+  expect((await read.json()).error.code).toBe("unauthorized");
+
+  const forged = await request.post("/api/v1/admin/students", {
+    headers: { origin: "https://evil.example", "content-type": "application/json" },
+    data: {},
+  });
+  expect(forged.status()).toBe(403);
+  expect((await forged.json()).error.code).toBe("csrf_failed");
+
+  const traversal = await request.get("/api/v1/..%2F..%2Fdocs");
+  expect([400, 404]).toContain(traversal.status());
+});
+
+test("the production build ships no source maps", async ({ page, request }) => {
+  await page.goto("/login");
+  const scripts = await page
+    .locator("script[src]")
+    .evaluateAll((nodes) =>
+      nodes
+        .map((n) => (n as HTMLScriptElement).src)
+        .filter((src) => src.includes("/_next/static/")),
+    );
+  expect(scripts.length).toBeGreaterThan(0);
+  for (const src of scripts.slice(0, 5)) {
+    expect((await request.get(`${src}.map`)).status()).toBe(404);
+    expect(await (await request.get(src)).text()).not.toContain("sourceMappingURL");
+  }
+});
+
+for (const [name, path, heading] of [
+  ["student home", "/design/home", "Hi Asha"],
+  ["admin dashboard", "/design/admin", "Dashboard"],
+] as const) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`${name} renders and is accessible (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+      // Nothing may scroll sideways on a phone.
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+      const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+      expect(results.violations).toEqual([]);
+    });
+  }
+}
