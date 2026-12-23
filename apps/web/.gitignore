@@ -1,2 +1,3 @@
 # End-to-end flows: saved sessions and test accounts of a run
 tests/e2e/flows/.auth/
+.vercel
