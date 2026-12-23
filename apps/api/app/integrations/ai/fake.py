@@ -62,6 +62,10 @@ class FakeProvider:
         self._script.clear()
         self.calls.clear()
 
+    def clear_script(self) -> None:
+        """Drop what is still queued, keeping the record of calls."""
+        self._script.clear()
+
     async def aclose(self) -> None:
         return None
 

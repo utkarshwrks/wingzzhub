@@ -20,8 +20,25 @@ staff actions from the API (its insert policy refuses anything else from a
 student), so nothing is written there.
 
 Being busy is normal on a free plan. When no provider can answer, the routes
-return 503 `ai_busy` with a Retry-After header; a session that could not even
-begin gives the student's daily use back.
+return 503 `ai_busy` with a Retry-After header.
+
+What a student can make the academy spend is bounded in the database:
+
+- Every request to a provider is counted first (`_Ledger`), in a short
+  transaction of its own so the count is kept whatever happens to the request.
+  A person whose requests keep producing nothing is refused (429
+  `daily_limit`) before the provider is called again, and each provider's
+  requests per day are counted for the whole academy in the same place.
+- A daily use is given back only when not one request of the session was
+  accepted by a provider: the allowance was already used up, too many AI
+  requests were in progress, or the provider itself answered "too many
+  requests". A reply that could not be used, a safety block, a provider error
+  and a timeout all count: the session keeps its use.
+
+Only `ai_max_concurrent` (3 unless set) AI requests talk to a provider at one
+time in this process. Each holds a database connection while it waits, so the
+rest are told "busy" at once instead of queuing for connections that every
+other route needs too.
 
 Every route needs the `ai_practice` feature (so "Coming soon" is decided by
 the feature access table) and, for students, the current device. When the
@@ -31,8 +48,11 @@ feature is on but no provider key is set, routes return 503
 
 from __future__ import annotations
 
+import asyncio
+import logging
 from collections import OrderedDict
-from datetime import datetime
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -44,6 +64,7 @@ from app.auth.context import Ctx, CtxDep, DeviceDep, FeatureDep
 from app.core import ai_prompts, ai_safety
 from app.core.ai_safety import Identity
 from app.core.errors import (
+    DATABASE_RULES,
     AppError,
     ErrorDetail,
     conflict,
@@ -54,8 +75,21 @@ from app.core.errors import (
 )
 from app.core.ratelimit import RateLimiter
 from app.core.schemas import LimitParam, OffsetParam, PageMeta, RequestModel, ResponseModel
-from app.integrations.ai.base import AiBlocked, AiBusy, AiChain, AiNotConfigured, Message
+from app.integrations.ai.base import (
+    AiBlocked,
+    AiBusy,
+    AiCallLimit,
+    AiChain,
+    AiError,
+    AiNotConfigured,
+    AiProvider,
+    AiResult,
+    Message,
+    Purpose,
+)
 from app.integrations.ai.registry import get_chain
+
+logger = logging.getLogger("wingz.ai")
 
 router = APIRouter(prefix="/ai", tags=["AI practice"])
 
@@ -77,6 +111,14 @@ _SPEECH_CHARS = 3000
 _MIN_SPEECH_WORDS = 10
 _SPEECH_MIN_SECONDS = 5
 _SPEECH_MAX_SECONDS = 600
+# A speech cannot have lasted longer than the time since its topic was given
+# (plus a little for clocks and the network), nor much longer than the time
+# allowed for speaking.
+_SPEECH_ELAPSED_SLACK_SECONDS = 5
+_SPEECH_OVERRUN_SECONDS = 15
+# Retry-After when too many AI requests are in progress.
+_CROWDED_RETRY_AFTER = 5
+_INDIA = timezone(timedelta(hours=5, minutes=30))
 
 
 # --- settings and shared state ---------------------------------------------
@@ -150,6 +192,21 @@ def _rephrase() -> AppError:
     return AppError(422, "ai_rephrase", REPHRASE_MESSAGE)
 
 
+def _call_limit() -> AppError:
+    """The caller's model calls for today are used up: the same answer as the daily limit."""
+    status, code, message = DATABASE_RULES["WZ701"]
+    return AppError(status, code, message)
+
+
+def _ai_error(exc: AiError) -> AppError:
+    """What the client is told when a model call did not produce a result."""
+    if isinstance(exc, AiCallLimit):
+        return _call_limit()
+    if isinstance(exc, AiBlocked):
+        return _rephrase()
+    return _busy(exc) if isinstance(exc, AiBusy) else _busy(AiBusy())
+
+
 def _committed_error(request: Request, error: AppError) -> Response:
     """An error response that lets the transaction commit.
 
@@ -168,7 +225,13 @@ def _committed_error(request: Request, error: AppError) -> Response:
 
 
 def _remember_busy(request: Request, session_id: UUID) -> None:
-    """Sessions whose feedback failed because the provider was busy: these may be refunded."""
+    """Sessions whose feedback could not even be asked for: these may be refunded.
+
+    Kept in this process only. After a restart, or when the abandon request
+    reaches another API process, the use is simply not given back. The
+    database refuses the refund in any case once a model call is counted for
+    the session.
+    """
     state = request.app.state
     seen: OrderedDict[UUID, None] | None = getattr(state, "ai_busy_sessions", None)
     if seen is None:
@@ -182,6 +245,112 @@ def _remember_busy(request: Request, session_id: UUID) -> None:
 def _was_busy(request: Request, session_id: UUID) -> bool:
     seen: OrderedDict[UUID, None] | None = getattr(request.app.state, "ai_busy_sessions", None)
     return seen is not None and session_id in seen
+
+
+def _gate(request: Request) -> asyncio.Semaphore:
+    """At most `ai_max_concurrent` model calls at a time in this process."""
+    state = request.app.state
+    gate = getattr(state, "ai_gate", None)
+    if not isinstance(gate, asyncio.Semaphore):
+        gate = asyncio.Semaphore(max(1, _setting(request, "ai_max_concurrent", 3)))
+        state.ai_gate = gate
+    return gate
+
+
+def _crowded() -> AiBusy:
+    return AiBusy(_CROWDED_RETRY_AFTER, "crowded")
+
+
+def _seconds_to_india_midnight() -> int:
+    now = datetime.now(UTC).astimezone(_INDIA)
+    tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    return max(1, int((tomorrow - now).total_seconds()) + 1)
+
+
+class _Ledger:
+    """Counts every model call in the database before it is made.
+
+    Each claim is a short transaction of its own on another connection, bound
+    to the same caller. It commits at once, so the count stands even when the
+    request that asked for the call is rolled back or dropped. It never waits
+    for the request's own transaction: the functions it calls touch only their
+    own tables.
+    """
+
+    def __init__(self, request: Request, ctx: Ctx, session_id: UUID) -> None:
+        self._pool: asyncpg.Pool[Any] = request.app.state.pool
+        self._user_id = ctx.principal.user_id
+        self._auth_session_id = ctx.principal.session_id
+        self._session_id = session_id
+
+    async def _bind(self, conn: Any) -> None:
+        await conn.execute(
+            "select set_config('app.user_id', $1::uuid::text, true), "
+            "set_config('app.session_id', $2::uuid::text, true)",
+            self._user_id,
+            self._auth_session_id,
+        )
+
+    async def claim(self, provider: AiProvider) -> int:
+        cap = min(int(provider.budget.requests_per_day), 2_000_000_000)
+        try:
+            async with self._pool.acquire() as conn, conn.transaction():
+                await self._bind(conn)
+                allowed = await conn.fetchval(
+                    "select app.claim_ai_provider_request($1, $2, $3)",
+                    provider.name,
+                    provider.model,
+                    cap,
+                )
+                if not allowed:
+                    return _seconds_to_india_midnight()
+                # Raises WZ701 when this person's calls are used up; the
+                # provider's count above is then rolled back with it.
+                await conn.fetchval("select app.claim_ai_model_call($1)", self._session_id)
+        except asyncpg.PostgresError as exc:
+            if getattr(exc, "sqlstate", None) == "WZ701":
+                raise AiCallLimit("call_limit") from exc
+            raise
+        return 0
+
+    async def refused(self, provider: AiProvider) -> None:
+        # Best effort: if this fails the call simply stays counted.
+        try:
+            async with self._pool.acquire() as conn, conn.transaction():
+                await self._bind(conn)
+                await conn.execute("select app.release_ai_model_call($1)", self._session_id)
+        except Exception:
+            logger.warning("ai_release_failed", extra={"event": "ai_release_failed"})
+
+
+async def _run[T](
+    request: Request,
+    ctx: Ctx,
+    session_id: UUID,
+    purpose: Purpose,
+    prompt: ai_prompts.Prompt,
+    validate: Callable[[dict[str, Any]], T],
+) -> AiResult[T]:
+    """One bounded, counted model call. Raises what `AiChain.run` raises.
+
+    When `ai_max_concurrent` calls are already in progress this one is refused
+    at once (AiBusy with nothing used) instead of waiting with a database
+    connection in its hand.
+    """
+    chain = _configured_chain(request)
+    gate = _gate(request)
+    if gate.locked():
+        raise _crowded()
+    async with gate:
+        return await chain.run(
+            purpose,
+            _messages(prompt),
+            prompt.schema,
+            validate,
+            max_output_tokens=prompt.max_output_tokens,
+            temperature=prompt.temperature,
+            ledger=_Ledger(request, ctx, session_id),
+        )
 
 
 # --- models -----------------------------------------------------------------
@@ -483,7 +652,8 @@ async def _own_session(ctx: Ctx, session_id: UUID, kind: Kind | None = None) -> 
         """
         select id, kind::text as kind, status::text as status, role_title, company_name, topic,
                turn_count, student_turns, feedback, started_at, finished_at,
-               started_at < now() - interval '3 hours' as expired
+               started_at < now() - interval '3 hours' as expired,
+               greatest(0, floor(extract(epoch from now() - started_at)))::integer as age_seconds
         from app.ai_sessions
         where id = $1 and user_id = $2
         """,
@@ -573,13 +743,14 @@ def _messages(prompt: ai_prompts.Prompt) -> list[Message]:
 
 
 async def _next_question(
-    chain: AiChain,
+    request: Request,
+    ctx: Ctx,
     session: asyncpg.Record,
     turns: list[dict[str, Any]],
-    identity: Identity,
     max_turns: int,
-) -> tuple[str, str, str]:
-    """(question, provider, model). Raises AiBusy or AiBlocked."""
+) -> str:
+    """The next question. Raises AiBusy, AiBlocked, AiCallLimit or AiNotConfigured."""
+    identity = _identity(ctx)
     pairs = _exchanges(turns, identity, _QUESTION_ANSWER_CHARS)
     window = pairs[-_QUESTION_WINDOW:]
     prompt = ai_prompts.interview_question_prompt(
@@ -592,15 +763,10 @@ async def _next_question(
         question_number=len(pairs) + 1,
         max_questions=max_turns,
     )
-    result = await chain.run(
-        "question",
-        _messages(prompt),
-        prompt.schema,
-        ai_safety.validate_question,
-        max_output_tokens=prompt.max_output_tokens,
-        temperature=prompt.temperature,
+    result = await _run(
+        request, ctx, session["id"], "question", prompt, ai_safety.validate_question
     )
-    return result.value, result.provider, result.model
+    return result.value
 
 
 # --- status and options -------------------------------------------------------
@@ -663,17 +829,19 @@ async def interview_options(ctx: CtxDep) -> InterviewOptions:
 # --- mock interview -----------------------------------------------------------
 
 
+_LABEL_MESSAGES = {
+    "role": "Choose a job role from the list.",
+    "role_other": "Use a job title only, without names or numbers.",
+    "company_name": "Use a company name only, without personal names or numbers.",
+}
+
+
 def _label_error(field: str) -> AppError:
     return AppError(
         422,
         "validation_error",
         "Some fields are not valid.",
-        details=[
-            ErrorDetail(
-                field=field,
-                message="Use letters and numbers only, with no personal details or links.",
-            )
-        ],
+        details=[ErrorDetail(field=field, message=_LABEL_MESSAGES[field])],
     )
 
 
@@ -690,15 +858,24 @@ async def start_interview(
 ) -> InterviewStarted | Response:
     """Takes one of today's mock interviews and asks the first question.
 
-    A session the caller left open is closed first. If the AI coach is busy
-    (503 `ai_busy`), nothing is used up: today's count is given back.
+    A session the caller left open is closed first.
+
+    `role_other` and `company_name` are a few plain words: Latin letters,
+    spaces and `& / + - .`, at most 6 words and 60 characters, with no names,
+    numbers or instructions (422 otherwise).
+
+    If the AI coach is busy (503 `ai_busy`) before any request reached a
+    provider, nothing is used up and no session is kept. If a provider was
+    asked and no usable question came back, the session is closed and today's
+    use is not given back.
     """
     chain = _configured_chain(request)
     _rate_limit(request, ctx)
     await _one_at_a_time(ctx)
 
+    identity = _identity(ctx)
     if body.role == ai_prompts.ROLE_OTHER:
-        role = ai_safety.sanitise_label(body.role_other or "")
+        role = ai_safety.sanitise_label(body.role_other or "", identity)
         if role is None:
             raise _label_error("role_other")
     elif body.role in ai_prompts.ROLES:
@@ -707,15 +884,17 @@ async def start_interview(
         raise _label_error("role")
     company_name: str | None = None
     if body.company_name is not None:
-        company_name = ai_safety.sanitise_label(body.company_name)
+        company_name = ai_safety.sanitise_label(body.company_name, identity)
         if company_name is None:
             raise _label_error("company_name")
 
     # Say "busy" before anything is taken, when the academy-wide allowance is
-    # already used up.
+    # already used up or too many AI requests are in progress.
     wait = chain.wait_seconds("question")
     if wait:
         raise _busy(AiBusy(wait, "budget"))
+    if _gate(request).locked():
+        raise _busy(_crowded())
 
     first = chain.primary("question")
     session_id: UUID = await ctx.db.fetchval(
@@ -733,12 +912,18 @@ async def start_interview(
     max_turns = await _max_turns(request, ctx)
 
     try:
-        question, _, _ = await _next_question(chain, session, [], _identity(ctx), max_turns)
-    except (AiBusy, AiBlocked, AiNotConfigured) as exc:
-        # The interview could not begin: close it and give the use back. This
-        # must be committed, so the error is returned, not raised.
-        await ctx.db.fetchval("select app.abandon_ai_session($1, true)", session_id)
-        error = _busy(exc) if isinstance(exc, AiBusy) else _busy(AiBusy())
+        question = await _next_question(request, ctx, session, [], max_turns)
+    except (AiBusy, AiBlocked, AiNotConfigured, AiCallLimit) as exc:
+        # A safety block at the very start is not about anything the student
+        # said: it is reported as busy.
+        error = _busy(AiBusy()) if isinstance(exc, AiBlocked) else _ai_error(exc)
+        if exc.requests_used == 0:
+            # No provider accepted a request. Raising rolls everything back:
+            # no session is kept and today's use was never taken.
+            raise error from exc
+        # A provider was asked: the session is closed and the use stays
+        # spent. This must be committed, so the error is returned, not raised.
+        await ctx.db.fetchval("select app.abandon_ai_session($1, false)", session_id)
         return _committed_error(request, error)
 
     await ctx.db.fetchval("select app.add_ai_turn($1, 'interviewer', $2)", session_id, question)
@@ -768,12 +953,14 @@ async def answer_question(
     Safe to repeat: posting the same `turn` again stores nothing new. If the
     next question was already asked it is returned as it was; if the AI coach
     was busy the first time (503 `ai_busy`, the answer was kept), the repeat
-    asks for the question again.
+    asks for the question again. Repeating is bounded: after too many model
+    calls that produced nothing, the answer is 429 `daily_limit` and the
+    provider is not called.
 
     `done: true` means there are no more questions (the turn limit, or
     `finish: true` was sent): call finish for the feedback.
     """
-    chain = _configured_chain(request)
+    _configured_chain(request)
     _rate_limit(request, ctx)
     await _one_at_a_time(ctx)
 
@@ -833,12 +1020,12 @@ async def answer_question(
         return out(None, replayed=not fresh)
 
     try:
-        question, _, _ = await _next_question(chain, session, turns, _identity(ctx), max_turns)
+        question = await _next_question(request, ctx, session, turns, max_turns)
     except AiBlocked as exc:
         # Raised, so a fresh answer is not kept and the student can say it another way.
         raise _rephrase() from exc
-    except (AiBusy, AiNotConfigured) as exc:
-        error = _busy(exc) if isinstance(exc, AiBusy) else _busy(AiBusy())
+    except (AiBusy, AiNotConfigured, AiCallLimit) as exc:
+        error = _ai_error(exc)
         if fresh:
             # Keep the answer; the client repeats the same turn later.
             return _committed_error(request, error)
@@ -866,12 +1053,13 @@ async def finish_interview(
         existing = _interview_feedback(session["feedback"])
         if existing is not None:
             return InterviewResult(session_id=session_id, status="finished", feedback=existing)
-    if session["status"] != "active":
-        raise _session_not_active()
+    # Not on a session that is closed or over three hours old (the database
+    # refuses to store feedback on one too).
+    _require_active(session)
     if session["student_turns"] == 0:
         raise conflict("nothing_to_review", "Answer at least one question to get feedback.")
 
-    chain = _configured_chain(request)
+    _configured_chain(request)
     _rate_limit(request, ctx)
     await _one_at_a_time(ctx)
 
@@ -890,18 +1078,16 @@ async def finish_interview(
         exchanges=pairs,
     )
     try:
-        result = await chain.run(
+        result = await _run(
+            request,
+            ctx,
+            session_id,
             "feedback",
-            _messages(prompt),
-            prompt.schema,
+            prompt,
             lambda raw: ai_safety.validate_interview_feedback(raw, answered=len(pairs)),
-            max_output_tokens=prompt.max_output_tokens,
-            temperature=prompt.temperature,
         )
-    except AiBlocked as exc:
-        raise _rephrase() from exc
-    except (AiBusy, AiNotConfigured) as exc:
-        raise (_busy(exc) if isinstance(exc, AiBusy) else _busy(AiBusy())) from exc
+    except (AiBlocked, AiBusy, AiNotConfigured, AiCallLimit) as exc:
+        raise _ai_error(exc) from exc
 
     feedback = {"v": 1, "kind": "mock_interview", **result.value}
     await ctx.db.execute(
@@ -980,8 +1166,12 @@ async def submit_speech(
 
     Safe to repeat: a finished session returns the feedback it already has. If
     the AI coach is busy (503 `ai_busy`) nothing is stored and the session
-    stays open, so the same speech can be sent again; abandoning it instead
-    gives today's use back.
+    stays open, so the same speech can be sent again. Abandoning it instead
+    gives today's use back only when no provider was asked at all.
+
+    `duration_seconds` is not trusted beyond what is possible: it is lowered
+    to the time since the topic was given and to the time allowed for
+    speaking (each with a few seconds to spare) before pace is worked out.
     """
     session = await _own_session(ctx, session_id, "extempore")
     if session["status"] == "finished":
@@ -992,11 +1182,19 @@ async def submit_speech(
             )
     _require_active(session)
 
-    chain = _configured_chain(request)
+    _configured_chain(request)
     _rate_limit(request, ctx)
     await _one_at_a_time(ctx)
 
-    metrics = ai_safety.speech_metrics(body.transcript, body.duration_seconds, typed=body.typed)
+    duration = max(
+        _SPEECH_MIN_SECONDS,
+        min(
+            body.duration_seconds,
+            session["age_seconds"] + _SPEECH_ELAPSED_SLACK_SECONDS,
+            _setting(request, "ai_extempore_speak_seconds", 120) + _SPEECH_OVERRUN_SECONDS,
+        ),
+    )
+    metrics = ai_safety.speech_metrics(body.transcript, duration, typed=body.typed)
     if metrics["word_count"] < _MIN_SPEECH_WORDS:
         raise AppError(
             422,
@@ -1012,25 +1210,25 @@ async def submit_speech(
         mode="typed" if body.typed else "spoken",
     )
     try:
-        result = await chain.run(
+        result = await _run(
+            request,
+            ctx,
+            session_id,
             "feedback",
-            _messages(prompt),
-            prompt.schema,
+            prompt,
             lambda raw: ai_safety.validate_extempore_feedback(raw, speech=sent),
-            max_output_tokens=prompt.max_output_tokens,
-            temperature=prompt.temperature,
         )
-    except AiBlocked as exc:
-        raise _rephrase() from exc
-    except (AiBusy, AiNotConfigured) as exc:
-        _remember_busy(request, session_id)
-        raise (_busy(exc) if isinstance(exc, AiBusy) else _busy(AiBusy())) from exc
+    except (AiBlocked, AiBusy, AiNotConfigured, AiCallLimit) as exc:
+        if isinstance(exc, (AiBusy, AiNotConfigured)) and exc.requests_used == 0:
+            # Nothing reached a provider: leaving this round may give the use back.
+            _remember_busy(request, session_id)
+        raise _ai_error(exc) from exc
 
     await ctx.db.fetchval(
         "select app.add_ai_turn($1, 'student', $2, $3, $4)",
         session_id,
         stored,
-        None if body.typed else body.duration_seconds,
+        None if body.typed else duration,
         min(metrics["word_count"], 4000),
     )
     feedback = {"v": 1, "kind": "extempore", "metrics": metrics, **result.value}
@@ -1064,7 +1262,9 @@ async def abandon_session(
 ) -> Abandoned:
     """Does nothing to a session that is already closed. Today's use is given
     back only when the session could not get feedback because the AI coach was
-    busy and nothing was answered: leaving a session does not earn a new one."""
+    busy before any provider was asked, and nothing was answered: leaving a
+    session does not earn a new one, and neither does a session that reached a
+    provider."""
     await _own_session(ctx, session_id)
     await _one_at_a_time(ctx)
     refunded: bool = bool(

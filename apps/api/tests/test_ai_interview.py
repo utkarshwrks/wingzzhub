@@ -127,13 +127,13 @@ async def test_role_and_company_choices(
         client,
         student,
         role="other",
-        role_other="  Graphic   designer <b>",
+        role_other="  Graphic   designer ",
         company_name="Acme & Co",
     )
     assert other.status_code == 201, other.text
-    assert other.json()["role"] == "Graphic designer b"
+    assert other.json()["role"] == "Graphic designer"
     assert other.json()["company_name"] == "Acme & Co"
-    assert "Job role: Graphic designer b" in ai.fake.calls[-1].text
+    assert "Job role: Graphic designer\n" in ai.fake.calls[-1].text
     assert "Company: Acme & Co" in ai.fake.calls[-1].text
 
     calls = len(ai.fake.calls)
@@ -144,6 +144,8 @@ async def test_role_and_company_choices(
         {"role": "other", "role_other": "call me on 9876543210"},
         {"role": "other", "role_other": "see www.evil.com"},
         {"role": "other", "role_other": "x" * 61},
+        # Refused, not repaired: markup used to be stripped and the rest kept.
+        {"role": "other", "role_other": "Graphic designer <b>"},
         {"role": "software_engineer", "company_name": "<<<>>>"},
         {"role": "software_engineer", "company_name": "mail a@b.com"},
         {"role": "software_engineer", "company_id": "not-a-uuid"},
@@ -201,37 +203,49 @@ async def test_daily_limit_stops_before_the_provider_is_called(
 async def test_provider_busy_at_start_refunds_the_daily_use(
     client: httpx.AsyncClient, world: World, ai: AiHarness
 ) -> None:
+    """Changed by the security review: a use comes back only when no provider
+    accepted a request. A provider error or a timeout used to refund as well,
+    which let one student spend the academy's requests for nothing."""
     student = await make_student(world, client)
-    assert (await start_interview(client, student)).status_code == 201
+    first_id = (await start_interview(client, student)).json()["session_id"]
     assert await ai.used(student, "mock_interview") == 1
 
-    for failure in (
-        AiRateLimited(retry_after=42),
-        AiUnavailable("http_503"),
-        AiUnavailable("timeout"),
-    ):
+    # "Too many requests" from the provider cost nothing: nothing is taken,
+    # no session is kept, and the session that was open stays open.
+    ai.fake.push(AiRateLimited(retry_after=42))
+    busy = await start_interview(client, student)
+    assert busy.status_code == 503, busy.text
+    assert error_code(busy) == "ai_busy"
+    assert busy.json()["error"]["message"] == (
+        "The AI coach is busy right now. Please try again in a little while."
+    )
+    assert busy.headers["Retry-After"] == "42"
+    assert await ai.used(student, "mock_interview") == 1
+    rows = await ai.db.fetch(
+        "select id, status::text as status from app.ai_sessions where user_id = $1", student.id
+    )
+    assert [(str(r["id"]), r["status"]) for r in rows] == [(first_id, "active")]
+
+    # A request the provider accepted and then failed is spent.
+    for used, failure in ((2, AiUnavailable("http_503")), (3, AiUnavailable("timeout"))):
         ai.fake.budget.reset()
         ai.fake.push(failure)
         busy = await start_interview(client, student)
-        assert busy.status_code == 503, busy.text
-        assert error_code(busy) == "ai_busy"
-        assert busy.json()["error"]["message"] == (
-            "The AI coach is busy right now. Please try again in a little while."
-        )
-        assert int(busy.headers["Retry-After"]) >= 1
-        # Back to what it was before the failed start.
-        assert await ai.used(student, "mock_interview") == 1
-    assert busy.headers["Retry-After"] == "60"
+        assert busy.status_code == 503 and error_code(busy) == "ai_busy"
+        assert busy.headers["Retry-After"] == "60"
+        assert await ai.used(student, "mock_interview") == used
 
     rows = await ai.db.fetch(
         "select status::text as status, turn_count from app.ai_sessions where user_id = $1 "
         "order by started_at",
         student.id,
     )
-    assert [r["status"] for r in rows] == ["abandoned"] * 4
+    assert [r["status"] for r in rows] == ["abandoned"] * 3
     assert sum(r["turn_count"] for r in rows) == 1
+    await ai.setting("ai_daily_mock_interview", 10)
 
     # A provider that asked for 42 seconds is not called again before then.
+    ai.fake.budget.reset()
     ai.fake.push(AiRateLimited(retry_after=42))
     first = await start_interview(client, student)
     assert first.headers["Retry-After"] == "42"

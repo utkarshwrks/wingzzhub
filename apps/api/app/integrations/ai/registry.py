@@ -11,6 +11,7 @@ names below are added to `app.core.config.Settings`:
     ai_groq_feedback_model       str    "openai/gpt-oss-120b"  AI_GROQ_FEEDBACK_MODEL
     ai_gemini_model              str    "gemini-3.5-flash-lite" AI_GEMINI_MODEL
     ai_timeout_seconds           float              20.0      AI_TIMEOUT_SECONDS
+    ai_total_timeout_seconds     float              12.0      AI_TOTAL_TIMEOUT_SECONDS
     ai_groq_requests_per_minute  int                8         AI_GROQ_REQUESTS_PER_MINUTE
     ai_groq_requests_per_day     int                95        AI_GROQ_REQUESTS_PER_DAY
     ai_groq_tokens_per_minute    int                7000      AI_GROQ_TOKENS_PER_MINUTE
@@ -20,6 +21,12 @@ names below are added to `app.core.config.Settings`:
 The Groq defaults sit just under the free plan's published limits (10 a
 minute, 100 a day, 8,000 tokens a minute, per model, for the whole
 organisation). Gemini publishes none, so its defaults are a cautious guess.
+
+`ai_total_timeout_seconds` is the longest one AI request may spend on
+providers, every attempt and fallback included. It must stay below the time
+the web app waits for the API (15 seconds), so the student gets the API's own
+"busy" answer and not a dropped connection. One attempt gets the smaller of
+the two timeouts.
 
 Order of preference:
     questions: Groq small model, then Gemini if enabled
@@ -73,9 +80,15 @@ def build_chain(settings: Any, *, transport: httpx.AsyncBaseTransport | None = N
             logger.error("ai_fake_refused", extra={"event": "ai_fake_refused"})
             return AiChain(repair_note=REPAIR_NOTE)
         fake = FakeProvider()
-        return AiChain([fake], [fake], repair_note=REPAIR_NOTE)
+        return AiChain(
+            [fake],
+            [fake],
+            repair_note=REPAIR_NOTE,
+            max_seconds=float(getattr(settings, "ai_total_timeout_seconds", 12.0) or 12.0),
+        )
 
-    timeout = float(getattr(settings, "ai_timeout_seconds", 20.0) or 20.0)
+    total = float(getattr(settings, "ai_total_timeout_seconds", 12.0) or 12.0)
+    timeout = min(float(getattr(settings, "ai_timeout_seconds", 20.0) or 20.0), total)
     question: list[AiProvider] = []
     feedback: list[AiProvider] = []
 
@@ -120,7 +133,7 @@ def build_chain(settings: Any, *, transport: httpx.AsyncBaseTransport | None = N
         question.append(gemini)
         feedback.append(gemini)
 
-    return AiChain(question, feedback, repair_note=REPAIR_NOTE, max_seconds=timeout * 2 + 5)
+    return AiChain(question, feedback, repair_note=REPAIR_NOTE, max_seconds=total)
 
 
 def get_chain(state: Any) -> AiChain:

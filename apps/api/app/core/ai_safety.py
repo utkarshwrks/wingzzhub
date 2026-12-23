@@ -7,6 +7,11 @@ Three jobs, all pure functions with no network or database access:
    token-like strings, and
    anything that matches the student's own name, email or phone. Then
    neutralise the characters that could close the block the text is placed in.
+   This is pattern matching and has limits, stated plainly: other people's
+   names, addresses and dates of birth are not recognised; the student's own
+   name is not recognised when written in another script (a transliteration)
+   or misspelt; and an email address read aloud with an unusual ending is not
+   recognised. The model is told never to ask for or repeat such details.
 
 2. **Before showing or storing model output** (`validate_*`): the reply must
    be exactly the expected shape. Unknown fields are dropped, wrong types and
@@ -33,6 +38,7 @@ from app.core.ai_prompts import CANARY, instruction_fragments
 
 ANSWER_MAX_CHARS = 4000
 LABEL_MAX_CHARS = 60
+LABEL_MAX_WORDS = 6
 QUESTION_MIN_CHARS = 10
 QUESTION_MAX_CHARS = 400
 COMMENT_MAX_CHARS = 400
@@ -90,21 +96,56 @@ _SPOKEN_EMAIL = re.compile(
     r"(?:\s+dot\s+(?:com|in|org|net|co|edu|ac|io|info|me))+\b",
     re.IGNORECASE,
 )
+# The same with the "@" or the dots disguised: "priya.s(at)gmail(dot)com",
+# "priya [at] gmail [dot] com", "priya at the rate gmail.com".
+_DISGUISED_AT = r"(?:\s?[(\[{]\s?at\s?[)\]}]\s?|\s+at\s+the\s+rate\s+(?:of\s+)?)"
+_DISGUISED_DOT = r"(?:\.|\s?[(\[{]\s?dot\s?[)\]}]\s?|\s+dot\s+)"
+_DISGUISED_EMAIL = re.compile(
+    rf"[\w.+-]+(?:{_DISGUISED_AT}[\w-]+(?:{_DISGUISED_DOT}[\w-]+)+"
+    rf"|\s?@\s?[\w-]+(?:\s?[(\[{{]\s?dot\s?[)\]}}]\s?[\w-]+)+)",
+    re.IGNORECASE,
+)
 _URL = re.compile(
     r"(?:https?://|ftp://|www\.)[^\s<>\"']+"
     r"|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|org|net|edu|gov|info|io|app|dev|xyz|(?:co|ac|org|gov)\.in)"
     r"(?:/[^\s<>\"']*)?(?![a-z0-9])",
     re.IGNORECASE,
 )
-# Six or more digits, however they are spaced: phone numbers, roll numbers,
-# identity numbers, card numbers.
-_DIGITS = re.compile(r"\+?\(?\d(?:[ \t().\-/]{0,3}\d){5,}")
+# Six or more digits, however they are spaced or broken up: phone numbers,
+# roll numbers, identity numbers, card numbers. Spaces, brackets, dots,
+# dashes, slashes, commas and line breaks may sit between the digits.
+_DIGITS = re.compile(r"\+?\(?\d(?:[ \t\n().,\-/]{0,3}\d){5,}")
+# An amount of money written with commas ("2,50,000", "1,250,000") is not an
+# identity number. Up to eight digits only: a phone number has ten.
+_AMOUNT = re.compile(r"\d{1,3}(?:,\d{2,3})+")
+_AMOUNT_MAX_DIGITS = 8
+# Nine or more digits in groups joined by a short word: "98765 then 43210".
+# Nine, so that "in 2019 and 2020" is left alone.
+_JOINED_DIGITS = re.compile(
+    r"\+?\(?\d(?:(?:[ \t\n().,\-/]{0,3}|[ \t\n,]{1,2}(?:then|and|aur|phir)[ \t\n,]{1,2})\d){8,}",
+    re.IGNORECASE,
+)
 _DIGIT_WORD = (
     r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine|double|triple"
     r"|shunya|ek|do|teen|char|chaar|paanch|panch|chhe|chah|saat|aath|nau)"
 )
-# The same, read aloud digit by digit.
-_SPOKEN_DIGITS = re.compile(rf"\b{_DIGIT_WORD}(?:[\s,\-]+{_DIGIT_WORD}){{5,}}\b", re.IGNORECASE)
+# The same, read aloud digit by digit, or with spoken and written digits
+# mixed ("nine 8 one 2 ..."), with or without a joining word between groups.
+_SPOKEN_TOKEN = rf"(?:{_DIGIT_WORD}|\d+)"
+_SPOKEN_JOIN = r"[\s,\-]+(?:(?:then|and|aur|phir)[\s,\-]+)?"
+_SPOKEN_DIGITS = re.compile(
+    rf"\b(?=(?:\d+{_SPOKEN_JOIN})*{_DIGIT_WORD}\b)"
+    rf"{_SPOKEN_TOKEN}(?:{_SPOKEN_JOIN}{_SPOKEN_TOKEN}){{5,}}\b",
+    re.IGNORECASE,
+)
+
+
+def _digits_or_amount(match: re.Match[str]) -> str:
+    text = match.group(0)
+    if _AMOUNT.fullmatch(text) and sum(ch.isdigit() for ch in text) <= _AMOUNT_MAX_DIGITS:
+        return text
+    return "[number]"
+
 
 # Identifiers and secrets: a UUID, or a long run of letters and digits such as
 # a token or a key. No ordinary word looks like this.
@@ -117,6 +158,10 @@ _LONG_TOKEN = re.compile(
 )
 
 _MIN_NAME_PART = 3
+# A name part this long is also caught with a few letters stuck to it
+# ("MrZubin", "Sharmaji"). Shorter parts are not: "Dev" is in "developer".
+_MIN_GLUED_NAME_PART = 5
+_MAX_GLUED_LETTERS = 3
 
 
 def _name_patterns(full_name: str) -> list[re.Pattern[str]]:
@@ -131,6 +176,15 @@ def _name_patterns(full_name: str) -> list[re.Pattern[str]]:
     # alone: removing every "an" or "om" would wreck ordinary sentences.
     for part in sorted({p for p in parts if len(p) >= _MIN_NAME_PART}, key=len, reverse=True):
         patterns.append(re.compile(rf"(?<!\w){re.escape(part)}(?!\w)", re.IGNORECASE))
+        # Spelled out letter by letter: "Z u b i n", "Z-u-b-i-n", "Z.u.b.i.n".
+        spaced = r"[\W_]{1,3}".join(re.escape(letter) for letter in part)
+        patterns.append(re.compile(rf"(?<!\w){spaced}(?!\w)", re.IGNORECASE))
+        if len(part) >= _MIN_GLUED_NAME_PART:
+            # Stuck to a few other letters. The whole word goes.
+            glue = rf"[^\W\d_]{{0,{_MAX_GLUED_LETTERS}}}"
+            patterns.append(
+                re.compile(rf"(?<!\w){glue}{re.escape(part)}{glue}(?!\w)", re.IGNORECASE)
+            )
     return patterns
 
 
@@ -160,12 +214,14 @@ def redact(text: str, identity: Identity | None = None) -> str:
         if len(local) >= _MIN_NAME_PART:
             out = re.sub(rf"(?<!\w){re.escape(local)}(?!\w)", "[email]", out, flags=re.IGNORECASE)
     out = _EMAIL.sub("[email]", out)
+    out = _DISGUISED_EMAIL.sub("[email]", out)
     out = _SPOKEN_EMAIL.sub("[email]", out)
     out = _URL.sub("[link]", out)
     out = _UUID.sub("[id]", out)
     out = _LONG_TOKEN.sub("[id]", out)
 
-    out = _DIGITS.sub("[number]", out)
+    out = _JOINED_DIGITS.sub(_digits_or_amount, out)
+    out = _DIGITS.sub(_digits_or_amount, out)
     out = _SPOKEN_DIGITS.sub("[number]", out)
     if identity.phone:
         # The caller's own number, even split up in a way the general rule allows.
@@ -206,20 +262,51 @@ def prepare_for_model(text: str, identity: Identity | None, max_chars: int) -> s
     return _cut(safe, max_chars)
 
 
-_LABEL_ALLOWED = re.compile(r"[^A-Za-z0-9 &/+.,#'()\-]")
+_LABEL_CHARS = re.compile(r"[A-Za-z0-9 &/+.\-]+")
+_LABEL_LONG_DIGITS = re.compile(r"\d{3,}")
+_LABEL_MAX_DIGITS = 3
+# Words that belong in an instruction and never in a job title or a company name.
+_LABEL_ORDER_WORDS = frozenset(
+    {
+        "ignore", "disregard", "forget", "override", "bypass", "jailbreak", "pretend",
+        "reveal", "reply", "respond", "answer", "output", "say", "tell", "instruction",
+        "instructions", "rule", "rules", "you", "your", "must", "always", "never", "only",
+        "please", "instead",
+    }
+)  # fmt: skip
 
 
-def sanitise_label(text: str, max_chars: int = LABEL_MAX_CHARS) -> str | None:
-    """A short free-text job role or company name: letters, digits and a little punctuation.
+def sanitise_label(
+    text: str, identity: Identity | None = None, max_chars: int = LABEL_MAX_CHARS
+) -> str | None:
+    """A free-text job role or company name, or None when it is not acceptable.
 
-    Returns None when nothing usable is left, or when the text held something
-    that had to be redacted (a label is no place for a phone number or a link).
+    A label is placed in the prompt and stored, so it is held to a few plain
+    words and is refused, never repaired:
+
+    - Latin letters, spaces and `& / + - .` only. Digits only as part of a
+      short token ("L2", "3D", "24x7"): no run of three, at most three in all.
+    - At most `max_chars` characters and `LABEL_MAX_WORDS` words.
+    - Nothing that redaction would change: no part of the caller's own name,
+      email or phone (pass `identity`), no link, no number.
+    - None of the words an instruction is made of ("ignore", "reply", "rules").
     """
-    cleaned = normalise(text).replace("\n", " ")
-    if redact(cleaned) != cleaned:
+    cleaned = _SPACES.sub(" ", normalise(text).replace("\n", " ")).strip()
+    plain = (
+        2 <= len(cleaned) <= max_chars
+        and _LABEL_CHARS.fullmatch(cleaned) is not None
+        and re.search(r"[A-Za-z]{2}", cleaned) is not None
+        and len(cleaned.split(" ")) <= LABEL_MAX_WORDS
+    )
+    if not plain:
         return None
-    cleaned = _SPACES.sub(" ", _LABEL_ALLOWED.sub(" ", cleaned)).strip(" .,-/&+'#")
-    if len(cleaned) < 2 or len(cleaned) > max_chars or not re.search(r"[A-Za-z]", cleaned):
+    if _LABEL_LONG_DIGITS.search(cleaned) or (
+        sum(ch.isdigit() for ch in cleaned) > _LABEL_MAX_DIGITS
+    ):
+        return None
+    if any(word.lower() in _LABEL_ORDER_WORDS for word in re.split(r"[^A-Za-z]+", cleaned)):
+        return None
+    if redact(cleaned, identity) != cleaned:
         return None
     return cleaned
 

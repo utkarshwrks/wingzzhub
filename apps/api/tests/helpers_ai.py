@@ -136,9 +136,39 @@ class AiHarness:
         )
         return rows
 
+    async def calls(self, session_id: str | UUID) -> int:
+        """Model calls counted in the database for this session."""
+        count: int | None = await self.db.fetchval(
+            "select calls from app.ai_call_counts where session_id = $1::uuid", str(session_id)
+        )
+        return count or 0
+
+    async def provider_requests(self, provider: str = "fake", model: str = "fake-1") -> int:
+        """Requests counted in the database for this provider today, by everybody."""
+        count: int | None = await self.db.fetchval(
+            "select requests from app.ai_provider_usage "
+            "where provider = $1 and model = $2 and day = app.today()",
+            provider,
+            model,
+        )
+        return count or 0
+
+    async def backdate(self, session_id: str | UUID, seconds: int) -> None:
+        """As if the session had started this long ago (the topic was given then)."""
+        await self.db.execute(
+            "update app.ai_sessions set started_at = started_at - make_interval(secs => $2) "
+            "where id = $1::uuid",
+            str(session_id),
+            float(seconds),
+        )
+
     def sent(self) -> str:
         """Everything handed to the provider so far, as one string."""
         return "\n".join(call.text for call in self.fake.calls)
+
+
+# What the AI routes keep on the app between requests.
+_STATE = ("ai_user_limiter", "ai_busy_sessions", "ai_gate")
 
 
 @asynccontextmanager
@@ -155,10 +185,13 @@ async def ai_harness(app: FastAPI, db: asyncpg.Pool[Any]) -> AsyncIterator[AiHar
     chain = AiChain([fake], [fake], repair_note=REPAIR_NOTE)
     harness = AiHarness(app=app, db=db, fake=fake, chain=chain)
     harness.use(chain)
-    for attribute in ("ai_user_limiter", "ai_busy_sessions"):
+    for attribute in _STATE:
         if hasattr(state, attribute):
             delattr(state, attribute)
     await harness.feature("enrolled")
+    # The academy-wide count of requests per provider and day is in the
+    # database and would otherwise carry over from one test to the next.
+    await db.execute("delete from app.ai_provider_usage")
     try:
         yield harness
     finally:
@@ -167,7 +200,7 @@ async def ai_harness(app: FastAPI, db: asyncpg.Pool[Any]) -> AsyncIterator[AiHar
                 delattr(state, STATE_ATTRIBUTE)
         else:
             setattr(state, STATE_ATTRIBUTE, before_chain)
-        for attribute in ("ai_user_limiter", "ai_busy_sessions"):
+        for attribute in _STATE:
             if hasattr(state, attribute):
                 delattr(state, attribute)
         await harness.feature(before_mode)

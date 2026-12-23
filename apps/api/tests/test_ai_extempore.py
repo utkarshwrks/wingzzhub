@@ -44,6 +44,9 @@ async def test_a_whole_extempore_round(
     # Starting makes no model call: the timers run first.
     assert ai.fake.calls == []
 
+    # The topic was given a while ago: a duration longer than the time since
+    # then would be lowered (see test_the_speaking_time_cannot_be_forged).
+    await ai.backdate(body["session_id"], 90)
     ai.fake.push(extempore_feedback())
     result = await speak(client, student, body["session_id"], SPEECH, 24)
     assert result.status_code == 200, result.text
@@ -105,6 +108,7 @@ async def test_the_figures_come_from_the_server_never_from_the_model(
             corrections=[],
         )
     )
+    await ai.backdate(session_id, 120)
     result = await speak(client, student, session_id, speech, 60)
     assert result.status_code == 200, result.text
     metrics = result.json()["feedback"]["metrics"]
@@ -199,20 +203,33 @@ async def test_busy_at_feedback_keeps_the_session_and_abandoning_gives_the_use_b
     assert len(await ai.turns(session_id)) == 1
     assert await ai.used(student, "extempore") == 1
 
-    # A second round fails for good; the student gives up and gets the use back.
+    # A second round is turned away by the provider ("too many requests": the
+    # request cost nothing); the student gives up and gets the use back.
     second = (await start_extempore(client, student)).json()["session_id"]
     assert await ai.used(student, "extempore") == 2
-    ai.fake.push(AiUnavailable("timeout"))
+    ai.fake.push(AiRateLimited(retry_after=20))
     assert (await speak(client, student, second)).status_code == 503
+    assert await ai.calls(second) == 0
     left = await client.post(f"{API}/sessions/{second}/abandon", json={}, headers=student.headers)
     assert left.json() == {"session_id": second, "status": "abandoned", "refunded": True}
     assert await ai.used(student, "extempore") == 1
+
+    # A round whose request a provider did accept keeps its use, whatever went
+    # wrong afterwards (changed by the security review: this used to refund).
+    ai.fake.budget.reset()
+    spent = (await start_extempore(client, student)).json()["session_id"]
+    ai.fake.push(AiUnavailable("timeout"))
+    assert (await speak(client, student, spent)).status_code == 503
+    assert await ai.calls(spent) == 1
+    left = await client.post(f"{API}/sessions/{spent}/abandon", json={}, headers=student.headers)
+    assert left.json()["refunded"] is False
+    assert await ai.used(student, "extempore") == 2
 
     # Simply walking away from a topic does not.
     third = (await start_extempore(client, student)).json()["session_id"]
     left = await client.post(f"{API}/sessions/{third}/abandon", json={}, headers=student.headers)
     assert left.json()["refunded"] is False
-    assert await ai.used(student, "extempore") == 2
+    assert await ai.used(student, "extempore") == 3
 
 
 async def test_daily_limit_and_topic_rules(
