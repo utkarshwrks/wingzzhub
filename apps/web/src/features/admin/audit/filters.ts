@@ -12,7 +12,11 @@ export const AUDIT_AREAS = [
   { value: "lesson.", label: "Lessons" },
   { value: "quiz.", label: "Quizzes" },
   { value: "library.", label: "Library" },
+  { value: "booking", label: "Counselling sessions" },
+  { value: "availability", label: "Counselling hours" },
+  { value: "question_bank.", label: "Question bank" },
   { value: "feature.", label: "Feature access" },
+  { value: "setting.", label: "Settings" },
 ] as const;
 
 export const AUDIT_ENTITIES = [
@@ -26,6 +30,13 @@ export const AUDIT_ENTITIES = [
   { value: "quiz", label: "Quiz" },
   { value: "library_item", label: "Library item" },
   { value: "upload", label: "Upload" },
+  { value: "booking", label: "Counselling session" },
+  { value: "trainer_profile", label: "Trainer profile" },
+  { value: "trainer_availability", label: "Weekly hours" },
+  { value: "trainer_availability_exception", label: "Time off or extra hours" },
+  { value: "question", label: "Question" },
+  { value: "company", label: "Company" },
+  { value: "company_round", label: "Company round" },
 ] as const;
 
 export interface AuditFilters {

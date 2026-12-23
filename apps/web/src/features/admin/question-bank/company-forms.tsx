@@ -8,6 +8,7 @@ import { z } from "zod";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
+import { useSingleFlight } from "@/lib/use-single-mutation";
 
 import { applyFieldErrors, codeOf, messageOf } from "../content/shared/api-errors";
 import { TextField, TextareaField } from "../content/shared/fields";
@@ -115,6 +116,7 @@ export function CompanyForm({
   });
   useUnsavedGuard(isDirty && !isSubmitting, "You have changes that are not saved. Leave anyway?");
 
+  const once = useSingleFlight();
   const submit = handleSubmit(async (values) => {
     try {
       await onSubmit(values);
@@ -133,7 +135,15 @@ export function CompanyForm({
   });
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
+    <form
+      onSubmit={(event) => {
+        // Stop the browser's own submit even when this tap is ignored.
+        event.preventDefault();
+        void once(() => submit(event));
+      }}
+      noValidate
+      className="flex flex-col gap-4"
+    >
       <TextField
         id="cf-name"
         label="Name"
@@ -325,6 +335,7 @@ export function RoundForm({
   });
   const sections = useFieldArray({ control, name: "sections" });
 
+  const once = useSingleFlight();
   const submit = handleSubmit(async (values) => {
     try {
       await onSubmit(values);
@@ -350,7 +361,15 @@ export function RoundForm({
   });
 
   return (
-    <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-4">
+    <form
+      onSubmit={(event) => {
+        // Stop the browser's own submit even when this tap is ignored.
+        event.preventDefault();
+        void once(() => submit(event));
+      }}
+      noValidate
+      className="flex flex-col gap-4"
+    >
       <TextField
         id="rf-name"
         label="Name"

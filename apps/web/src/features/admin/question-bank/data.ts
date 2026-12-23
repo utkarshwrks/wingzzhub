@@ -1,3 +1,5 @@
+import type { QueryClient, QueryKey } from "@tanstack/react-query";
+
 import type { BadgeProps } from "@/components/ui/badge";
 import { ApiError } from "@/lib/api/errors";
 
@@ -76,6 +78,37 @@ export const staffBankKeys = {
   roundsOf: (companyId: string) => ["staff", "question-bank", "rounds", "of", companyId] as const,
 };
 
+const sameKey = (a: QueryKey, b: QueryKey) =>
+  a.length === b.length && a.every((part, index) => part === b[index]);
+
+/**
+ * After a question or a company was deleted: refresh every list and count,
+ * but never ask for the deleted record again. Its page is still on screen for
+ * a moment, and asking would only fetch a 404. What is cached for it is
+ * dropped as soon as that page has gone.
+ */
+export function refreshAfterDelete(client: QueryClient, detailKey: QueryKey): void {
+  const isDetail = (key: QueryKey) => sameKey(key, detailKey);
+  void client.cancelQueries({ queryKey: detailKey, exact: true });
+  void client.invalidateQueries({
+    queryKey: staffBankKeys.all,
+    predicate: (query) => !isDetail(query.queryKey),
+  });
+  const cache = client.getQueryCache();
+  const drop = () => client.removeQueries({ queryKey: detailKey, exact: true });
+  const unused = () =>
+    (cache.find({ queryKey: detailKey, exact: true })?.getObserversCount() ?? 0) === 0;
+  if (unused()) {
+    drop();
+    return;
+  }
+  const stop = cache.subscribe((event) => {
+    if (event.type !== "observerRemoved" || !isDetail(event.query.queryKey) || !unused()) return;
+    stop();
+    drop();
+  });
+}
+
 const NOUN: Record<ReviewKind, [string, string]> = {
   question: ["question", "questions"],
   company: ["company", "companies"],
@@ -101,7 +134,9 @@ export function reviewDoneMessage(kind: ReviewKind, result: ReviewResult): strin
 export function hiddenWarning(result: ReviewResult): string | null {
   if (result.status !== "approved" || result.hidden_by_company <= 0) return null;
   const n = result.hidden_by_company;
-  return `Approved, but ${n} ${n === 1 ? "is" : "are"} still hidden: their company is not approved yet.`;
+  return n === 1
+    ? "Approved, but 1 is still hidden: its company is not approved yet."
+    : `Approved, but ${n} are still hidden: their company is not approved yet.`;
 }
 
 /** What to say when a review call failed. A review is all or nothing. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
@@ -13,6 +13,7 @@ import { DataTable, type Column } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 import { api, unwrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { useSingleMutation } from "@/lib/use-single-mutation";
 
 import { messageOf } from "../content/shared/api-errors";
 import { plural } from "../format";
@@ -185,7 +186,7 @@ export function ImportScreen() {
   const [sizeProblem, setSizeProblem] = useState<string | null>(null);
   const [result, setResult] = useState<ImportResult | null>(null);
 
-  const run = useMutation({
+  const run = useSingleMutation({
     mutationFn: (dryRun: boolean) =>
       unwrap(api.POST("/api/v1/admin/question-bank/import", { body: importBody(read, dryRun) })),
     onSuccess: (report) => {

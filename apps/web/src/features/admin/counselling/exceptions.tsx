@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -19,6 +19,7 @@ import {
   formatClockTime,
   indiaToday,
 } from "@/features/counselling/lib/time";
+import { useSingleMutation } from "@/lib/use-single-mutation";
 
 import { counsellingKeys, hoursApi, type AvailabilityException, type Scope } from "./api";
 import {
@@ -88,7 +89,7 @@ function ExceptionForm({
   });
   const timed = kind === "extra" || !wholeDay;
 
-  const save = useMutation({
+  const save = useSingleMutation({
     mutationFn: (values: ExceptionValues) => {
       const body = exceptionBody(values);
       return entry
@@ -253,7 +254,7 @@ function ExceptionDialog({ scope, entry }: { scope: Scope; entry?: AvailabilityE
 function DeleteException({ scope, entry }: { scope: Scope; entry: AvailabilityException }) {
   const toast = useToast();
   const client = useQueryClient();
-  const remove = useMutation({
+  const remove = useSingleMutation({
     mutationFn: () => hoursApi(scope).deleteException(entry.id),
     onSuccess: () => toast.success("Removed."),
     onSettled: () => {

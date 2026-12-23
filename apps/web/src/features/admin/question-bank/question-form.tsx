@@ -16,6 +16,7 @@ import {
   QUESTION_KINDS,
 } from "@/features/question-bank/format";
 import { api, unwrap } from "@/lib/api/client";
+import { useSingleFlight } from "@/lib/use-single-mutation";
 
 import { applyFieldErrors, codeOf, messageOf } from "../content/shared/api-errors";
 import { SelectField, TextField, TextareaField } from "../content/shared/fields";
@@ -282,24 +283,27 @@ export function QuestionForm({
     setCorrect("");
   }
 
-  const submit = handleSubmit(async (values) => {
-    try {
-      await onSubmit(values);
-      reset(values);
-    } catch (error) {
-      if (codeOf(error) === "question_exists") {
-        setError("prompt", {
-          type: "server",
-          message:
-            "This question is already in the bank for this company. Open the existing one instead of adding it again.",
-        });
-        return;
+  const once = useSingleFlight();
+  const submit = handleSubmit((values) =>
+    once(async () => {
+      try {
+        await onSubmit(values);
+        reset(values);
+      } catch (error) {
+        if (codeOf(error) === "question_exists") {
+          setError("prompt", {
+            type: "server",
+            message:
+              "This question is already in the bank for this company. Open the existing one instead of adding it again.",
+          });
+          return;
+        }
+        if (!applyFieldErrors(error, setError, SERVER_FIELDS)) {
+          setError("root", { message: messageOf(error) });
+        }
       }
-      if (!applyFieldErrors(error, setError, SERVER_FIELDS)) {
-        setError("root", { message: messageOf(error) });
-      }
-    }
-  });
+    }),
+  );
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="flex flex-col gap-5">
@@ -334,6 +338,11 @@ export function QuestionForm({
           hint={companyId === "" ? "Rounds belong to a company." : undefined}
           error={errors.round_id?.message}
           {...register("round_id")}
+          // Controlled on purpose. The question's own round is on the list
+          // from the start as a placeholder option; when the company's rounds
+          // arrive that option is swapped for the real one, and an
+          // uncontrolled select would fall back to "No round" at that moment.
+          value={roundId}
         >
           <option value="">No round</option>
           {roundId && !(rounds.data ?? []).some((r) => r.id === roundId) ? (
@@ -444,6 +453,7 @@ export function QuestionForm({
                 <Button
                   variant="ghost"
                   size="icon"
+                  className="shrink-0"
                   aria-label={`Remove option ${LETTERS[index]}`}
                   onClick={() => removeOption(index)}
                 >

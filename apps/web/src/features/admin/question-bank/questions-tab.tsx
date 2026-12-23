@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Inbox } from "lucide-react";
+import { Inbox, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
@@ -21,6 +21,7 @@ import {
 } from "@/features/question-bank/format";
 import { QuestionLabel } from "@/features/question-bank/question-view";
 import { api, unwrap } from "@/lib/api/client";
+import { cn } from "@/lib/utils";
 
 import { FilterSelect } from "../filter-select";
 import { SearchBox } from "../search-box";
@@ -80,10 +81,12 @@ export function togglePage(
 function SelectPage({
   pageIds,
   selected,
+  disabled,
   onChange,
 }: {
   pageIds: string[];
   selected: ReadonlySet<string>;
+  disabled: boolean;
   onChange: (next: Set<string>) => void;
 }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -99,6 +102,7 @@ function SelectPage({
         type="checkbox"
         className="size-5 shrink-0 accent-(--accent)"
         checked={all}
+        disabled={disabled}
         onChange={(event) => onChange(togglePage(selected, pageIds, event.target.checked))}
       />
       Select all {pageIds.length} on this page
@@ -112,6 +116,11 @@ export function QuestionsTab() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [last, setLast] = useState<ReviewResult | null>(null);
   const companies = useCompanyOptions();
+  // After a bulk review the reviewed rows leave the list and the buttons that
+  // were pressed switch off, which would drop the keyboard focus to the top of
+  // the page. Once the list has reloaded, focus is put on the list itself.
+  const listRegion = useRef<HTMLElement>(null);
+  const focusListNext = useRef(false);
 
   const query = useQuery({
     queryKey: [...staffBankKeys.questions, filters],
@@ -124,12 +133,24 @@ export function QuestionsTab() {
     placeholderData: keepPreviousData,
   });
 
+  // `dataUpdatedAt` moves on every answer, also one that arrives so fast (or
+  // is so alike) that neither the data nor "is fetching" is seen to change.
+  const { dataUpdatedAt, errorUpdatedAt, isFetching: loading } = query;
+  useEffect(() => {
+    if (!focusListNext.current || loading) return;
+    focusListNext.current = false;
+    listRegion.current?.focus();
+  }, [dataUpdatedAt, errorUpdatedAt, loading]);
+
   // A selection belongs to one view of the list. Paging keeps it; a new filter drops it.
   const choose = (patch: Partial<StaffQuestionFilters>, options?: { replace?: boolean }) => {
     setSelected(new Set());
     setLast(null);
     setFilters({ ...patch, page: 1 }, options);
   };
+  // The rows on screen are the previous list while another one loads: they
+  // are shown subdued and cannot be picked or reviewed until it arrives.
+  const switching = query.isPlaceholderData;
   const toggle = (id: string, on: boolean) => setSelected((now) => togglePage(now, [id], on));
   const filtered = questionsFiltered(filters);
   const ids = [...selected];
@@ -148,6 +169,7 @@ export function QuestionsTab() {
             className="mt-0.5 size-5 shrink-0 accent-(--accent)"
             aria-label={`Select question: ${excerpt(q.prompt, 60)}`}
             checked={selected.has(q.id)}
+            disabled={switching}
             onChange={(event) => toggle(q.id, event.target.checked)}
           />
           <Link
@@ -280,102 +302,123 @@ export function QuestionsTab() {
 
       <HiddenWarning result={last} />
 
-      <QueryState
-        query={query}
-        what="question list"
-        isEmpty={(data) => data.items.length === 0 && selected.size === 0}
-        empty={
-          <EmptyState
-            icon={<Inbox aria-hidden="true" />}
-            title={filtered ? "Nothing matches these filters" : "No drafts are waiting for review"}
-            description={
-              filtered
-                ? "Try a different status, company or search."
-                : "New questions arrive here as drafts when an admin imports them or someone adds one by hand."
-            }
-            action={
-              filters.page > 1 ? (
-                <Button variant="secondary" onClick={() => setFilters({ page: 1 })}>
-                  Back to the first page
-                </Button>
-              ) : undefined
-            }
-          />
-        }
+      <section
+        ref={listRegion}
+        tabIndex={-1}
+        aria-label="Questions to review"
+        className="flex flex-col gap-4"
       >
-        {(data) => (
-          <div className="flex flex-col gap-4" aria-busy={query.isPlaceholderData || undefined}>
-            <QuestionLabel label={data.label} />
+        <QueryState
+          query={query}
+          what="question list"
+          isEmpty={(data) => data.items.length === 0 && selected.size === 0}
+          empty={
+            <EmptyState
+              icon={<Inbox aria-hidden="true" />}
+              title={
+                filtered ? "Nothing matches these filters" : "No drafts are waiting for review"
+              }
+              description={
+                filtered
+                  ? "Try a different status, company or search."
+                  : "New questions arrive here as drafts when an admin imports them or someone adds one by hand."
+              }
+              action={
+                filters.page > 1 ? (
+                  <Button variant="secondary" onClick={() => setFilters({ page: 1 })}>
+                    Back to the first page
+                  </Button>
+                ) : undefined
+              }
+            />
+          }
+        >
+          {(data) => (
             <div
-              role="group"
-              aria-label="Review the selected questions"
-              className="border-border bg-surface flex flex-col gap-2 rounded-lg border p-3"
+              className={cn("flex flex-col gap-4 transition-opacity", switching && "opacity-50")}
+              aria-busy={switching || undefined}
             >
-              <div className="flex flex-wrap items-center justify-between gap-x-4">
-                <SelectPage
-                  pageIds={data.items.map((q) => q.id)}
-                  selected={selected}
-                  onChange={setSelected}
-                />
-                <p role="status" className="text-sm">
-                  {selected.size === 0
-                    ? `${countOf("question", data.page.total)} in this list`
-                    : `${selected.size} selected`}
-                  {selected.size > 0 ? (
-                    <>
-                      {" "}
-                      <Button
-                        variant="link"
-                        className="h-auto p-0"
-                        onClick={() => setSelected(new Set())}
-                      >
-                        Clear selection
-                      </Button>
-                    </>
-                  ) : null}
+              {switching ? (
+                <p role="status" className="text-muted flex items-center gap-2 text-sm">
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                  Loading questions…
                 </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <ReviewButtons
-                  kind="question"
-                  ids={ids}
-                  about="the selected questions"
-                  onDone={(result) => {
-                    setSelected(new Set());
-                    setLast(result);
-                    if (filters.page > 1) setFilters({ page: 1 }, { replace: true });
-                  }}
-                />
-              </div>
-              {tooMany ? (
-                <Alert tone="warning">
-                  You can review up to {MAX_REVIEW_IDS} questions at a time. {selected.size} are
-                  selected: clear some first.
-                </Alert>
               ) : null}
+              <QuestionLabel label={data.label} />
+              <div
+                role="group"
+                aria-label="Review the selected questions"
+                className="border-border bg-surface flex flex-col gap-2 rounded-lg border p-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-x-4">
+                  <SelectPage
+                    pageIds={data.items.map((q) => q.id)}
+                    selected={selected}
+                    disabled={switching}
+                    onChange={setSelected}
+                  />
+                  <p role="status" className="text-sm">
+                    {selected.size === 0
+                      ? `${countOf("question", data.page.total)} in this list`
+                      : `${selected.size} selected`}
+                    {selected.size > 0 ? (
+                      <>
+                        {" "}
+                        <Button
+                          variant="link"
+                          className="h-auto p-0"
+                          onClick={() => setSelected(new Set())}
+                        >
+                          Clear selection
+                        </Button>
+                      </>
+                    ) : null}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <ReviewButtons
+                    kind="question"
+                    ids={switching ? [] : ids}
+                    about="the selected questions"
+                    returnFocusTo={() => listRegion.current}
+                    onDone={(result) => {
+                      focusListNext.current = true;
+                      setSelected(new Set());
+                      setLast(result);
+                      if (filters.page > 1) setFilters({ page: 1 }, { replace: true });
+                    }}
+                  />
+                </div>
+                {tooMany ? (
+                  <Alert tone="warning">
+                    You can review up to {MAX_REVIEW_IDS} questions at a time. {selected.size} are
+                    selected: clear some first.
+                  </Alert>
+                ) : null}
+              </div>
+              <DataTable
+                caption="Questions"
+                columns={columns}
+                rows={data.items}
+                rowKey={(q) => q.id}
+                actions={(q) => (
+                  <Button asChild size="sm" variant="secondary">
+                    <Link href={`/admin/question-bank/questions/${q.id}`}>
+                      Open<span className="sr-only"> question: {excerpt(q.prompt, 60)}</span>
+                    </Link>
+                  </Button>
+                )}
+              />
+              <Pagination
+                page={filters.page}
+                pageSize={filters.size}
+                total={data.page.total}
+                onPage={(page) => setFilters({ page })}
+              />
             </div>
-            <DataTable
-              caption="Questions"
-              columns={columns}
-              rows={data.items}
-              rowKey={(q) => q.id}
-              actions={(q) => (
-                <Button asChild size="sm" variant="secondary">
-                  <Link href={`/admin/question-bank/questions/${q.id}`}>
-                    Open<span className="sr-only"> question: {excerpt(q.prompt, 60)}</span>
-                  </Link>
-                </Button>
-              )}
-            />
-            <Pagination
-              page={filters.page}
-              pageSize={filters.size}
-              total={data.page.total}
-              onPage={(page) => setFilters({ page })}
-            />
-          </div>
-        )}
-      </QueryState>
+          )}
+        </QueryState>
+      </section>
     </div>
   );
 }

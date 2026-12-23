@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { LoadProblem } from "@/components/ui/state";
 import { UUID_PATTERN } from "@/features/admin/format";
+import { DeleteQuestionControl } from "@/features/admin/question-bank/admin-only/delete-controls";
 import { BackToBank } from "@/features/admin/question-bank/back-link";
 import { QuestionDetailScreen } from "@/features/admin/question-bank/question-detail";
 import { requireStaff } from "@/features/admin/require-role";
@@ -15,5 +16,11 @@ export default async function StaffQuestionPage({ params }: { params: Promise<{ 
   if (!UUID_PATTERN.test(id)) {
     return <LoadProblem kind="not_found" what="question" action={<BackToBank tab="questions" />} />;
   }
-  return <QuestionDetailScreen id={id} isAdmin={me.role === "admin"} />;
+  // Decided here, on the server: a trainer's page is sent without the control.
+  return (
+    <QuestionDetailScreen
+      id={id}
+      adminActions={me.role === "admin" ? <DeleteQuestionControl id={id} /> : null}
+    />
+  );
 }

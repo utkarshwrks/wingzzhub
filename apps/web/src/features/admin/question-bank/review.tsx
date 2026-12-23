@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, Undo2, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -12,6 +12,7 @@ import { Field, Textarea, fieldDescribedBy } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { api, unwrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { useSingleMutation } from "@/lib/use-single-mutation";
 
 import {
   bankHref,
@@ -51,7 +52,7 @@ function send(kind: ReviewKind, call: ReviewCall): Promise<ReviewResult> {
 export function useReview(kind: ReviewKind, onDone?: (result: ReviewResult) => void) {
   const client = useQueryClient();
   const toast = useToast();
-  return useMutation({
+  return useSingleMutation({
     mutationFn: (call: ReviewCall) => send(kind, call),
     onSuccess: (result) => {
       toast.success(reviewDoneMessage(kind, result));
@@ -69,7 +70,10 @@ export function HiddenWarning({ result }: { result: ReviewResult | null }) {
   return (
     <Alert tone="warning">
       {message}{" "}
-      <Link href={bankHref("companies")} className="font-semibold underline underline-offset-4">
+      <Link
+        href={bankHref("companies")}
+        className="touch-target inline-block font-semibold underline underline-offset-4"
+      >
         Go to Companies
       </Link>
     </Alert>
@@ -88,6 +92,7 @@ export function ReviewButtons({
   size = "md",
   about,
   onDone,
+  returnFocusTo,
 }: {
   kind: ReviewKind;
   ids: string[];
@@ -96,6 +101,12 @@ export function ReviewButtons({
   /** Read out after each button's name, to tell the rows of a list apart. */
   about?: string;
   onDone?: (result: ReviewResult) => void;
+  /**
+   * Where the keyboard goes when the reject dialog closes and the Reject
+   * button can no longer take it (a bulk review empties the selection, which
+   * switches the button off).
+   */
+  returnFocusTo?: () => HTMLElement | null;
 }) {
   const [rejecting, setRejecting] = useState(false);
   const [note, setNote] = useState("");
@@ -150,6 +161,8 @@ export function ReviewButtons({
         <DialogContent
           title={`Reject ${countOf(kind, ids.length)}?`}
           description="Students will not see it. A rejected row is never brought back by an import. You can send it back to draft later."
+          initialFocus={() => document.getElementById(`reject-note-${kind}`)}
+          returnFocusTo={returnFocusTo}
         >
           <form
             className="flex flex-col gap-4"

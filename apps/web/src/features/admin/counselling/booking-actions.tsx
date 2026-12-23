@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Check, UserX, X } from "lucide-react";
 import { useState } from "react";
 
@@ -13,6 +13,7 @@ import type { BookingStatus } from "@/features/counselling/lib/status";
 import { formatSessionTime } from "@/features/counselling/lib/time";
 import { api, unwrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { useSingleMutation } from "@/lib/use-single-mutation";
 
 import { counsellingKeys } from "./api";
 import { REASON_MAX, staffProblem } from "./rules";
@@ -50,7 +51,7 @@ export function CancelBooking({ booking }: { booking: ActionBooking }) {
   const problem = reasonProblem(reason);
   const shown = touched && problem ? problem : undefined;
 
-  const cancel = useMutation({
+  const cancel = useSingleMutation({
     mutationFn: () =>
       unwrap(
         api.POST("/api/v1/staff/counselling/bookings/{booking_id}/cancel", {
@@ -85,10 +86,14 @@ export function CancelBooking({ booking }: { booking: ActionBooking }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="secondary" size="sm" className="h-11">
+        <Button
+          variant="secondary"
+          size="sm"
+          className="h-11"
+          aria-label={`Cancel, session with ${booking.student_name}`}
+        >
           <X aria-hidden="true" />
           Cancel
-          <span className="sr-only"> the session with {booking.student_name}</span>
         </Button>
       </DialogTrigger>
       <DialogContent
@@ -148,7 +153,7 @@ export function CancelBooking({ booking }: { booking: ActionBooking }) {
 export function OutcomeButtons({ booking }: { booking: ActionBooking }) {
   const toast = useToast();
   const client = useQueryClient();
-  const set = useMutation({
+  const set = useSingleMutation({
     mutationFn: (status: "completed" | "no_show") =>
       unwrap(
         api.POST("/api/v1/staff/counselling/bookings/{booking_id}/outcome", {
@@ -179,11 +184,11 @@ export function OutcomeButtons({ booking }: { booking: ActionBooking }) {
           className="h-11"
           loading={pending("completed")}
           disabled={set.isPending}
+          aria-label={`${booking.status === "no_show" ? "Change to completed" : "Mark completed"}, session with ${booking.student_name}`}
           onClick={() => set.mutate("completed")}
         >
           <Check aria-hidden="true" />
           {booking.status === "no_show" ? "Change to completed" : "Mark completed"}
-          <span className="sr-only">: session with {booking.student_name}</span>
         </Button>
       )}
       {booking.status === "no_show" ? null : (
@@ -193,11 +198,11 @@ export function OutcomeButtons({ booking }: { booking: ActionBooking }) {
           className="h-11"
           loading={pending("no_show")}
           disabled={set.isPending}
+          aria-label={`${booking.status === "completed" ? "Change to no-show" : "No-show"}, session with ${booking.student_name}`}
           onClick={() => set.mutate("no_show")}
         >
           <UserX aria-hidden="true" />
           {booking.status === "completed" ? "Change to no-show" : "No-show"}
-          <span className="sr-only">: session with {booking.student_name}</span>
         </Button>
       )}
     </>

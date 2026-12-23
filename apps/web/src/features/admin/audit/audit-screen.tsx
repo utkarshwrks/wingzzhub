@@ -24,7 +24,7 @@ import {
   parseAuditFilters,
   serializeAuditFilters,
 } from "./filters";
-import { actionLabel, entityName } from "./labels";
+import { actionLabel, entityLabel, entityName } from "./labels";
 
 type Entry = Schemas["AuditEntry"];
 
@@ -58,10 +58,6 @@ export function AuditDetails({ entry }: { entry: Entry }) {
     </details>
   );
 }
-
-const ENTITY_LABEL: Record<string, string> = Object.fromEntries(
-  AUDIT_ENTITIES.map((e) => [e.value, e.label]),
-);
 
 export const AUDIT_COLUMNS: Column<Entry>[] = [
   {
@@ -99,7 +95,7 @@ export const AUDIT_COLUMNS: Column<Entry>[] = [
     cell: (e) =>
       e.entity_type ? (
         <span>
-          {ENTITY_LABEL[e.entity_type] ?? e.entity_type}
+          {entityLabel(e.entity_type)}
           {/* The full id is under "Show details"; a name is shown when the entry has one. */}
           {entityName(e.details) ? (
             <span className="text-muted block text-sm break-words">{entityName(e.details)}</span>

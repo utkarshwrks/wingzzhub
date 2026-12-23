@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Plus, Upload } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -56,7 +56,10 @@ export function CountsHeader({ counts }: { counts: Counts | undefined }) {
       {hidden ? (
         <Alert tone="warning" live={false}>
           {hidden}{" "}
-          <Link href={bankHref("companies")} className="font-semibold underline underline-offset-4">
+          <Link
+            href={bankHref("companies")}
+            className="touch-target inline-block font-semibold underline underline-offset-4"
+          >
             Go to Companies
           </Link>
         </Alert>
@@ -70,7 +73,17 @@ export function CountsHeader({ counts }: { counts: Counts | undefined }) {
  * that was researched arrives as a draft; students see a row only after it is
  * approved here.
  */
-export function BankScreen({ tab, isAdmin }: { tab: BankTab; isAdmin: boolean }) {
+export function BankScreen({
+  tab,
+  adminActions,
+}: {
+  tab: BankTab;
+  /**
+   * Controls for admins only (the import link), rendered by the server page
+   * when the person is an admin. This screen never imports them.
+   */
+  adminActions?: ReactNode;
+}) {
   const counts = useQuery({
     queryKey: staffBankKeys.counts,
     queryFn: () => unwrap(api.GET("/api/v1/staff/question-bank/counts")),
@@ -89,14 +102,7 @@ export function BankScreen({ tab, isAdmin }: { tab: BankTab; isAdmin: boolean })
                 Add question
               </Link>
             </Button>
-            {isAdmin ? (
-              <Button asChild variant="secondary">
-                <Link href="/admin/question-bank/import">
-                  <Upload aria-hidden="true" />
-                  Import
-                </Link>
-              </Button>
-            ) : null}
+            {adminActions}
           </>
         }
       />

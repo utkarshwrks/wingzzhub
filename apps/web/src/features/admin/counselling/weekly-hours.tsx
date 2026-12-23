@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -13,6 +13,7 @@ import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/
 import { Checkbox, Field, fieldDescribedBy, Input, Select } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { formatClockTime } from "@/features/counselling/lib/time";
+import { useSingleMutation } from "@/lib/use-single-mutation";
 
 import { plural } from "../format";
 
@@ -68,7 +69,7 @@ function WindowForm({
     name: ["start_time", "end_time", "ends_midnight", "slot_minutes"],
   });
 
-  const save = useMutation({
+  const save = useSingleMutation({
     mutationFn: (values: WindowValues) => {
       const body = windowBody(values);
       return window
@@ -232,7 +233,7 @@ function DeleteWindow({
 }) {
   const toast = useToast();
   const client = useQueryClient();
-  const remove = useMutation({
+  const remove = useSingleMutation({
     mutationFn: () => hoursApi(scope).deleteWindow(window.id),
     onSuccess: () => {
       toast.success("Hours removed. Sessions already booked stay booked.");

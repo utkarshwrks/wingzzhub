@@ -1,7 +1,8 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
@@ -10,15 +11,27 @@ import { ConfirmButton } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/toast";
 import { api, unwrap } from "@/lib/api/client";
+import { useSingleMutation } from "@/lib/use-single-mutation";
 
-import { codeOf, messageOf } from "../content/shared/api-errors";
-import { plural } from "../format";
-
-import { staffBankKeys, type StaffCompany, type StaffRound } from "./data";
+import { codeOf, messageOf } from "../../content/shared/api-errors";
+import { plural } from "../../format";
+import {
+  bankHref,
+  refreshAfterDelete,
+  staffBankKeys,
+  type StaffCompany,
+  type StaffCompanyDetail,
+  type StaffRound,
+} from "../data";
+import { useRound } from "../round-context";
 
 /*
- * Deleting is for admins only. These controls are rendered only for an admin,
- * and the API refuses anyone else whatever the page shows.
+ * Deleting is for admins only, and so is this file: it sits in an
+ * `admin-only` folder, which only a server page under `src/app/admin` may
+ * import, and only in a branch that has checked the role. The page hands the
+ * rendered control to the screen as a slot, so the screens a trainer loads
+ * never import this code (`tests/unit/admin-only-imports.test.ts`). The API
+ * refuses anyone else whatever the page shows.
  */
 
 /** Deletes one question, with the marks students made on it. */
@@ -46,8 +59,10 @@ export function DeleteQuestionButton({ id, onDeleted }: { id: string; onDeleted:
           throw failure;
         }
         toast.success("The question was deleted.");
+        // Leave first, then refresh the lists: the deleted question itself is
+        // never asked for again.
         onDeleted();
-        void client.invalidateQueries({ queryKey: staffBankKeys.all });
+        refreshAfterDelete(client, staffBankKeys.question(id));
       }}
     >
       <Trash2 aria-hidden="true" />
@@ -118,7 +133,7 @@ export function DeleteCompanyButton({
   const toast = useToast();
   const [open, setOpen] = useState(false);
 
-  const remove = useMutation({
+  const remove = useSingleMutation({
     mutationFn: (force: boolean) =>
       unwrap(
         api.DELETE("/api/v1/admin/question-bank/companies/{company_id}", {
@@ -128,8 +143,10 @@ export function DeleteCompanyButton({
     onSuccess: () => {
       toast.success(`${company.name} was deleted.`);
       setOpen(false);
+      // Leave first, then refresh the lists: the deleted company itself is
+      // never asked for again.
       onDeleted();
-      void client.invalidateQueries({ queryKey: staffBankKeys.all });
+      refreshAfterDelete(client, staffBankKeys.company(company.id));
     },
     onError: (error) => {
       // Get the real number of questions before asking the stronger question.
@@ -200,4 +217,35 @@ export function DeleteCompanyButton({
       </DialogContent>
     </Dialog>
   );
+}
+
+/** The delete button of the question page, as the server page hands it to the screen. */
+export function DeleteQuestionControl({ id }: { id: string }) {
+  const router = useRouter();
+  return <DeleteQuestionButton id={id} onDeleted={() => router.push(bankHref("questions"))} />;
+}
+
+/**
+ * The delete button of the company page. The company is the one the page has
+ * already loaded: it is read from the same cache entry, never fetched here.
+ */
+export function DeleteCompanyControl({ id }: { id: string }) {
+  const router = useRouter();
+  const company = useQuery<StaffCompanyDetail>({
+    queryKey: staffBankKeys.company(id),
+    enabled: false,
+  });
+  if (!company.data) return null;
+  return (
+    <DeleteCompanyButton
+      company={company.data}
+      onDeleted={() => router.push(bankHref("companies"))}
+    />
+  );
+}
+
+/** The delete button of one round card. The card says which round through `RoundContext`. */
+export function DeleteRoundControl() {
+  const round = useRound();
+  return round ? <DeleteRoundButton round={round} /> : null;
 }

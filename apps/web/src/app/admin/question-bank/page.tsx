@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { ImportLink } from "@/features/admin/question-bank/admin-only/import-link";
 import { BankScreen } from "@/features/admin/question-bank/bank-screen";
 import { BANK_TABS } from "@/features/admin/question-bank/data";
 import { requireStaff } from "@/features/admin/require-role";
@@ -15,5 +16,6 @@ export default async function QuestionBankAdminPage({
   const me = await requireStaff();
   const { tab: asked } = await searchParams;
   const tab = BANK_TABS.find((candidate) => candidate === asked) ?? "questions";
-  return <BankScreen tab={tab} isAdmin={me.role === "admin"} />;
+  // Decided here, on the server: a trainer's page is sent without the control.
+  return <BankScreen tab={tab} adminActions={me.role === "admin" ? <ImportLink /> : null} />;
 }

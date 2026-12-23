@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { UserPlus } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -21,6 +21,7 @@ import { useToast } from "@/components/ui/toast";
 import { api, unwrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { formatDate } from "@/lib/utils";
+import { useSingleMutation } from "@/lib/use-single-mutation";
 
 import { errorMessage, fieldErrors, otherErrors } from "../format";
 import { adminKeys, type Schemas } from "../queries";
@@ -33,7 +34,7 @@ const ROLE_LABEL: Record<StaffRole, string> = { admin: "Admin", trainer: "Traine
 const ROLE_CAN: Record<StaffRole, string> = {
   admin: "can see and change everything: students, fees, content, quizzes and the team",
   trainer:
-    "can only review resumes and LinkedIn profiles, with no access to students, fees, content or the team",
+    "can review resumes and LinkedIn profiles, run their own counselling sessions and approve question-bank content, with no access to students, fees, course content or the team",
 };
 
 /** Plain words for the refusals the team routes give. */
@@ -92,7 +93,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
     defaultValues: { full_name: "", email: "", role: "trainer" },
   });
 
-  const create = useMutation({
+  const create = useSingleMutation({
     // The answer carries a one-time password: it is dropped from the request
     // cache the moment this view lets go of it, not kept for minutes.
     gcTime: 0,
@@ -116,7 +117,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
       }
     },
   });
-  const grant = useMutation({
+  const grant = useSingleMutation({
     mutationFn: (values: Pick<InviteValues, "email" | "role">) =>
       unwrap(api.POST("/api/v1/admin/team/grant", { body: values })),
     onSuccess: (member) => {
@@ -246,7 +247,7 @@ function MemberActions({ member }: { member: Member }) {
     void refresh();
   };
 
-  const change = useMutation({
+  const change = useSingleMutation({
     mutationFn: () =>
       unwrap(api.POST("/api/v1/admin/team/grant", { body: { user_id: member.id, role: other } })),
     onSuccess: () => {
@@ -255,7 +256,7 @@ function MemberActions({ member }: { member: Member }) {
     },
     onError: failed,
   });
-  const remove = useMutation({
+  const remove = useSingleMutation({
     mutationFn: () =>
       unwrap(
         api.DELETE("/api/v1/admin/team/{user_id}", { params: { path: { user_id: member.id } } }),
@@ -334,7 +335,7 @@ export function TeamScreen() {
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Team"
-        description="The people who run WINGZHub. Admins manage everything; trainers only review submissions."
+        description="The people who run WINGZHub. Admins manage everything. Trainers review resumes and LinkedIn profiles, hold counselling sessions and approve question-bank content."
       />
       <Card>
         <CardHeader>

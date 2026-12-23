@@ -191,7 +191,7 @@ export function AdminDashboard({
               <dd className="text-success shrink-0 text-base font-bold tabular-nums sm:text-xl">
                 <Link
                   href="/admin/fees?view=payments"
-                  className="underline-offset-4 hover:underline"
+                  className="touch-target inline-flex items-center justify-end underline-offset-4 hover:underline"
                 >
                   {formatInr(overview.fees_collected)}
                 </Link>
@@ -200,7 +200,10 @@ export function AdminDashboard({
             <div className={feeFigure}>
               <dt className="text-muted text-sm">Due</dt>
               <dd className="shrink-0 text-base font-bold tabular-nums sm:text-xl">
-                <Link href="/admin/fees?state=due" className="underline-offset-4 hover:underline">
+                <Link
+                  href="/admin/fees?state=due"
+                  className="touch-target inline-flex items-center justify-end underline-offset-4 hover:underline"
+                >
                   {formatInr(overview.fees_pending)}
                 </Link>
               </dd>

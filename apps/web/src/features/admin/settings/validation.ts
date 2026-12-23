@@ -28,8 +28,27 @@ export function checkSettingValue(
   return { ok: true, value };
 }
 
-/** "booking_max_upcoming" as "Booking max upcoming", for a row's heading. */
+/** Headings for the settings the API has today, in plain words. */
+export const SETTING_TITLES: Record<string, string> = {
+  counselling_max_upcoming: "Sessions a student can have booked at one time",
+  counselling_max_per_week: "Sessions a student can have in one week",
+  counselling_max_bookings_per_day: "Bookings a student can make in a day",
+  counselling_min_notice_minutes: "Notice needed to book a session",
+  counselling_cancel_cutoff_minutes: "Latest time to cancel or move a session",
+  counselling_max_reschedules: "Times a session can be moved",
+  counselling_horizon_days: "How far ahead sessions can be booked",
+  ai_daily_mock_interview: "AI mock interviews a student can start in a day",
+  ai_daily_extempore: "AI extempore rounds a student can start in a day",
+  ai_max_turns: "Answers in one AI practice session",
+};
+
+/**
+ * A row's heading. A setting this screen does not know yet (a newer API) is
+ * shown from its key, "booking_max_upcoming" as "Booking max upcoming".
+ */
 export function settingTitle(key: string): string {
+  const known = SETTING_TITLES[key];
+  if (known) return known;
   const words = key.replace(/_/g, " ").trim();
   return words ? words[0]!.toUpperCase() + words.slice(1) : key;
 }

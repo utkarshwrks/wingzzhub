@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 
 import { Alert } from "@/components/ui/alert";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox, Field, fieldDescribedBy, Input, Textarea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { ApiError } from "@/lib/api/errors";
+import { useSingleMutation } from "@/lib/use-single-mutation";
 
 import { fieldErrors } from "../format";
 
@@ -17,7 +18,7 @@ import { MEETING_LINK_REQUIRED, profileSchema, staffProblem, type ProfileValues 
 
 const BIO_HINT = "Students see this when they choose a trainer.";
 const LINK_HINT =
-  "The video call link for your sessions. It must start with https:// and is shown only to a student who has booked.";
+  "The video call link for your sessions, for example https://meet.google.com/abc-defg-hij. It must start with https:// and is shown only to a student who has booked.";
 
 /** Bio, meeting link and whether bookings are open, for one trainer. */
 export function ProfileForm({ scope, profile }: { scope: Scope; profile: TrainerProfile }) {
@@ -40,7 +41,7 @@ export function ProfileForm({ scope, profile }: { scope: Scope; profile: Trainer
     mode: "onTouched",
   });
 
-  const save = useMutation({
+  const save = useSingleMutation({
     mutationFn: (values: ProfileValues) =>
       hoursApi(scope).saveProfile({
         bio: values.bio.trim(),
@@ -70,7 +71,10 @@ export function ProfileForm({ scope, profile }: { scope: Scope; profile: Trainer
       if (fields.meeting_url) {
         setError(
           "meeting_url",
-          { message: "Enter a full link that starts with https://" },
+          {
+            message:
+              "This link was not accepted. Use a full https:// link that goes straight to the meeting site, with no @ sign before the site name.",
+          },
           { shouldFocus: true },
         );
       }

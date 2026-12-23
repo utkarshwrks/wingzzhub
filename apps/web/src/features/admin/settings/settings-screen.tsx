@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import { useState } from "react";
 
@@ -10,6 +10,7 @@ import { QueryState } from "@/components/ui/query-state";
 import { useToast } from "@/components/ui/toast";
 import { api, unwrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { useSingleMutation } from "@/lib/use-single-mutation";
 
 import { formatDateTime } from "../format";
 import type { Schemas } from "../queries";
@@ -40,7 +41,7 @@ export function SettingRow({ setting }: { setting: Setting }) {
   const inputId = `setting-${setting.key}`;
   const check = checkSettingValue(text, setting);
 
-  const save = useMutation({
+  const save = useSingleMutation({
     mutationFn: (value: number) =>
       unwrap(
         api.PUT("/api/v1/admin/settings/{key}", {
@@ -142,10 +143,15 @@ export function SettingRow({ setting }: { setting: Setting }) {
           <p className="text-lg font-semibold tabular-nums">
             {withUnit(setting.value, setting.unit)}
           </p>
-          <Button variant="secondary" size="sm" className="h-11" onClick={open}>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="h-11"
+            aria-label={`Change, ${settingTitle(setting.key)}`}
+            onClick={open}
+          >
             <Pencil aria-hidden="true" />
             Change
-            <span className="sr-only">: {settingTitle(setting.key)}</span>
           </Button>
         </div>
       )}

@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 
 import { LoadProblem } from "@/components/ui/state";
 import { UUID_PATTERN } from "@/features/admin/format";
+import {
+  DeleteCompanyControl,
+  DeleteRoundControl,
+} from "@/features/admin/question-bank/admin-only/delete-controls";
 import { BackToBank } from "@/features/admin/question-bank/back-link";
 import { CompanyDetailScreen } from "@/features/admin/question-bank/company-detail";
 import { requireStaff } from "@/features/admin/require-role";
@@ -15,5 +19,13 @@ export default async function StaffCompanyPage({ params }: { params: Promise<{ i
   if (!UUID_PATTERN.test(id)) {
     return <LoadProblem kind="not_found" what="company" action={<BackToBank tab="companies" />} />;
   }
-  return <CompanyDetailScreen id={id} isAdmin={me.role === "admin"} />;
+  // Decided here, on the server: a trainer's page is sent without the controls.
+  const admin = me.role === "admin";
+  return (
+    <CompanyDetailScreen
+      id={id}
+      adminActions={admin ? <DeleteCompanyControl id={id} /> : null}
+      roundAdminActions={admin ? <DeleteRoundControl /> : null}
+    />
+  );
 }

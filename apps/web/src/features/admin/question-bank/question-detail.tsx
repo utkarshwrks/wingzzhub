@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -14,7 +14,6 @@ import { SourceLine } from "@/features/question-bank/source-line";
 import { api, unwrap } from "@/lib/api/client";
 
 import { bankHref, staffBankKeys, type ReviewResult, type StaffQuestion } from "./data";
-import { DeleteQuestionButton } from "./delete-controls";
 import {
   createQuestionBody,
   QuestionForm,
@@ -82,9 +81,18 @@ export function SourcePanel({ question }: { question: StaffQuestion }) {
   );
 }
 
-export function QuestionDetailScreen({ id, isAdmin }: { id: string; isAdmin: boolean }) {
+export function QuestionDetailScreen({
+  id,
+  adminActions,
+}: {
+  id: string;
+  /**
+   * Controls for admins only (delete), rendered by the server page when the
+   * person is an admin. This screen never imports them.
+   */
+  adminActions?: ReactNode;
+}) {
   const client = useQueryClient();
-  const router = useRouter();
   const toast = useToast();
   const [last, setLast] = useState<ReviewResult | null>(null);
   const label = useBankLabel();
@@ -153,12 +161,7 @@ export function QuestionDetailScreen({ id, isAdmin }: { id: string; isAdmin: boo
                     current={question.status}
                     onDone={setLast}
                   />
-                  {isAdmin ? (
-                    <DeleteQuestionButton
-                      id={question.id}
-                      onDeleted={() => router.push(bankHref("questions"))}
-                    />
-                  ) : null}
+                  {adminActions}
                 </div>
                 <HiddenWarning result={last} />
               </div>

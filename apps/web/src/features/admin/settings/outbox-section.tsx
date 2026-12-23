@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MailCheck, Send } from "lucide-react";
 import { useState } from "react";
 
@@ -12,6 +12,7 @@ import { QueryState } from "@/components/ui/query-state";
 import { EmptyState } from "@/components/ui/state";
 import { DataTable, type Column } from "@/components/ui/table";
 import { api, unwrap } from "@/lib/api/client";
+import { useSingleMutation } from "@/lib/use-single-mutation";
 
 import { FilterSelect } from "../filter-select";
 import { errorMessage, formatDateTime } from "../format";
@@ -84,7 +85,7 @@ export function OutboxSection() {
     placeholderData: keepPreviousData,
   });
 
-  const send = useMutation({
+  const send = useSingleMutation({
     mutationFn: () =>
       unwrap(api.POST("/api/v1/admin/outbox/send", { body: { limit: SEND_LIMIT } })),
     onSettled: () => {

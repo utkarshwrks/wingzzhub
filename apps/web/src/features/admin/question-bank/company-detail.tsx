@@ -3,8 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,18 +32,18 @@ import {
   type StaffCompanyDetail,
   type StaffRound,
 } from "./data";
-import { DeleteCompanyButton, DeleteRoundButton } from "./delete-controls";
 import { HiddenWarning, ReviewButtons } from "./review";
+import { RoundContext } from "./round-context";
 import { EditedMark, HiddenReason, ReviewHistory, StatusBadge } from "./status";
 
 function RoundCard({
   round,
-  isAdmin,
+  adminActions,
   onEdit,
   onReviewed,
 }: {
   round: StaffRound;
-  isAdmin: boolean;
+  adminActions?: ReactNode;
   onEdit: () => void;
   onReviewed: (result: ReviewResult) => void;
 }) {
@@ -100,16 +99,31 @@ function RoundCard({
           <Pencil aria-hidden="true" />
           Edit<span className="sr-only"> {round.name}</span>
         </Button>
-        {isAdmin ? <DeleteRoundButton round={round} /> : null}
+        {adminActions ? (
+          <RoundContext.Provider value={round}>{adminActions}</RoundContext.Provider>
+        ) : null}
       </div>
     </li>
   );
 }
 
 /** One company for review: its guide, its rounds, and the buttons that decide what students see. */
-export function CompanyDetailScreen({ id, isAdmin }: { id: string; isAdmin: boolean }) {
+export function CompanyDetailScreen({
+  id,
+  adminActions,
+  roundAdminActions,
+}: {
+  id: string;
+  /**
+   * Controls for admins only, rendered by the server page when the person is
+   * an admin: one for the company (delete), and one drawn in every round card
+   * (delete round), which finds its round through `RoundContext`. This screen
+   * never imports them.
+   */
+  adminActions?: ReactNode;
+  roundAdminActions?: ReactNode;
+}) {
   const client = useQueryClient();
-  const router = useRouter();
   const toast = useToast();
   const [editing, setEditing] = useState<StaffRound | null>(null);
   const [last, setLast] = useState<ReviewResult | null>(null);
@@ -191,12 +205,7 @@ export function CompanyDetailScreen({ id, isAdmin }: { id: string; isAdmin: bool
                     className="flex flex-wrap gap-2"
                   >
                     <ReviewButtons kind="company" ids={[company.id]} current={company.status} />
-                    {isAdmin ? (
-                      <DeleteCompanyButton
-                        company={company}
-                        onDeleted={() => router.push(bankHref("companies"))}
-                      />
-                    ) : null}
+                    {adminActions}
                   </div>
                   <ReviewHistory row={company} />
                 </CardBody>
@@ -220,7 +229,7 @@ export function CompanyDetailScreen({ id, isAdmin }: { id: string; isAdmin: bool
                   </dl>
                   <Link
                     href={`/admin/question-bank?status=all&company=${company.id}`}
-                    className="text-accent self-start text-sm font-semibold underline underline-offset-4"
+                    className="touch-target text-accent inline-flex items-center self-start text-sm font-semibold underline underline-offset-4"
                   >
                     See this company&apos;s questions
                   </Link>
@@ -254,7 +263,7 @@ export function CompanyDetailScreen({ id, isAdmin }: { id: string; isAdmin: bool
                     <RoundCard
                       key={round.id}
                       round={round}
-                      isAdmin={isAdmin}
+                      adminActions={roundAdminActions}
                       onEdit={() => setEditing(round)}
                       onReviewed={setLast}
                     />

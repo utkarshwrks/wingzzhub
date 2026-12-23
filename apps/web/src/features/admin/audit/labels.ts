@@ -13,6 +13,8 @@ export const ACTION_LABELS: Record<string, string> = {
   "student.updated": "Edited a student",
   "student.blocked": "Blocked a student",
   "student.unblocked": "Unblocked a student",
+  "account.blocked": "Blocked an account",
+  "account.unblocked": "Unblocked an account",
   "student.password_reset": "Reset a student's password",
   "student.devices_reset": "Reset a student's devices",
   "student.device_removed": "Removed a student's device",
@@ -73,9 +75,65 @@ export const ACTION_LABELS: Record<string, string> = {
   "library.deleted": "Deleted a library item",
   "library.reordered": "Reordered the library",
 
+  "availability.added": "Added weekly counselling hours",
+  "availability.updated": "Changed weekly counselling hours",
+  "availability.deleted": "Removed weekly counselling hours",
+  "availability_exception.added": "Added time off or extra hours",
+  "availability_exception.updated": "Changed time off or extra hours",
+  "availability_exception.deleted": "Removed time off or extra hours",
+  "trainer_profile.updated": "Edited a trainer's counselling profile",
+  "booking.cancelled_by_staff": "Cancelled a counselling session",
+  "booking.outcome_set": "Marked a counselling session as completed or no-show",
+  "bookings.exported": "Downloaded the bookings list",
+  "outbox.send_requested": "Asked for waiting emails to be sent",
+
+  "question_bank.question_created": "Added a question to the bank",
+  "question_bank.question_updated": "Edited a question in the bank",
+  "question_bank.questions_reviewed": "Reviewed questions",
+  "question_bank.question_deleted": "Deleted a question from the bank",
+  "question_bank.company_updated": "Edited a company guide",
+  "question_bank.companies_reviewed": "Reviewed company guides",
+  "question_bank.company_deleted": "Deleted a company guide",
+  "question_bank.round_updated": "Edited a company round",
+  "question_bank.rounds_reviewed": "Reviewed company rounds",
+  "question_bank.round_deleted": "Deleted a company round",
+  "question_bank.imported": "Imported questions and company guides",
+
   "feature.updated": "Changed who can use a feature",
   "setting.updated": "Changed a setting",
+  "old_data.migrated": "Brought in data from the old app",
 };
+
+/** Plain names for the kinds of thing an entry can be about. */
+export const ENTITY_LABELS: Record<string, string> = {
+  profile: "Person",
+  payment: "Payment",
+  submission: "Submission",
+  course: "Course",
+  module: "Module",
+  lesson: "Lesson",
+  lesson_asset: "Lesson file",
+  quiz: "Quiz",
+  library_item: "Library item",
+  upload: "Upload",
+  booking: "Counselling session",
+  trainer_profile: "Trainer profile",
+  trainer_availability: "Weekly hours",
+  trainer_availability_exception: "Time off or extra hours",
+  question: "Question",
+  company: "Company",
+  company_round: "Company round",
+  feature: "Feature",
+  setting: "Setting",
+};
+
+/** The name of a kind of thing; an unknown one is shown as words, never hidden. */
+export function entityLabel(type: string): string {
+  const known = ENTITY_LABELS[type];
+  if (known) return known;
+  const words = type.replace(/_/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : type;
+}
 
 /** The words for an action, or the code itself when it is not a known one. */
 export function actionLabel(action: string): string {

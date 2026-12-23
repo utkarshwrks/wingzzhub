@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { addDays, isCalendarDate, minutesOfDay } from "@/features/counselling/lib/time";
+import { isPlainHttpsLink } from "@/features/home/access";
 import { ApiError } from "@/lib/api/errors";
 
 import type { Schemas } from "../queries";
@@ -61,21 +62,33 @@ export function checkSpan(start: string, end: string, slotMinutes: number): Span
   return { ok: true, slots: length / slotMinutes };
 }
 
-/** Why a meeting link would be refused, or null when it is fine (or empty). */
+/**
+ * Why a meeting link would be refused, or null when it is fine (or empty).
+ *
+ * The API accepts only a link whose shown host is the host opened: https, a
+ * plain dotted host in ASCII, no `user@` part, no backslash, nothing but
+ * printable ASCII after the host. The same rule is applied here so the
+ * trainer hears about it while typing; the API has the last word.
+ */
 export function meetingLinkProblem(value: string): string | null {
   const text = value.trim();
   if (text === "") return null;
-  const message = "Enter a full link that starts with https://";
   if (text.length > LINK_MAX) return `Keep the link to ${LINK_MAX} characters or fewer.`;
-  const unsafe = [...text].some(
-    (c) => /\s/.test(c) || c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127,
-  );
-  if (!/^https:\/\//i.test(text) || unsafe) return message;
-  try {
-    const url = new URL(text);
-    if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return message;
-  } catch {
-    return message;
+  if (!/^https:\/\//i.test(text)) return "Enter a full link that starts with https://";
+  if (/\s/.test(text)) return "A link cannot have spaces in it.";
+  if (text.includes("\\")) return "Use forward slashes (/) only, not backslashes.";
+  const host = text.slice("https://".length).split(/[/?#]/, 1)[0] ?? "";
+  if (host.includes("@")) {
+    return "Remove the part before the @ sign. The link must go straight to the meeting site.";
+  }
+  if ([...text].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) > 126)) {
+    return "Use plain English letters, numbers and symbols only. Paste the link exactly as the meeting site gives it.";
+  }
+  if (!host.replace(/:\d*$/, "").includes(".")) {
+    return "The link needs a full site name, such as meet.google.com.";
+  }
+  if (!isPlainHttpsLink(text)) {
+    return "This link has something in it that is not allowed. Paste it again from the meeting site.";
   }
   return null;
 }
