@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ToastProvider } from "@/components/ui/toast";
 import {
@@ -35,7 +35,18 @@ const h = vi.hoisted(() => ({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     init: any;
   }) => { status?: number; body?: unknown } | Promise<{ status?: number; body?: unknown }>,
-  nav: { search: "", pushes: [] as string[], listeners: new Set<() => void>() },
+  nav: {
+    search: "",
+    pushes: [] as string[],
+    listeners: new Set<() => void>(),
+    /** True: the address has not caught up with a change yet (a slow navigation). */
+    lag: false,
+    /** Brings the address up to the last change. */
+    catchUp() {
+      this.search = (this.pushes.at(-1) ?? "").split("?")[1] ?? "";
+      this.listeners.forEach((listener) => listener());
+    },
+  },
 }));
 
 vi.mock("@/lib/api/client", async () => {
@@ -191,6 +202,28 @@ beforeEach(() => {
   h.nav.search = "";
   h.nav.pushes.length = 0;
   h.nav.listeners.clear();
+  h.nav.lag = false;
+});
+
+// The screens change the address with history.pushState/replaceState, which
+// Next.js follows without a trip to the server. Here it feeds the same store
+// the mocked `useSearchParams` reads.
+const historySpies: { mockRestore: () => void }[] = [];
+beforeEach(() => {
+  const go = (_state: unknown, _unused: string, url?: string | URL | null) => {
+    const href = String(url ?? "");
+    h.nav.pushes.push(href);
+    if (h.nav.lag) return;
+    h.nav.search = href.split("?")[1] ?? "";
+    h.nav.listeners.forEach((listener) => listener());
+  };
+  historySpies.push(
+    vi.spyOn(window.history, "pushState").mockImplementation(go),
+    vi.spyOn(window.history, "replaceState").mockImplementation(go),
+  );
+});
+afterEach(() => {
+  historySpies.splice(0).forEach((spy) => spy.mockRestore());
 });
 
 describe("question bank: the label", () => {
@@ -517,5 +550,162 @@ describe("question bank: marks", () => {
     fireEvent.click(within(card!).getByRole("button", { name: /^I know this/ }));
     expect(await screen.findByText(/no longer available/)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole("article")).not.toBeInTheDocument());
+  });
+});
+
+describe("question bank: a filter answers at once (A2)", () => {
+  /** A list request the test answers when it chooses to. */
+  function heldList(items: QuestionItem[]) {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return {
+      release,
+      answer: async (): Promise<Answer> => {
+        await gate;
+        return { body: { label: LABEL, items, next_after: null } };
+      },
+    };
+  }
+
+  it("shows the choice and asks the API before the address has caught up", async () => {
+    serve({ first: { items: [question(1), question(2)], next_after: null } });
+    renderScreen();
+    await cards();
+    const before = listCalls().length;
+
+    h.nav.lag = true;
+    fireEvent.change(screen.getByLabelText("Type"), { target: { value: "aptitude" } });
+    // The control keeps the new value: it does not snap back to the address.
+    expect(screen.getByLabelText("Type")).toHaveValue("aptitude");
+    expect(h.nav.search).toBe("");
+    await waitFor(() => expect(listCalls().length).toBe(before + 1));
+    expect(listCalls().at(-1)!.init.params.query.kind).toBe("aptitude");
+
+    // A second choice before the first has reached the address: both hold.
+    fireEvent.change(screen.getByLabelText("Difficulty"), { target: { value: "hard" } });
+    expect(screen.getByLabelText("Type")).toHaveValue("aptitude");
+    expect(screen.getByLabelText("Difficulty")).toHaveValue("hard");
+    expect(h.nav.pushes.at(-1)).toBe("/question-bank?kind=aptitude&difficulty=hard");
+
+    h.nav.catchUp();
+    expect(screen.getByLabelText("Type")).toHaveValue("aptitude");
+    expect(screen.getByLabelText("Difficulty")).toHaveValue("hard");
+  });
+
+  it("changes the address without asking the server for the page", async () => {
+    serve({ first: { items: [question(1)], next_after: null } });
+    renderScreen();
+    await cards();
+    fireEvent.change(screen.getByLabelText("Type"), { target: { value: "aptitude" } });
+    // history.pushState, which Next.js follows on the client. (router.push
+    // would run the server page again: that was the 3.5 second wait.)
+    expect(window.history.pushState).toHaveBeenCalledWith(null, "", "/question-bank?kind=aptitude");
+    const source = readFileSync(join(process.cwd(), "src/lib/use-url-state.ts"), "utf8");
+    expect(source).not.toMatch(/useRouter|router\.(push|replace)/);
+  });
+
+  it("follows the back button", async () => {
+    serve({ first: { items: [question(1)], next_after: null } });
+    renderScreen();
+    await cards();
+    h.nav.lag = true;
+    fireEvent.change(screen.getByLabelText("Type"), { target: { value: "aptitude" } });
+    expect(screen.getByLabelText("Type")).toHaveValue("aptitude");
+    // Back: the address stays as it was, and the control follows it.
+    fireEvent(window, new PopStateEvent("popstate"));
+    await waitFor(() => expect(screen.getByLabelText("Type")).toHaveValue(""));
+  });
+
+  it("says it is loading, and holds the old cards' buttons until the new list is in", async () => {
+    const next = heldList([question(3, { prompt: "A hard one" })]);
+    serve({ first: { items: [question(1), question(2)], next_after: "x" } }, (call) =>
+      call.path === "/api/v1/question-bank/questions" &&
+      call.init.params.query.difficulty === "hard"
+        ? next.answer()
+        : undefined,
+    );
+    renderScreen();
+    await cards();
+    expect(screen.queryByText("Loading questions…")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /^Show answer/ })[0]).toBeEnabled();
+
+    fireEvent.change(screen.getByLabelText("Difficulty"), { target: { value: "hard" } });
+
+    const status = await screen.findByText("Loading questions…");
+    expect(status).toHaveAttribute("role", "status");
+    expect(status.closest("[aria-busy='true']")).not.toBeNull();
+    // The old questions are still shown, subdued, and cannot be acted on.
+    const old = await cards();
+    expect(old).toHaveLength(2);
+    expect(old[0]!.closest(".opacity-50")).not.toBeNull();
+    for (const name of [/^Show answer/, /^I know this/, /^Bookmark/]) {
+      for (const button of screen.getAllByRole("button", { name })) expect(button).toBeDisabled();
+    }
+    // More of the old list cannot be asked for, and nothing claims it is complete.
+    expect(screen.queryByRole("button", { name: "Load more" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/That is all of them/)).not.toBeInTheDocument();
+    const posts = h.calls.filter((c) => c.method !== "GET").length;
+    fireEvent.click(screen.getAllByRole("button", { name: /^Show answer/ })[0]!);
+    expect(h.calls.filter((c) => c.method !== "GET")).toHaveLength(posts);
+    // The filter itself is not held: another choice can be made straight away.
+    expect(screen.getByLabelText("Difficulty")).toBeEnabled();
+    expect(screen.getByLabelText("Difficulty")).toHaveValue("hard");
+
+    next.release();
+    expect(await screen.findByText("A hard one")).toBeInTheDocument();
+    expect(screen.queryByText("Loading questions…")).not.toBeInTheDocument();
+    expect(document.querySelector("[aria-busy='true']")).toBeNull();
+    expect(screen.getByRole("button", { name: /^Show answer/ })).toBeEnabled();
+  });
+});
+
+describe("question bank: two taps send one request (A1)", () => {
+  const writes = (ending: string) =>
+    h.calls.filter((c) => c.method !== "GET" && c.path.endsWith(ending));
+
+  it("Show answer", async () => {
+    serve({ first: { items: [question(1)], next_after: null } });
+    renderScreen();
+    const [card] = await cards();
+    const show = within(card!).getByRole("button", { name: /^Show answer/ });
+    fireEvent.click(show);
+    fireEvent.click(show);
+    fireEvent.click(show);
+    expect(await within(card!).findByText(/Ten, because/)).toBeInTheDocument();
+    expect(writes("/reveal")).toHaveLength(1);
+  });
+
+  it("I know this and Bookmark: one save for each, however fast the taps", async () => {
+    serve({ first: { items: [question(1)], next_after: null } }, (call) =>
+      call.path.endsWith("/progress")
+        ? { body: { question_id: id(1), known: true, bookmarked: false } }
+        : undefined,
+    );
+    renderScreen();
+    const [card] = await cards();
+    const know = within(card!).getByRole("button", { name: /^I know this/ });
+    fireEvent.click(know);
+    fireEvent.click(know);
+    await waitFor(() => expect(writes("/progress")).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(writes("/progress")).toHaveLength(1);
+  });
+
+  it("names each card's buttons in one piece, starting with the words on them", async () => {
+    serve({ first: { items: [question(1)], next_after: null } });
+    renderScreen();
+    const [card] = await cards();
+    for (const button of within(card!).getAllByRole("button")) {
+      const name = button.getAttribute("aria-label")!;
+      expect(name).not.toMatch(/ : |\s{2,}/);
+      expect(name.startsWith(button.textContent!.trim())).toBe(true);
+    }
+    expect(
+      within(card!).getByRole("button", {
+        name: "Show answer, question: Question number 1: what is 20% of 50?",
+      }),
+    ).toBeInTheDocument();
   });
 });

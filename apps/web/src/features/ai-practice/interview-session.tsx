@@ -22,7 +22,7 @@ import {
   type SessionDetail,
 } from "./api";
 import { AnswerBox, appendSpeech } from "./answer-box";
-import { errorCode } from "./errors";
+import { DAILY_LIMIT_MID_SESSION, errorCode } from "./errors";
 import { InterviewFeedbackView } from "./feedback";
 import { AiGate, useAiProblems } from "./gate";
 import { ProblemAlert } from "./parts";
@@ -42,6 +42,8 @@ const backToPractice = (
     <Link href="/ai-practice">Back to AI practice</Link>
   </Button>
 );
+
+const ANSWER_ID = "ai-answer";
 
 interface Step {
   /** The number of the question waiting for an answer; null when none is. */
@@ -87,6 +89,10 @@ function Conversation({
   onFinished: (feedback: InterviewFeedback) => void;
 }) {
   const sessionId = session.id;
+  // Sending an answer disables the box, which drops the keyboard focus to the
+  // top of the page. When the next question arrives, focus goes back to the
+  // box so the student can go straight on typing.
+  const focusAnswerNext = useRef(false);
   const [step, setStep] = useState<Step>(() => stepFrom(session));
   const [muted, setMuted] = useState(false);
   // The answer reached the server although the next question did not come back.
@@ -165,6 +171,8 @@ function Conversation({
           if (finish || out.turn >= out.max_turns) await finishNow();
           return;
         }
+        // A spoken answer: leave focus alone, so a phone does not open its keyboard.
+        focusAnswerNext.current = seconds === 0;
         setStep({
           turn: out.next_turn,
           question: out.question,
@@ -199,6 +207,15 @@ function Conversation({
   const askAgain = () => {
     if (step.savedAnswer && step.answered > 0) sendTurn(step.answered, step.savedAnswer, false, 0);
   };
+
+  // Runs once the request is over and the box is enabled again.
+  const turnNow = step.turn;
+  const sending = action.pending !== null;
+  useEffect(() => {
+    if (!focusAnswerNext.current || sending || turnNow === null) return;
+    focusAnswerNext.current = false;
+    document.getElementById(ANSWER_ID)?.focus();
+  }, [turnNow, sending]);
 
   const problem = action.problem;
   const apiFieldError = problem?.kind === "invalid" ? (problem.fields.answer ?? null) : null;
@@ -272,7 +289,7 @@ function Conversation({
       {step.turn !== null ? (
         <>
           <AnswerBox
-            id="ai-answer"
+            id={ANSWER_ID}
             label="Your answer"
             value={draft}
             onChange={(value) => {
@@ -308,6 +325,7 @@ function Conversation({
           waitSeconds={action.waitSeconds}
           onRetry={action.retry}
           retrying={action.pending !== null}
+          message={problem.kind === "daily_limit" ? DAILY_LIMIT_MID_SESSION : undefined}
         />
       ) : null}
       <p role="status" className="text-muted min-h-6 text-sm">

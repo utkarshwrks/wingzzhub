@@ -8,6 +8,7 @@ import { slotRanges } from "./lib/time";
 export type Booking = components["schemas"]["Booking"];
 export type Slot = components["schemas"]["Slot"];
 export type Trainer = components["schemas"]["Trainer"];
+export type BookingLimits = components["schemas"]["BookingLimits"];
 
 /** How many sessions the list loads: the API's largest page. */
 export const BOOKINGS_LIMIT = 100;
@@ -21,6 +22,10 @@ export const counsellingKeys = {
   slotsFor: (trainerId: string | null, today: string, horizonDays: number) =>
     ["counselling", "slots", trainerId ?? "any", today, horizonDays] as const,
 };
+
+/** The booking rules and the student's own count, as the API has them now. */
+export const fetchLimits = (): Promise<BookingLimits> =>
+  unwrap(api.GET("/api/v1/counselling/limits"));
 
 /**
  * Every open slot from today to the booking horizon. The API searches a month

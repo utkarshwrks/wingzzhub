@@ -60,12 +60,15 @@ export function ProblemAlert({
   waitSeconds,
   onRetry,
   retrying = false,
+  message,
   children,
 }: {
   problem: Problem;
   waitSeconds: number;
   onRetry?: () => void;
   retrying?: boolean;
+  /** Wording for this place, when the general wording for the problem would be wrong here. */
+  message?: string;
   /** Extra plain-text detail under the message. */
   children?: ReactNode;
 }) {
@@ -73,7 +76,7 @@ export function ProblemAlert({
   return (
     <Alert tone={problem.kind === "in_progress" ? "info" : "danger"}>
       <div className="flex flex-col gap-2">
-        <p>{problem.message}</p>
+        <p>{message ?? problem.message}</p>
         {children}
         {problem.retryable && onRetry && problem.kind !== "in_progress" ? (
           <div className="flex flex-wrap items-center gap-3">

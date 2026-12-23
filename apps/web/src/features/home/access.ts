@@ -70,15 +70,69 @@ export function leaveIfDeviceError(error: unknown): boolean {
   return true;
 }
 
-/** Only https addresses are ever rendered as links. */
+/** Characters that make an address read differently from where it goes. */
+function hasUnsafeUrlCharacters(value: string): boolean {
+  if (value.includes("\\")) return true;
+  for (const char of value) {
+    const code = char.charCodeAt(0);
+    if (code <= 32 || code === 127) return true;
+  }
+  return false;
+}
+
+/** The part between "https://" and the first "/", "?" or "#". */
+function authorityOf(value: string): string {
+  return value.slice("https://".length).split(/[/?#]/, 1)[0] ?? "";
+}
+
+/**
+ * Only https addresses are ever rendered as links, and only ones whose shown
+ * host is the host opened: no `user@` part (`https://meet.google.com@evil.example`),
+ * no backslash (browsers read it as "/"), no space or control character.
+ */
 export function httpsUrl(value: string | null | undefined): string | null {
   if (!value || !/^https:\/\//i.test(value)) return null;
+  if (hasUnsafeUrlCharacters(value) || authorityOf(value).includes("@")) return null;
   try {
     const url = new URL(value);
-    return url.protocol === "https:" && url.hostname ? url.href : null;
+    if (url.protocol !== "https:" || !url.hostname || url.username || url.password) return null;
+    return url.href;
   } catch {
     return null;
   }
+}
+
+const PLAIN_HTTPS_LINK =
+  /^https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?::[0-9]{1,5})?(?:[/?#][\x21-\x7e]*)?$/i;
+const PLAIN_LINK_FORBIDDEN = /["<>\\]/;
+export const PLAIN_LINK_MAX = 500;
+
+/**
+ * The API's rule for a meeting link, word for word: https, a plain dotted
+ * ASCII host (a name in another script must be in its `xn--` form), no
+ * `user@`, no backslash, quote or angle bracket, nothing but printable ASCII
+ * after the host, 500 characters at most. The API and the database apply it
+ * and have the last word; this keeps a link they would refuse off the screen.
+ */
+export function isPlainHttpsLink(value: string): boolean {
+  return (
+    value.length <= PLAIN_LINK_MAX &&
+    !PLAIN_LINK_FORBIDDEN.test(value) &&
+    PLAIN_HTTPS_LINK.test(value)
+  );
+}
+
+/**
+ * A meeting link that may be shown as a "Join" link, with the host it really
+ * opens so the student can see where the button goes. Null for anything else.
+ */
+export function meetingLink(
+  value: string | null | undefined,
+): { href: string; host: string } | null {
+  if (!value || !isPlainHttpsLink(value)) return null;
+  const href = httpsUrl(value);
+  if (!href) return null;
+  return { href, host: new URL(href).hostname };
 }
 
 /** UUID path segments are checked before they reach the API, so a mistyped link is "not found". */

@@ -3,12 +3,11 @@
 import {
   keepPreviousData,
   useInfiniteQuery,
-  useMutation,
   useQuery,
   useQueryClient,
   type InfiniteData,
 } from "@tanstack/react-query";
-import { FilterX, MessagesSquare } from "lucide-react";
+import { FilterX, LoaderCircle, MessagesSquare } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
@@ -19,6 +18,8 @@ import { useToast } from "@/components/ui/toast";
 import { api, unwrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
+import { useSingleMutation } from "@/lib/use-single-mutation";
+import { cn } from "@/lib/utils";
 
 import { leaveIfDeviceError } from "../home/access";
 
@@ -47,6 +48,10 @@ export const bankKeys = {
 
 /** The value of the "General" choice in the company list. Not a possible company slug. */
 const GENERAL = "~general";
+
+/** One mark on one question at a time; marks on other questions may be saved together. */
+const progressFlight = ({ question, patch }: { question: QuestionItem; patch: ProgressPatch }) =>
+  `${question.id}:${"known" in patch ? "known" : "bookmarked"}`;
 
 /** Every loaded question once, in the order the pages came. */
 export function uniqueQuestions(pages: readonly QuestionPage[]): QuestionItem[] {
@@ -136,40 +141,43 @@ export function QuestionBankScreen({
     [change, client],
   );
 
-  const progress = useMutation({
-    mutationFn: ({ question, patch }: { question: QuestionItem; patch: ProgressPatch }) =>
-      unwrap(
-        api.PUT("/api/v1/question-bank/questions/{question_id}/progress", {
-          params: { path: { question_id: question.id } },
-          body: patch,
-        }),
-      ),
-    onMutate: ({ question, patch }) => {
-      // Show the change at once; remember only the mark that was changed.
-      const before: ProgressPatch =
-        "known" in patch ? { known: question.known } : { bookmarked: question.bookmarked };
-      change(question.id, (item) => ({ ...item, ...patch }));
-      return { before };
+  const progress = useSingleMutation(
+    {
+      mutationFn: ({ question, patch }: { question: QuestionItem; patch: ProgressPatch }) =>
+        unwrap(
+          api.PUT("/api/v1/question-bank/questions/{question_id}/progress", {
+            params: { path: { question_id: question.id } },
+            body: patch,
+          }),
+        ),
+      onMutate: ({ question, patch }) => {
+        // Show the change at once; remember only the mark that was changed.
+        const before: ProgressPatch =
+          "known" in patch ? { known: question.known } : { bookmarked: question.bookmarked };
+        change(question.id, (item) => ({ ...item, ...patch }));
+        return { before };
+      },
+      onError: (error, { question }, context) => {
+        if (leaveIfDeviceError(error)) return;
+        if (error instanceof ApiError && error.kind === "not_found") {
+          gone(question);
+          return;
+        }
+        if (context) change(question.id, (item) => ({ ...item, ...context.before }));
+        toast.error("We could not save that. Your mark was put back. Please try again.");
+      },
+      onSuccess: (saved, { question }) => {
+        change(question.id, (item) => ({
+          ...item,
+          known: saved.known,
+          bookmarked: saved.bookmarked,
+          revealed: saved.revealed,
+        }));
+      },
+      onSettled: () => void client.invalidateQueries({ queryKey: bankKeys.summary }),
     },
-    onError: (error, { question }, context) => {
-      if (leaveIfDeviceError(error)) return;
-      if (error instanceof ApiError && error.kind === "not_found") {
-        gone(question);
-        return;
-      }
-      if (context) change(question.id, (item) => ({ ...item, ...context.before }));
-      toast.error("We could not save that. Your mark was put back. Please try again.");
-    },
-    onSuccess: (saved, { question }) => {
-      change(question.id, (item) => ({
-        ...item,
-        known: saved.known,
-        bookmarked: saved.bookmarked,
-        revealed: saved.revealed,
-      }));
-    },
-    onSettled: () => void client.invalidateQueries({ queryKey: bankKeys.summary }),
-  });
+    progressFlight,
+  );
 
   const revealed = useCallback(
     (question: QuestionItem) => {
@@ -196,6 +204,10 @@ export function QuestionBankScreen({
     setFilters({ ...filters, ...patch });
   };
   const filtered = hasBankFilters(filters);
+  // The filters changed and the new list is not in yet: the old one is still
+  // on screen. It is dimmed and its buttons are off, so an answer cannot be
+  // asked for on a card that is about to leave.
+  const switching = list.isPlaceholderData;
   const company = options.companies.find((c) => c.slug === filters.company);
   const rounds = company?.rounds ?? [];
   const stats = summary.data;
@@ -365,13 +377,23 @@ export function QuestionBankScreen({
           />
         )
       ) : (
-        <div className="flex flex-col gap-4" aria-busy={list.isPlaceholderData || undefined}>
-          <ul aria-label="Questions" className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4" aria-busy={switching || undefined}>
+          {switching ? (
+            <p role="status" className="text-muted flex min-h-6 items-center gap-2 text-sm">
+              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+              Loading questions…
+            </p>
+          ) : null}
+          <ul
+            aria-label="Questions"
+            className={cn("flex flex-col gap-4 transition-opacity", switching && "opacity-50")}
+          >
             {items.map((question) => (
               <li key={question.id}>
                 <QuestionCard
                   question={question}
                   label={label}
+                  disabled={switching}
                   onProgress={(q, patch) => progress.mutate({ question: q, patch })}
                   onRevealed={revealed}
                   onGone={gone}
@@ -385,12 +407,13 @@ export function QuestionBankScreen({
           <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
             <p className="text-muted text-sm">
               {plural(items.length, "question")} shown
-              {list.hasNextPage ? "" : ". That is all of them."}
+              {list.hasNextPage || switching ? "" : ". That is all of them."}
             </p>
             {list.hasNextPage ? (
               <Button
                 variant="secondary"
                 loading={list.isFetchingNextPage}
+                disabled={switching}
                 onClick={() => void loadMore()}
               >
                 Load more

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { CalendarPlus, UserRoundX } from "lucide-react";
 import { useState } from "react";
 
@@ -11,11 +11,13 @@ import { Field, fieldDescribedBy, Textarea } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
 import { api, unwrap } from "@/lib/api/client";
+import { useCooldown } from "@/lib/use-cooldown";
+import { useSingleMutation } from "@/lib/use-single-mutation";
 
 import { leaveIfDeviceError } from "../home/access";
 
 import { formatIndiaTimeRange, formatSessionTime } from "./lib/time";
-import { bookingProblem, type BookingLimits } from "./problems";
+import { freshBookingProblem, type BookingLimits } from "./problems";
 import { counsellingKeys, type Slot, type Trainer } from "./queries";
 import { SlotPicker } from "./slot-picker";
 
@@ -28,12 +30,14 @@ const sessions = (count: number) => `${count} ${count === 1 ? "session" : "sessi
  * Booking a session: pick a trainer and a time, add a topic, then confirm.
  *
  * Each time the confirm step opens it gets a new Idempotency-Key, and every
- * try from that step sends the same one, so a double tap or a retry after a
- * timeout can never book twice.
+ * try from that step sends the same one, so a retry after a timeout can never
+ * book twice. A second tap on Confirm while the first request is on its way
+ * sends nothing.
  */
 export function BookSession({ limits, trainers }: { limits: BookingLimits; trainers: Trainer[] }) {
   const toast = useToast();
   const client = useQueryClient();
+  const cooldown = useCooldown();
   const [trainerId, setTrainerId] = useState<string | null>(null);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [topic, setTopic] = useState("");
@@ -42,7 +46,7 @@ export function BookSession({ limits, trainers }: { limits: BookingLimits; train
   const [notice, setNotice] = useState<string | null>(null);
   const [dialogError, setDialogError] = useState<string | null>(null);
 
-  const book = useMutation({
+  const book = useSingleMutation({
     mutationFn: (chosen: Slot) =>
       unwrap(
         api.POST("/api/v1/counselling/bookings", {
@@ -60,12 +64,14 @@ export function BookSession({ limits, trainers }: { limits: BookingLimits; train
       );
       void client.invalidateQueries({ queryKey: counsellingKeys.all });
     },
-    onError: (error) => {
+    onError: async (error) => {
       if (leaveIfDeviceError(error)) return;
-      const problem = bookingProblem(error, limits);
+      // A limit or cut-off refusal is worded with the numbers as they are now.
+      const problem = await freshBookingProblem(client, error);
       if (problem.retryable) {
         // Stay on the confirm step: trying again sends the same key.
         setDialogError(problem.message);
+        if (problem.retryAfter) cooldown.start(problem.retryAfter);
         return;
       }
       setConfirming(false);
@@ -75,7 +81,6 @@ export function BookSession({ limits, trainers }: { limits: BookingLimits; train
         void client.invalidateQueries({ queryKey: counsellingKeys.slots });
       }
       if (problem.limitsChanged) {
-        void client.invalidateQueries({ queryKey: counsellingKeys.limits });
         void client.invalidateQueries({ queryKey: counsellingKeys.bookings });
       }
     },
@@ -190,7 +195,11 @@ export function BookSession({ limits, trainers }: { limits: BookingLimits; train
                   Back
                 </Button>
               </DialogClose>
-              <Button loading={book.isPending} onClick={() => book.mutate(slot)}>
+              <Button
+                loading={book.isPending}
+                disabled={cooldown.active}
+                onClick={() => book.mutate(slot)}
+              >
                 Confirm booking
               </Button>
             </div>

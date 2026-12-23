@@ -25,7 +25,7 @@ import {
   type ExtemporeStarted,
 } from "./api";
 import { appendSpeech, VOICE_UNSUPPORTED } from "./answer-box";
-import { errorCode, MESSAGES } from "./errors";
+import { DAILY_LIMIT_MID_SESSION, errorCode, MESSAGES } from "./errors";
 import { ExtemporeFeedbackView } from "./feedback";
 import { AiGate } from "./gate";
 import { PlainText, PrivacyNotice, ProblemAlert, usageFor, usageText, usedText } from "./parts";
@@ -37,6 +37,11 @@ import {
 import { countdownAnnouncement, elapsedSeconds, monotonicNow, useCountdown } from "./timing";
 import { useGuardedAction } from "./use-guarded-action";
 import { useLeaveGuard } from "./use-leave-guard";
+
+/** How long the microphone may take to start before typing is offered instead. */
+export const MIC_HINT_MS = 8000;
+export const TOO_SHORT_TYPED =
+  "That was very short. Please write a little more so there is something to review.";
 
 type Phase = "setup" | "prep" | "speaking" | "review" | "feedback" | "ended";
 type Mode = "voice" | "typed";
@@ -129,6 +134,8 @@ export function Extempore({ status }: { status: AiStatus }) {
   const [duration, setDuration] = useState(0);
   const [result, setResult] = useState<ExtemporeResult | null>(null);
   const [tooShort, setTooShort] = useState(false);
+  // The microphone has not started for a while: typing is offered instead.
+  const [micSlow, setMicSlow] = useState(false);
 
   // Read by event handlers only, never while rendering.
   const live = useRef<{ phase: Phase; startedAt: number | null; stopping: boolean }>({
@@ -186,6 +193,7 @@ export function Extempore({ status }: { status: AiStatus }) {
     if (live.current.phase !== "prep") return;
     prepClock.stop();
     live.current.startedAt = null;
+    setMicSlow(false);
     go("speaking");
     if (mode === "voice") voice.start();
     else startSpeakingClock();
@@ -194,6 +202,25 @@ export function Extempore({ status }: { status: AiStatus }) {
   useEffect(() => {
     timeUp.current = { prep: beginSpeaking, speak: () => void finishSpeaking() };
   });
+
+  // Some browsers never start the microphone and never say why (no prompt, no
+  // error). After a few seconds of waiting the student is told they can type.
+  const waitingForMicrophone =
+    phase === "speaking" && mode === "voice" && speakClock.secondsLeft === null;
+  useEffect(() => {
+    if (!waitingForMicrophone) return;
+    const timer = setTimeout(() => setMicSlow(true), MIC_HINT_MS);
+    return () => clearTimeout(timer);
+  }, [waitingForMicrophone]);
+
+  /** Gives up on the microphone for this round: the speech is typed, with the timer running. */
+  const typeInstead = () => {
+    if (live.current.phase !== "speaking" || live.current.stopping) return;
+    setChosenMode("typed");
+    setMicSlow(false);
+    void voice.stop();
+    startSpeakingClock();
+  };
 
   useLeaveGuard(
     phase === "prep" || phase === "speaking" || phase === "review",
@@ -214,6 +241,7 @@ export function Extempore({ status }: { status: AiStatus }) {
     setResult(null);
     setTooShort(false);
     setFallback(null);
+    setMicSlow(false);
     action.clearProblem();
   };
 
@@ -290,13 +318,17 @@ export function Extempore({ status }: { status: AiStatus }) {
       waitSeconds={action.waitSeconds}
       onRetry={action.retry}
       retrying={action.pending !== null}
+      message={
+        problem.kind === "daily_limit" && phase !== "setup"
+          ? DAILY_LIMIT_MID_SESSION
+          : problem.kind === "too_short" && typed
+            ? TOO_SHORT_TYPED
+            : undefined
+      }
     >
-      {problem.kind === "daily_limit" ? <p>{usedText(usage)}</p> : null}
-      {problem.kind === "busy" && phase === "review" ? (
-        <p>
-          Your speech is kept on this page. If you discard it now, today&apos;s session is given
-          back.
-        </p>
+      {problem.kind === "daily_limit" && phase === "setup" ? <p>{usedText(usage)}</p> : null}
+      {(problem.kind === "busy" || problem.kind === "service_busy") && phase === "review" ? (
+        <p>Your speech is kept on this page. You can ask for feedback again in a moment.</p>
       ) : null}
     </ProblemAlert>
   ) : null;
@@ -480,6 +512,16 @@ export function Extempore({ status }: { status: AiStatus }) {
             {RECOGNITION_MESSAGES[fallback]} The timer is still running: type your speech below.
           </Alert>
         ) : null}
+        {waitingForMic && micSlow ? (
+          <Alert tone="info">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <p>No microphone yet? You can type instead.</p>
+              <Button variant="secondary" onClick={typeInstead}>
+                Type instead
+              </Button>
+            </div>
+          </Alert>
+        ) : null}
         {typed ? (
           <div className="flex flex-col gap-2">
             <label htmlFor="ai-speech" className="text-sm font-medium">
@@ -552,7 +594,9 @@ export function Extempore({ status }: { status: AiStatus }) {
           changed now, so that your pace and filler-word counts stay true.
         </p>
       </section>
-      {shortLocally && !problem ? <Alert tone="warning">{MESSAGES.too_short}</Alert> : null}
+      {shortLocally && !problem ? (
+        <Alert tone="warning">{typed ? TOO_SHORT_TYPED : MESSAGES.too_short}</Alert>
+      ) : null}
       {problemAlert}
       <p role="status" className="text-muted min-h-6 text-sm">
         {action.pending === "submit" ? "Preparing your feedback…" : ""}

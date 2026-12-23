@@ -16,13 +16,17 @@ export function LockedSection({
   title,
   description = "Contact WINGZ Academy to enrol.",
   action,
+  heading,
 }: {
   title: string;
   description?: string;
   action?: ReactNode;
+  /** "h1" when nothing else is on the page. */
+  heading?: "h1" | "h2";
 }) {
   return (
     <EmptyState
+      heading={heading}
       icon={<Lock aria-hidden="true" />}
       title={title}
       description={description}
@@ -59,6 +63,7 @@ export function featureGate(
   if (state === "soon") {
     return (
       <EmptyState
+        heading="h1"
         icon={<Hammer aria-hidden="true" />}
         title={`${feature.title} is coming soon`}
         description="We are building this section. It will appear here when it is ready."
@@ -67,7 +72,7 @@ export function featureGate(
   }
   if (state === "locked") {
     const copy = lockedCopy(feature, enrolled);
-    return <LockedSection title={copy.title} description={copy.description} />;
+    return <LockedSection heading="h1" title={copy.title} description={copy.description} />;
   }
   return null;
 }
@@ -88,7 +93,14 @@ export function PageProblem({
   action?: ReactNode;
 }) {
   if (problem === "locked") {
-    return <LockedSection title={lockedTitle} description={lockedDescription} action={action} />;
+    return (
+      <LockedSection
+        heading="h1"
+        title={lockedTitle}
+        description={lockedDescription}
+        action={action}
+      />
+    );
   }
   return <LoadProblem kind={problem} what={what} action={action} />;
 }

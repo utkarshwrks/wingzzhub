@@ -89,8 +89,13 @@ const refused = (status: number, code: string, message = "Refused.") => ({
   response: new Response(null, { status }),
 });
 
+/** What `/counselling/limits` answers now; a test changes it to show the numbers moved. */
+let limitsNow: BookingLimits | "down" = LIMITS;
+const limitsAnswer = () => (limitsNow === "down" ? refused(503, "server_error") : ok(limitsNow));
+
 function serveSlots(slots: Slot[] = SLOTS) {
   calls.GET.mockImplementation(async (path: string, init?: { params?: { query?: unknown } }) => {
+    if (path === "/api/v1/counselling/limits") return limitsAnswer();
     if (path === "/api/v1/counselling/slots") {
       const query = (init?.params?.query ?? {}) as { trainer_id?: string };
       const list = query.trainer_id
@@ -143,6 +148,11 @@ function Picker({
 beforeEach(() => {
   calls.GET.mockReset();
   calls.POST.mockReset();
+  limitsNow = LIMITS;
+  calls.GET.mockImplementation(async (path: string) => {
+    if (path === "/api/v1/counselling/limits") return limitsAnswer();
+    throw new Error(`unexpected GET ${path}`);
+  });
 });
 
 describe("slot picker", () => {
@@ -184,7 +194,7 @@ describe("slot picker", () => {
     await screen.findByText("Open times on Mon 28 Dec");
     const days = within(screen.getByRole("group", { name: "Day" })).getAllByRole("button");
     expect(days).toHaveLength(15);
-    expect(screen.getByRole("button", { name: "Wed 23 Dec, today, no open times" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Today 23 Dec, no open times" })).toBeDisabled();
     const chosen = screen.getByRole("button", { name: "Mon 28 Dec, 3 open times" });
     expect(chosen).toHaveAttribute("aria-pressed", "true");
     expect(chosen).toBeEnabled();
@@ -297,29 +307,31 @@ describe("booking a session", () => {
     );
   });
 
-  it.each(["slot_taken", "slot_not_available", "too_late_to_book"])(
-    "on %s it reloads the times and asks for another pick",
-    async (code) => {
-      serveSlots();
-      calls.POST.mockResolvedValue(refused(409, code));
-      render(wrap(<BookSession limits={LIMITS} trainers={TRAINERS} />));
-      const dialog = await pickAndReview();
-      const before = slotCalls().length;
-      fireEvent.click(within(dialog).getByRole("button", { name: "Confirm booking" }));
+  it.each([
+    ["slot_taken", "That time was just taken. Pick another."],
+    ["slot_not_available", "That time was just taken. Pick another."],
+    [
+      "too_late_to_book",
+      "That time is too soon to book now. A session must be booked at least 1 hour before it starts. Pick a later time.",
+    ],
+  ])("on %s it reloads the times and asks for another pick", async (code, message) => {
+    serveSlots();
+    calls.POST.mockResolvedValue(refused(409, code));
+    render(wrap(<BookSession limits={LIMITS} trainers={TRAINERS} />));
+    const dialog = await pickAndReview();
+    const before = slotCalls().length;
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirm booking" }));
 
-      expect(
-        await screen.findByText("That time was just taken. Pick another."),
-      ).toBeInTheDocument();
-      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-      await waitFor(() => expect(slotCalls().length).toBeGreaterThan(before));
-      // The old choice is dropped, so it cannot be sent again by mistake.
-      expect(screen.getByRole("button", { name: "Review and book" })).toBeDisabled();
-      expect(screen.getByRole("button", { name: "10:00 am" })).toHaveAttribute(
-        "aria-pressed",
-        "false",
-      );
-    },
-  );
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    await waitFor(() => expect(slotCalls().length).toBeGreaterThan(before));
+    // The old choice is dropped, so it cannot be sent again by mistake.
+    expect(screen.getByRole("button", { name: "Review and book" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "10:00 am" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+  });
 
   it.each([
     [
@@ -407,17 +419,26 @@ describe("what a refusal means", () => {
   const error = (status: number, code: string, message = "From the API.") =>
     new ApiError(status, { code, message });
 
-  it.each(["slot_taken", "slot_not_available", "too_late_to_book"])(
-    "%s: the slot is gone",
-    (code) => {
-      const problem = bookingProblem(error(409, code), LIMITS);
-      expect(problem).toMatchObject({
-        message: SLOT_GONE_MESSAGE,
-        slotGone: true,
-        retryable: false,
-      });
-    },
-  );
+  it.each(["slot_taken", "slot_not_available"])("%s: the slot is gone", (code) => {
+    const problem = bookingProblem(error(409, code), LIMITS);
+    expect(problem).toMatchObject({
+      message: SLOT_GONE_MESSAGE,
+      slotGone: true,
+      retryable: false,
+    });
+  });
+
+  it("too_late_to_book: the slot is gone, and the notice needed is said", () => {
+    expect(bookingProblem(error(409, "too_late_to_book"), LIMITS)).toMatchObject({
+      message: expect.stringContaining("at least 1 hour before it starts"),
+      slotGone: true,
+      limitsChanged: true,
+      retryable: false,
+    });
+    expect(bookingProblem(error(409, "too_late_to_book"), null).message).toBe(
+      "That time is too soon to book now. Pick a later time.",
+    );
+  });
 
   it("uses the numbers from the limits, and manages without them", () => {
     expect(bookingProblem(error(409, "too_many_upcoming"), LIMITS)).toMatchObject({
@@ -516,13 +537,17 @@ describe("a session card", () => {
   });
 
   it("offers the calendar file from our own API", () => {
-    card(booking());
-    const link = screen.getByRole("link", { name: "Add to calendar" });
-    expect(link).toHaveAttribute("href", calendarHref(booking().id));
-    expect(link.getAttribute("href")).toBe(
+    expect(calendarHref(booking().id)).toBe(
       "/api/v1/counselling/bookings/0b6f4c1e-0000-4000-8000-000000000010/calendar.ics",
     );
-    expect(link).toHaveAttribute("download");
+    card(booking());
+    // A button that fetches the file, not a bare link: see "the calendar file" below.
+    expect(screen.queryByRole("link", { name: /Add to calendar/ })).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Add to calendar, the session on Mon 28 Dec, 10:00 am IST",
+      }),
+    ).toBeEnabled();
   });
 
   it("offers Reschedule and Cancel while the session can still be changed", () => {

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ExtemporeScreen } from "@/features/ai-practice/extempore";
+import { ExtemporeScreen, MIC_HINT_MS } from "@/features/ai-practice/extempore";
 import { ExtemporeFeedbackView, InterviewFeedbackView } from "@/features/ai-practice/feedback";
 import { InterviewSessionScreen } from "@/features/ai-practice/interview-session";
 import { InterviewSetupScreen } from "@/features/ai-practice/interview-setup";
@@ -603,13 +603,18 @@ describe("mock interview setup", () => {
   it("shows the API's field problem on the field", async () => {
     routes[START] = () =>
       fail(422, "validation_error", {
-        details: [{ field: "role_other", message: "Use letters and numbers only." }],
+        details: [
+          { field: "role_other", message: "Use a job title only, without names or numbers." },
+        ],
       });
     await show(<InterviewSetupScreen />);
     choose("Job role", "other");
-    choose("Which role?", "call 9876543210");
+    // Plain enough to pass the check on the page; the API still refuses it
+    // (here: it holds the student's own name, which only the API knows).
+    choose("Which role?", "Assistant to Asha");
     await submit();
-    expect(screen.getByText("Use letters and numbers only.")).toBeInTheDocument();
+    expect(posts("/interview/sessions")).toHaveLength(1);
+    expect(screen.getByText("Use a job title only, without names or numbers.")).toBeInTheDocument();
     expect(mocks.router.push).not.toHaveBeenCalled();
   });
 
@@ -1328,7 +1333,9 @@ describe("extempore", () => {
       await settle();
 
       expect(screen.getByRole("alert")).toHaveTextContent("The AI coach is busy right now.");
-      expect(screen.getByRole("alert")).toHaveTextContent("today's session is given back");
+      // No refund is promised: whether the use is given back is the API's decision.
+      expect(screen.getByRole("alert")).not.toHaveTextContent(/given back|refund/i);
+      expect(screen.getByRole("alert")).toHaveTextContent("Your speech is kept on this page.");
       expect(screen.getByText(SPEECH_TEXT)).toBeInTheDocument();
       expect(button("Get feedback")).toBeDisabled();
       expect(button(/Try again/)).toHaveTextContent("Try again in 12 s");
@@ -1439,5 +1446,337 @@ describe("extempore", () => {
     expect(announced()).toBe("30 seconds of preparation time left.");
     await tick(5_000);
     expect(announced()).toBe("10 seconds of preparation time left.");
+  });
+});
+
+describe("fixes after the Phase 3 review", () => {
+  const options: Schemas["InterviewOptions"] = {
+    roles: [
+      { key: "software_developer", title: "Software developer" },
+      { key: "other", title: "Other" },
+    ],
+    other_role_key: "other",
+    other_max_chars: 60,
+    companies: [{ id: "c1", name: "Acme" }],
+    company_name_max_chars: 60,
+  };
+  const choose = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+  describe("a typed job role or company name", () => {
+    beforeEach(() => {
+      routes[OPTIONS] = () => ok(options);
+      routes[START] = () => ok({ session_id: "n1" });
+    });
+    const start = async () => {
+      fireEvent.click(button("Start interview"));
+      await settle();
+    };
+
+    it.each([
+      "call 9876543210",
+      "Developer 2026",
+      "Manager at 12 34 56",
+      "Développeur",
+      "डेवलपर",
+      "Engineer (backend)",
+      "sales@example.com",
+      "one two three four five six seven",
+    ])("refuses the role %j on the page, with the API's own words", async (value) => {
+      await show(<InterviewSetupScreen />);
+      choose("Job role", "other");
+      choose("Which role?", value);
+      await start();
+      expect(
+        screen.getByText("Use a job title only, without names or numbers."),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Which role?")).toHaveAttribute("aria-invalid", "true");
+      expect(posts("/interview/sessions")).toHaveLength(0);
+    });
+
+    it("refuses a company name with a phone number in it", async () => {
+      await show(<InterviewSetupScreen />);
+      choose("Job role", "software_developer");
+      choose("Company", "custom");
+      choose("Company name", "Acme 9876543210");
+      await start();
+      expect(
+        screen.getByText("Use a company name only, without personal names or numbers."),
+      ).toBeInTheDocument();
+      expect(posts("/interview/sessions")).toHaveLength(0);
+    });
+
+    it.each([
+      "Customer support executive",
+      "L2 support",
+      "R&D engineer",
+      "UI/UX designer",
+      "C++ developer",
+      "Sr. analyst",
+    ])("lets the plain title %j through to the API", async (value) => {
+      await show(<InterviewSetupScreen />);
+      choose("Job role", "other");
+      choose("Which role?", value);
+      await start();
+      expect(posts("/interview/sessions")[0]![1]).toMatchObject({
+        body: { role: "other", role_other: value },
+      });
+    });
+
+    it("shows the API's message for the company name on that field", async () => {
+      routes[START] = () =>
+        fail(422, "validation_error", {
+          details: [
+            {
+              field: "company_name",
+              message: "Use a company name only, without personal names or numbers.",
+            },
+          ],
+        });
+      await show(<InterviewSetupScreen />);
+      choose("Job role", "software_developer");
+      choose("Company", "custom");
+      choose("Company name", "Ravi Traders");
+      await start();
+      expect(posts("/interview/sessions")).toHaveLength(1);
+      expect(
+        screen.getByText("Use a company name only, without personal names or numbers."),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText("Company name")).toHaveAttribute("aria-invalid", "true");
+    });
+
+    it("does not promise that a busy start used nothing up", async () => {
+      routes[START] = () => fail(503, "ai_busy", { retryAfter: 5 });
+      await show(<InterviewSetupScreen />);
+      choose("Job role", "software_developer");
+      await start();
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent("The AI coach is busy right now.");
+      expect(alert).not.toHaveTextContent(/used up|unchanged|given back|refund/i);
+    });
+  });
+
+  describe("in the middle of an interview", () => {
+    beforeEach(() => {
+      routes[SESSION] = () => ok(session());
+    });
+    const open = () => show(<InterviewSessionScreen sessionId="s1" />);
+    const send = async () => {
+      fireEvent.click(button("Send answer"));
+      await settle();
+    };
+
+    it("daily_limit on an answer: says today's limit is reached, with nothing to retry", async () => {
+      routes[ANSWERS] = () => fail(429, "daily_limit");
+      await open();
+      type("My answer");
+      await send();
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent(
+        "You have reached today's limit for AI practice. Come back tomorrow.",
+      );
+      expect(alert).not.toHaveTextContent("You have used today's practice sessions");
+      expect(within(alert).queryByRole("button")).not.toBeInTheDocument();
+      expect(answerBox()).toHaveValue("My answer");
+    });
+
+    it("daily_limit on finish: the same words", async () => {
+      routes[SESSION] = () =>
+        ok(
+          session({
+            student_turns: 1,
+            turn_count: 3,
+            next_turn: 2,
+            turns: [
+              turn(1, "interviewer", "Tell me about yourself."),
+              turn(2, "student", "I am a student."),
+              turn(3, "interviewer", "Why this role?"),
+            ],
+          }),
+        );
+      routes[FINISH] = () => fail(429, "daily_limit");
+      await open();
+      fireEvent.click(button("Finish and get feedback"));
+      await settle();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "You have reached today's limit for AI practice. Come back tomorrow.",
+      );
+    });
+
+    it("service_busy: a wait and a retry of the same answer, like any busy answer", async () => {
+      let busy = true;
+      routes[ANSWERS] = () =>
+        busy ? fail(503, "service_busy", { retryAfter: 4 }) : ok(answerOut());
+      await open();
+      type("Kept while busy");
+      await send();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "WINGZHub is busy right now. Please wait a moment and try again.",
+      );
+      expect(button(/Try again/)).toBeDisabled();
+      expect(button(/Try again/)).toHaveTextContent("Try again in 4 s");
+      expect(answerBox()).toHaveValue("Kept while busy");
+      await tick(4_000);
+      busy = false;
+      fireEvent.click(button("Try again"));
+      await settle();
+      expect(posts("/answers")).toHaveLength(2);
+      expect(posts("/answers")[1]![1]).toMatchObject({
+        body: { turn: 1, answer: "Kept while busy" },
+      });
+      expect(screen.getByText("Why this role?")).toBeInTheDocument();
+    });
+
+    it("puts the keyboard focus back in the answer box for the next question", async () => {
+      routes[ANSWERS] = () => ok(answerOut());
+      await open();
+      type("A typed answer");
+      const sendButton = button("Send answer");
+      sendButton.focus();
+      expect(sendButton).toHaveFocus();
+      await send();
+      expect(screen.getByText("Why this role?")).toBeInTheDocument();
+      expect(answerBox()).toHaveFocus();
+      expect(answerBox()).toHaveValue("");
+    });
+
+    it("sends one answer when Send is pressed twice in the same moment", async () => {
+      routes[ANSWERS] = () => ok(answerOut());
+      await open();
+      type("Once only");
+      const sendButton = button("Send answer");
+      fireEvent.click(sendButton);
+      fireEvent.click(sendButton);
+      await settle();
+      expect(posts("/answers")).toHaveLength(1);
+    });
+  });
+
+  describe("extempore", () => {
+    beforeEach(() => {
+      routes[EXTEMPORE] = () => ok(started());
+    });
+    const open = () => show(<ExtemporeScreen />);
+    const begin = async () => {
+      fireEvent.click(button("Get my topic"));
+      await settle();
+    };
+    const speechBox = () =>
+      screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Your speech" });
+
+    it("a typed speech that is too short is asked to write more, not to say more", async () => {
+      routes[SPEECH] = () => fail(422, "speech_too_short");
+      await open();
+      await begin();
+      fireEvent.click(button("Start typing now"));
+      fireEvent.change(speechBox(), { target: { value: "Too few words" } });
+      await tick(8_000);
+      fireEvent.click(button("Stop and review"));
+      await settle();
+      fireEvent.click(button("Get feedback"));
+      await settle();
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent(
+        "That was very short. Please write a little more so there is something to review.",
+      );
+      expect(alert).not.toHaveTextContent("say a little more");
+    });
+
+    it("a typed speech stopped at once is told to write more before anything is sent", async () => {
+      await open();
+      await begin();
+      fireEvent.click(button("Start typing now"));
+      fireEvent.click(button("Stop and review"));
+      await settle();
+      expect(
+        screen.getByText(
+          "That was very short. Please write a little more so there is something to review.",
+        ),
+      ).toBeInTheDocument();
+      expect(button("Get feedback")).toBeDisabled();
+    });
+
+    it("daily_limit on the speech: says today's limit is reached", async () => {
+      routes[SPEECH] = () => fail(429, "daily_limit");
+      await open();
+      await begin();
+      fireEvent.click(button("Start typing now"));
+      fireEvent.change(speechBox(), { target: { value: "Enough words to be sent for review" } });
+      await tick(8_000);
+      fireEvent.click(button("Stop and review"));
+      await settle();
+      fireEvent.click(button("Get feedback"));
+      await settle();
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "You have reached today's limit for AI practice. Come back tomorrow.",
+      );
+    });
+
+    describe("when the microphone never starts", () => {
+      beforeEach(withMicrophone);
+      const HINT = "No microphone yet? You can type instead.";
+
+      const waitForMicrophone = async () => {
+        await open();
+        await begin();
+        await tick(20_000);
+        fireEvent.click(button("Start speaking now"));
+        return FakeRecognition.last;
+      };
+
+      it("says nothing for the first seconds, then offers typing", async () => {
+        await waitForMicrophone();
+        expect(screen.getAllByText(/Waiting for your microphone/).length).toBeGreaterThan(0);
+        await tick(MIC_HINT_MS - 500);
+        expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+        await tick(500);
+        expect(screen.getByText(HINT)).toBeInTheDocument();
+        expect(button("Type instead")).toBeEnabled();
+        // The speaking time has not started: nothing was lost by waiting.
+        expect(timerText()).toBe("2:00");
+      });
+
+      it("Type instead starts the timer and a typed speech is sent as typed", async () => {
+        routes[SPEECH] = () =>
+          ok({
+            session_id: "e1",
+            status: "finished",
+            topic: started().topic,
+            feedback: extemporeFeedback(
+              {},
+              { typed: true, duration_seconds: null, words_per_minute: null, pace: null },
+            ),
+          });
+        await waitForMicrophone();
+        await tick(MIC_HINT_MS);
+        fireEvent.click(button("Type instead"));
+        await settle();
+        expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+        expect(screen.getByText("Time to type")).toBeInTheDocument();
+        fireEvent.change(speechBox(), {
+          target: { value: "I could not use my microphone so I am typing this speech" },
+        });
+        await tick(10_000);
+        fireEvent.click(button("Stop and review"));
+        await settle();
+        fireEvent.click(button("Get feedback"));
+        await settle();
+        expect(posts("/speech")[0]![1]).toMatchObject({
+          body: {
+            transcript: "I could not use my microphone so I am typing this speech",
+            typed: true,
+          },
+        });
+      });
+
+      it("the hint never appears once the microphone has started", async () => {
+        const mic = await waitForMicrophone();
+        await tick(3_000);
+        act(() => mic.onstart?.());
+        await tick(MIC_HINT_MS * 2);
+        expect(screen.queryByText(HINT)).not.toBeInTheDocument();
+        expect(screen.getByText(/Listening\. What you say appears here\./)).toBeInTheDocument();
+      });
+    });
   });
 });

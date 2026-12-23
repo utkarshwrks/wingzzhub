@@ -38,13 +38,43 @@ interface SetupValues {
   company_name: string;
 }
 
+export const ROLE_OTHER_MESSAGE = "Use a job title only, without names or numbers.";
+export const COMPANY_NAME_MESSAGE = "Use a company name only, without personal names or numbers.";
+
+const LABEL_CHARS = /^[A-Za-z0-9 &/+.-]+$/;
+const LABEL_MAX_WORDS = 6;
+const LABEL_MAX_DIGITS = 3;
+
+/**
+ * Whether a typed job role or company name has the plain shape the API asks
+ * for: Latin letters, spaces and `& / + - .`, a few words, and digits only as
+ * part of a short token such as "L2". This is a hint while typing. The API
+ * checks again, and also refuses things only it can know (the student's own
+ * name, wording that reads as an instruction); its message is then shown on
+ * the field.
+ */
+export function isPlainLabel(text: string, maxChars: number): boolean {
+  const cleaned = text.replace(/\s+/g, " ").trim();
+  const digits = cleaned.replace(/\D/g, "").length;
+  return (
+    cleaned.length >= 2 &&
+    cleaned.length <= maxChars &&
+    LABEL_CHARS.test(cleaned) &&
+    /[A-Za-z]{2}/.test(cleaned) &&
+    cleaned.split(" ").length <= LABEL_MAX_WORDS &&
+    !/\d{3,}/.test(cleaned) &&
+    digits <= LABEL_MAX_DIGITS
+  );
+}
+
 function setupSchema(options: InterviewOptions) {
-  const label = (max: number, what: string) =>
+  const label = (max: number, what: string, message: string) =>
     z
       .string()
       .trim()
       .min(2, `Enter ${what} (at least 2 characters).`)
-      .max(max, `Use at most ${max} characters.`);
+      .max(max, `Use at most ${max} characters.`)
+      .refine((value) => isPlainLabel(value, max), message);
   return z
     .object({
       role: z.string().min(1, "Choose a job role."),
@@ -54,7 +84,11 @@ function setupSchema(options: InterviewOptions) {
     })
     .superRefine((values, ctx) => {
       if (values.role === options.other_role_key) {
-        const checked = label(options.other_max_chars, "the job role").safeParse(values.role_other);
+        const checked = label(
+          options.other_max_chars,
+          "the job role",
+          ROLE_OTHER_MESSAGE,
+        ).safeParse(values.role_other);
         if (!checked.success) {
           ctx.addIssue({
             code: "custom",
@@ -64,9 +98,11 @@ function setupSchema(options: InterviewOptions) {
         }
       }
       if (values.company === CUSTOM_COMPANY) {
-        const checked = label(options.company_name_max_chars, "the company name").safeParse(
-          values.company_name,
-        );
+        const checked = label(
+          options.company_name_max_chars,
+          "the company name",
+          COMPANY_NAME_MESSAGE,
+        ).safeParse(values.company_name);
         if (!checked.success) {
           ctx.addIssue({
             code: "custom",
@@ -169,7 +205,7 @@ function SetupForm({ status, options }: { status: AiStatus; options: InterviewOp
             <Field
               id="ai-role-other"
               label="Which role?"
-              hint={`For example "Customer support executive". At most ${options.other_max_chars} characters.`}
+              hint={`A job title only, for example "Customer support executive". No names or numbers. At most ${options.other_max_chars} characters.`}
               error={errors.role_other?.message}
             >
               <Input
@@ -201,7 +237,7 @@ function SetupForm({ status, options }: { status: AiStatus; options: InterviewOp
             <Field
               id="ai-company-name"
               label="Company name"
-              hint={`At most ${options.company_name_max_chars} characters.`}
+              hint={`The company's name only. No personal names or numbers. At most ${options.company_name_max_chars} characters.`}
               error={errors.company_name?.message}
             >
               <Input
@@ -234,9 +270,6 @@ function SetupForm({ status, options }: { status: AiStatus; options: InterviewOp
           retrying={action.pending !== null}
         >
           {problem.kind === "daily_limit" ? <p>{usedText(usage)}</p> : null}
-          {problem.kind === "busy" ? (
-            <p>Nothing was used up: today&apos;s count is unchanged.</p>
-          ) : null}
         </ProblemAlert>
       ) : null}
 

@@ -29,6 +29,7 @@ import {
   reasonProblem,
   type ActionBooking,
 } from "@/features/admin/counselling/booking-actions";
+import { ADMIN_COUNSELLING_TABS } from "@/features/admin/counselling/admin-only/admin-tabs";
 import { CounsellingTabs } from "@/features/admin/counselling/counselling-tabs";
 import { Exceptions } from "@/features/admin/counselling/exceptions";
 import {
@@ -169,13 +170,42 @@ describe("meeting link", () => {
     "javascript:alert(1)",
     "data:text/html,hi",
     "//meet.example.com/x",
-    "https://",
-    "https://user:pw@meet.example.com/x",
-    "https://meet.example.com@evil.example/x",
-    "https://meet.example.com/a b",
-    "https://meet.example.com/a\nb",
   ])("refuses %j", (value) => {
     expect(meetingLinkProblem(value)).toBe("Enter a full link that starts with https://");
+  });
+
+  // The API's rule: the host shown is the host opened.
+  it.each([
+    ["https://user:pw@meet.example.com/x", /before the @ sign/],
+    ["https://meet.example.com@evil.example/x", /before the @ sign/],
+    ["https://meet.example.com\\@evil.example/x", /backslashes/],
+    ["https://meet.example.com\\x", /backslashes/],
+    ["https://meet.example.com/a b", /spaces/],
+    ["https://meet.example.com/a\nb", /spaces/],
+    ["https://", /full site name/],
+    ["https://localhost/room", /full site name/],
+    ["https://meet:8443/room", /full site name/],
+    ["https://m\u0435et.google.com/abc", /plain English letters/],
+    ["https://meet.google.com/caf\u00e9", /plain English letters/],
+    ["https://meet.example.com/a\u0007b", /plain English letters/],
+    ['https://meet.example.com/a"b', /not allowed/],
+    ["https://meet.example.com/<b>", /not allowed/],
+    ["https://-meet.example.com/x", /not allowed/],
+    ["https://meet..example.com/x", /not allowed/],
+  ])("refuses %j and says why", (value, why) => {
+    expect(meetingLinkProblem(value)).toMatch(why);
+  });
+
+  it("accepts what the API accepts", () => {
+    for (const link of [
+      "https://meet.google.com/abc-defg-hij",
+      "https://zoom.us/j/123?pwd=x#top",
+      "https://xn--mnchen-3ya.example/room",
+      "https://meet.example.com:8443/room",
+      "https://teams.microsoft.com",
+    ]) {
+      expect(meetingLinkProblem(link)).toBeNull();
+    }
   });
 
   it("refuses a link that is too long", () => {
@@ -780,7 +810,7 @@ describe("booking filters", () => {
 
 describe("counselling tabs", () => {
   it("gives a trainer their own two pages and an admin all four", () => {
-    const { unmount } = render(<CounsellingTabs current="sessions" admin={false} />);
+    const { unmount } = render(<CounsellingTabs current="sessions" />);
     expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
       "/admin/counselling",
       "/admin/counselling/availability",
@@ -790,7 +820,7 @@ describe("counselling tabs", () => {
       "page",
     );
     unmount();
-    render(<CounsellingTabs current="trainers" admin />);
+    render(<CounsellingTabs current="trainers" adminTabs={ADMIN_COUNSELLING_TABS} />);
     expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
       "/admin/counselling",
       "/admin/counselling/availability",

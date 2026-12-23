@@ -18,9 +18,21 @@ interface StateProps {
   description?: string;
   action?: ReactNode;
   className?: string;
+  /**
+   * "h1" when this is the whole page (a section that is closed or coming
+   * soon), so the page still has its one top heading. Inside a page, "h2".
+   */
+  heading?: "h1" | "h2";
 }
 
-export function EmptyState({ icon, title, description, action, className }: StateProps) {
+export function EmptyState({
+  icon,
+  title,
+  description,
+  action,
+  className,
+  heading: Heading = "h2",
+}: StateProps) {
   return (
     <div className={cn("flex flex-col items-center gap-2 px-4 py-10 text-center", className)}>
       {icon ? (
@@ -28,7 +40,7 @@ export function EmptyState({ icon, title, description, action, className }: Stat
           {icon}
         </div>
       ) : null}
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <Heading className="text-lg font-semibold">{title}</Heading>
       {description ? <p className="text-muted max-w-sm text-sm">{description}</p> : null}
       {action ? <div className="mt-3">{action}</div> : null}
     </div>

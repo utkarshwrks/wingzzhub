@@ -1,4 +1,4 @@
-import { ApiError } from "@/lib/api/errors";
+import { ApiError, isServiceBusy, SERVICE_BUSY_MESSAGE } from "@/lib/api/errors";
 
 /**
  * What an AI practice error means for the screen. Each kind has its own
@@ -8,6 +8,7 @@ export type ProblemKind =
   | "coming_soon"
   | "daily_limit"
   | "busy"
+  | "service_busy"
   | "rephrase"
   | "session_ended"
   | "turn_limit"
@@ -32,9 +33,18 @@ export interface Problem {
   fields: Record<string, string>;
 }
 
+/**
+ * The daily limit met in the middle of a session (an answer, the finish, a
+ * speech), not at its start. The API counts every request it makes to the AI
+ * provider, so the day's allowance can run out part-way through.
+ */
+export const DAILY_LIMIT_MID_SESSION =
+  "You have reached today's limit for AI practice. Come back tomorrow.";
+
 export const MESSAGES = {
   daily_limit: "You have used today's practice sessions. Come back tomorrow.",
   busy: "The AI coach is busy right now. Please try again in a little while.",
+  service_busy: SERVICE_BUSY_MESSAGE,
   rephrase: "Please rephrase your answer.",
   session_ended: "This practice session has ended. Please start a new one.",
   turn_limit: "This practice session has reached its length. Finish it for feedback.",
@@ -68,7 +78,7 @@ export function errorCode(error: unknown): string | null {
 }
 
 function waitOf(error: ApiError): number | null {
-  const wait = (error as { retryAfter?: unknown }).retryAfter;
+  const wait = error.retryAfter;
   return typeof wait === "number" && wait > 0 ? wait : null;
 }
 
@@ -91,6 +101,13 @@ export function toProblem(error: unknown): Problem {
   if (!(error instanceof ApiError)) return problem("unknown", { retryable: true });
   if (isComingSoon(error)) {
     return { kind: "coming_soon", message: "", retryAfter: null, retryable: false, fields: {} };
+  }
+  // Any route can say this: the API could not get to the database in time.
+  if (isServiceBusy(error)) {
+    return problem("service_busy", {
+      retryAfter: waitOf(error) ?? RATE_DEFAULT_WAIT,
+      retryable: true,
+    });
   }
   switch (error.code) {
     case "daily_limit":

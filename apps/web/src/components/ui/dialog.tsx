@@ -10,8 +10,13 @@ export const Dialog = Primitive.Root;
 export const DialogTrigger = Primitive.Trigger;
 export const DialogClose = Primitive.Close;
 
+// A control that has been switched off cannot take focus: asking it to would
+// leave focus on nothing, the same as if it had gone.
 const usable = (element: Element | null | undefined): element is HTMLElement =>
-  element instanceof HTMLElement && element.isConnected && element !== document.body;
+  element instanceof HTMLElement &&
+  element.isConnected &&
+  element !== document.body &&
+  !element.matches(":disabled");
 
 /**
  * Where keyboard focus goes when a dialog closes: back to what opened it. If
@@ -38,6 +43,7 @@ export function DialogContent({
   children,
   className,
   returnFocusTo,
+  initialFocus,
 }: {
   title: string;
   description?: string;
@@ -45,6 +51,12 @@ export function DialogContent({
   className?: string;
   /** Where focus should go on closing when whatever opened the dialog no longer exists. */
   returnFocusTo?: () => HTMLElement | null;
+  /**
+   * What gets the keyboard focus when the dialog opens. Without it focus goes
+   * to the first control, which is the Close button; a dialog whose point is
+   * one field should start in that field.
+   */
+  initialFocus?: () => HTMLElement | null;
 }) {
   const opener = useRef<Element | null>(null);
   const around = useRef<Element[]>([]);
@@ -52,7 +64,7 @@ export function DialogContent({
     <Primitive.Portal>
       <Primitive.Overlay className="bg-overlay fixed inset-0 z-50" />
       <Primitive.Content
-        onOpenAutoFocus={() => {
+        onOpenAutoFocus={(event) => {
           // Still the element that opened the dialog: focus has not moved in yet.
           const from = document.activeElement;
           opener.current = from;
@@ -60,6 +72,11 @@ export function DialogContent({
           for (let el = from?.parentElement; el && el !== document.body; el = el.parentElement) {
             if (el.matches("li, tr, form")) continue;
             around.current.push(el);
+          }
+          const first = initialFocus?.();
+          if (first) {
+            event.preventDefault();
+            first.focus();
           }
         }}
         onCloseAutoFocus={(event) => {

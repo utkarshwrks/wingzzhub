@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { Alert } from "./alert";
 import { Button, type ButtonProps } from "./button";
@@ -38,6 +38,9 @@ export function ConfirmButton({
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  // Set in the same tick as the first tap: a second tap before the button has
+  // been drawn as disabled must not run the action twice.
+  const running = useRef(false);
 
   function change(next: boolean) {
     setOpen(next);
@@ -45,6 +48,8 @@ export function ConfirmButton({
   }
 
   async function confirm() {
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
     try {
       await onConfirm();
@@ -52,6 +57,7 @@ export function ConfirmButton({
     } catch {
       // The caller shows the error; keep the dialog open so the user can retry or cancel.
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }

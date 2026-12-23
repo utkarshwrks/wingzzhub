@@ -23,6 +23,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
     );
     return (
       <EmptyState
+        heading="h1"
         icon={<Lock aria-hidden="true" />}
         title={copy.title}
         description={copy.description}
@@ -31,6 +32,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   }
   return (
     <EmptyState
+      heading="h1"
       icon={<Hammer aria-hidden="true" />}
       title={`${feature.title} is coming soon`}
       description="We are building this section. It will appear here when it is ready."

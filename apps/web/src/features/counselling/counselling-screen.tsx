@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { CalendarClock, Clock } from "lucide-react";
+import { useCallback, useEffect, useRef } from "react";
 
 import { Card, CardBody } from "@/components/ui/card";
 import { QueryState } from "@/components/ui/query-state";
@@ -9,10 +10,10 @@ import { EmptyState, Skeleton } from "@/components/ui/state";
 import { api, unwrap } from "@/lib/api/client";
 
 import { BookSession } from "./book-session";
-import { BookingCard } from "./booking-card";
+import { BookingCard, PAST_HEADING_ID } from "./booking-card";
 import { useNow } from "./lib/use-now";
 import type { BookingLimits } from "./problems";
-import { BOOKINGS_LIMIT, counsellingKeys, type Booking } from "./queries";
+import { BOOKINGS_LIMIT, counsellingKeys, fetchLimits, type Booking } from "./queries";
 
 /** Booked and not over yet. Everything else is history. */
 export function isUpcoming(booking: Booking, now: number): boolean {
@@ -42,7 +43,7 @@ export function CounsellingScreen() {
   const now = useNow();
   const limits = useQuery({
     queryKey: counsellingKeys.limits,
-    queryFn: () => unwrap(api.GET("/api/v1/counselling/limits")),
+    queryFn: fetchLimits,
   });
   const bookings = useQuery({
     queryKey: counsellingKeys.bookings,
@@ -59,6 +60,25 @@ export function CounsellingScreen() {
     staleTime: 5 * 60_000,
   });
   const rules: BookingLimits | null = limits.data ?? null;
+
+  // A cancelled session leaves the upcoming list, and its Cancel button, which
+  // had the keyboard focus, goes with it. Once the list has reloaded, focus is
+  // put on the "Past sessions" heading, where the session now is.
+  const pastHeading = useRef<HTMLHeadingElement>(null);
+  const focusPastNext = useRef(false);
+  const cancelled = useCallback(() => {
+    focusPastNext.current = true;
+  }, []);
+  const { data: loadedBookings, isFetching: bookingsLoading } = bookings;
+  useEffect(() => {
+    if (!focusPastNext.current || bookingsLoading) return;
+    focusPastNext.current = false;
+    pastHeading.current?.focus();
+  }, [loadedBookings, bookingsLoading]);
+
+  /** The session a moved (so cancelled) one was moved to, if it is loaded. */
+  const movedTo = (booking: Booking) =>
+    loadedBookings?.items.find((other) => other.rescheduled_from === booking.id) ?? null;
 
   return (
     <div className="flex flex-col gap-8">
@@ -87,7 +107,13 @@ export function CounsellingScreen() {
             ) : (
               <ul className="flex flex-col gap-3">
                 {upcoming.map((booking) => (
-                  <BookingCard key={booking.id} booking={booking} limits={rules} upcoming />
+                  <BookingCard
+                    key={booking.id}
+                    booking={booking}
+                    limits={rules}
+                    upcoming
+                    onCancelled={cancelled}
+                  />
                 ))}
               </ul>
             );
@@ -120,8 +146,8 @@ export function CounsellingScreen() {
         </Card>
       </section>
 
-      <section aria-labelledby="counselling-past" className="flex flex-col gap-3">
-        <h2 id="counselling-past" className="text-lg font-semibold">
+      <section aria-labelledby={PAST_HEADING_ID} className="flex flex-col gap-3">
+        <h2 id={PAST_HEADING_ID} ref={pastHeading} tabIndex={-1} className="text-lg font-semibold">
           Past sessions
         </h2>
         <QueryState
@@ -142,6 +168,7 @@ export function CounsellingScreen() {
                       booking={booking}
                       limits={rules}
                       upcoming={false}
+                      movedTo={movedTo(booking)}
                     />
                   ))}
                 </ul>

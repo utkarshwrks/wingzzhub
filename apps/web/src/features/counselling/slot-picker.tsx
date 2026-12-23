@@ -27,6 +27,14 @@ import { counsellingKeys, fetchSlots, type Slot, type Trainer } from "./queries"
 const sameSlot = (a: Slot | null, b: Slot) =>
   a !== null && a.trainer_id === b.trainer_id && a.starts_at === b.starts_at;
 
+/** "Today 23 Dec, 4 open times": the day button's words, then how many times are open. */
+export function dayButtonName(date: string, today: string, count: number): string {
+  const parts = calendarDayParts(date);
+  const shown = `${date === today ? "Today" : parts.weekday} ${parts.day} ${parts.month}`;
+  const open = count === 0 ? "no open times" : `${count} open ${count === 1 ? "time" : "times"}`;
+  return `${shown}, ${open}`;
+}
+
 function PickerSkeleton() {
   return (
     <div role="status" aria-label="Loading open times" className="flex flex-col gap-4">
@@ -160,11 +168,9 @@ export function SlotPicker({
                       type="button"
                       disabled={count === 0}
                       aria-pressed={active}
-                      aria-label={`${formatCalendarDay(date)}${date === today ? ", today" : ""}, ${
-                        count === 0
-                          ? "no open times"
-                          : `${count} open ${count === 1 ? "time" : "times"}`
-                      }`}
+                      // Starts with exactly what the button shows, so someone who
+                      // speaks the visible words to voice control reaches it.
+                      aria-label={dayButtonName(date, today, count)}
                       onClick={() => {
                         setChosenDay(date);
                         if (selected) onSelect(null);
@@ -196,9 +202,9 @@ export function SlotPicker({
                     aria-labelledby={`${idPrefix}-${group.part}`}
                     className="flex flex-col gap-2"
                   >
-                    <h4 id={`${idPrefix}-${group.part}`} className="text-muted text-sm font-medium">
+                    <h3 id={`${idPrefix}-${group.part}`} className="text-muted text-sm font-medium">
                       {PART_OF_DAY_LABEL[group.part]}
-                    </h4>
+                    </h3>
                     <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                       {group.slots.map((slot) => {
                         const active = sameSlot(selected, slot);

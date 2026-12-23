@@ -1,7 +1,7 @@
 "use client";
 
 import { api } from "@/lib/api/client";
-import { ApiError, NetworkError, type ApiErrorBody } from "@/lib/api/errors";
+import { ApiError, NetworkError, parseRetryAfter, type ApiErrorBody } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
 
 type Schemas = components["schemas"];
@@ -28,37 +28,15 @@ export type SessionDetail = Schemas["SessionDetail"];
 export type Turn = Schemas["Turn"];
 export type Abandoned = Schemas["Abandoned"];
 
-/** An API error that also carries how long the server asked us to wait. */
+/** An API error from an AI call. The wait the server asked for is on every `ApiError`. */
 export class AiError extends ApiError {
-  /** Seconds from the `Retry-After` header, when there was one. */
-  readonly retryAfter: number | null;
-
   constructor(status: number, body: Partial<ApiErrorBody> | null, retryAfter: number | null) {
-    super(status, body);
+    super(status, body, retryAfter);
     this.name = "AiError";
-    this.retryAfter = retryAfter;
   }
 }
 
-const MAX_WAIT_SECONDS = 3600;
-
-/** Reads a `Retry-After` header: a number of seconds, or a date. */
-export function parseRetryAfter(
-  value: string | null | undefined,
-  nowMs = Date.now(),
-): number | null {
-  if (!value) return null;
-  const text = value.trim();
-  let seconds: number;
-  if (/^\d+$/.test(text)) {
-    seconds = Number(text);
-  } else {
-    const at = Date.parse(text);
-    if (Number.isNaN(at)) return null;
-    seconds = Math.ceil((at - nowMs) / 1000);
-  }
-  return Math.min(Math.max(seconds, 1), MAX_WAIT_SECONDS);
-}
+export { parseRetryAfter };
 
 interface Result<T> {
   data?: T;
