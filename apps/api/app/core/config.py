@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     database_url: SecretStr
     db_pool_min: int = Field(default=1, ge=0, le=20)
     db_pool_max: int = Field(default=10, ge=1, le=50)
+    # A request that cannot get a connection in this time is told to retry.
+    db_acquire_timeout_seconds: float = Field(default=5.0, gt=0, le=60)
     # 0 is required behind Supabase's transaction pooler (port 6543). With a direct
     # or session connection, a cache saves one round trip per query.
     db_statement_cache_size: int = Field(default=0, ge=0, le=1000)
@@ -92,6 +94,21 @@ class Settings(BaseSettings):
     ai_interview_max_questions: int = Field(default=6, ge=1, le=12)
     ai_extempore_prep_seconds: int = Field(default=60, ge=10, le=300)
     ai_extempore_speak_seconds: int = Field(default=120, ge=30, le=600)
+    # At most this many model calls run at once; the rest are told "busy".
+    ai_max_concurrent: int = Field(default=3, ge=1, le=20)
+    # Hard limit for one model call, repair attempt included. Must stay under
+    # the web gateway's own time limit.
+    ai_total_timeout_seconds: float = Field(default=12.0, gt=0, le=60)
+
+    # Error tracking (optional, decision 33). Off until SENTRY_DSN is set: the
+    # SDK is then never imported and nothing leaves the server.
+    sentry_dsn: SecretStr | None = None
+    # Shown in Sentry. Empty: the value of ENVIRONMENT.
+    sentry_environment: str | None = None
+    # Share of requests timed in Sentry. 0 keeps the free plan's quota for errors.
+    sentry_traces_sample_rate: float = Field(default=0.0, ge=0, le=1)
+    # The deployed version, for example the git commit. Empty: not sent.
+    sentry_release: str | None = None
 
     # Limits.
     rate_limit_ip_per_minute: int = Field(default=300, ge=1)

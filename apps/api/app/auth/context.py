@@ -93,7 +93,7 @@ def log_denied(request: Request, reason: str, user_id: UUID | None = None) -> No
             "request_id": getattr(request.state, "request_id", None),
             "route": getattr(request.scope.get("route"), "path", None),
             "user_id": str(user_id) if user_id else None,
-            "ip": getattr(request.state, "client_ip", None),
+            "ip_hash": getattr(request.state, "ip_hash", None),
         },
     )
 
@@ -149,6 +149,7 @@ async def _base_ctx(
                 "account_blocked", "Your access is on hold. Please contact WINGZ Academy."
             )
 
+        request.state.role = row["role"]
         principal = Principal(
             user_id=claims.user_id,
             session_id=claims.session_id,

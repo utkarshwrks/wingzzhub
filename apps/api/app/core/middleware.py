@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import ipaddress
 import logging
@@ -52,6 +53,15 @@ class RequestMiddleware:
         self.app = app
         self.settings = settings
         self.ip_limiter = ip_limiter
+        # The request log carries a keyed hash of the caller's address, not the
+        # address: enough to see that many requests came from one place, and to
+        # check a known address against the log, without storing it.
+        self._ip_key = hashlib.sha256(
+            b"wingz-request-log-ip:" + settings.media_signing_key.get_secret_value().encode()
+        ).digest()
+
+    def _ip_hash(self, client_ip: str) -> str:
+        return hmac.new(self._ip_key, client_ip.encode(), hashlib.sha256).hexdigest()[:16]
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -67,6 +77,7 @@ class RequestMiddleware:
         state: dict[str, Any] = scope.setdefault("state", {})
         state["request_id"] = request_id
         state["client_ip"] = client_ip
+        state["ip_hash"] = self._ip_hash(client_ip)
 
         started = time.perf_counter()
         status_holder = {"status": 500}
@@ -143,11 +154,12 @@ class RequestMiddleware:
                     "request_id": request_id,
                     "method": scope["method"],
                     # The route template, never the raw URL: no ids from query strings,
-                    # no tokens.
+                    # no tokens. Nothing from the headers or the body either.
                     "route": getattr(route, "path", None) or "unmatched",
                     "status": status_holder["status"],
                     "duration_ms": round((time.perf_counter() - started) * 1000, 1),
                     "user_id": state.get("user_id"),
-                    "ip": client_ip,
+                    "role": state.get("role"),
+                    "ip_hash": self._ip_hash(client_ip),
                 },
             )

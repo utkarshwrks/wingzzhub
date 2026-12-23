@@ -15,6 +15,7 @@ from fastapi.routing import APIRoute
 from app.core import outbox
 from app.core.config import Settings, get_settings
 from app.core.db import create_pool
+from app.core.error_tracking import ErrorTrackingMiddleware, init_error_tracking
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
 from app.core.media_tokens import MediaTokenSigner
@@ -62,6 +63,7 @@ def _operation_id(route: APIRoute) -> str:
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level)
+    error_tracking_on = init_error_tracking(settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -138,6 +140,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         max_age=600,
     )
     app.add_middleware(RequestMiddleware, settings=settings, ip_limiter=app.state.ip_limiter)
+    if error_tracking_on:
+        app.add_middleware(ErrorTrackingMiddleware, traced=settings.sentry_traces_sample_rate > 0)
 
     v1 = APIRouter(prefix=API_PREFIX)
     for module in (
