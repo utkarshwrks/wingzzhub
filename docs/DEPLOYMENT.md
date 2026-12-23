@@ -109,6 +109,21 @@ The web app is a standard Next.js app. Cloudflare runs it through the OpenNext a
 
 Never set `DESIGN_PREVIEW` on a public site.
 
+## Staging, as deployed on 24 Dec 2026
+
+| Part | Where | Address |
+| --- | --- | --- |
+| Web app | Vercel, free plan, functions in Frankfurt (`apps/web/vercel.json`) | `https://wingzhub.vercel.app` |
+| API | Render, free plan, Frankfurt, Docker, root directory `apps/api` | `https://wingzhub-api.onrender.com` |
+| Database and sign-in | The development Supabase project (Ireland), through its session pooler | |
+
+Railway was the first choice for the API but its trial had expired and it needs a paid plan (decision 34), so the API is on Render's free plan (decision 35).
+
+- Render stops a free service after 15 minutes without a request. `.github/workflows/uptime.yml` asks the health address every five minutes from 05:30 to 01:30 India time, and the web app asks it once whenever the login page is opened. GitHub's scheduler can run late, so the first visitor after a gap may still wait about a minute.
+- The web app is deployed from this machine with `vercel deploy --prod` in `apps/web`; it does not deploy by itself on a push. The API redeploys by itself on every push to `main`.
+- Not connected on staging: file storage (no uploads or video), email, AI practice, CAPTCHA.
+- Still to do in the Supabase dashboard: Authentication, URL Configuration, set the Site URL to the Vercel address and add it to the redirect list.
+
 ## 3b and 4b. The owner's choice: API on Railway, web app on Vercel
 
 Chosen by the owner on 23 Dec 2026 instead of sections 3 and 4 (see decision 34 for what it costs). Use either pair, not both.

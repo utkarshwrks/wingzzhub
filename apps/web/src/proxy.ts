@@ -1,5 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 
 import { buildCsp, parseOrigins } from "@/lib/security";
 
@@ -9,6 +9,8 @@ import { buildCsp, parseOrigins } from "@/lib/security";
  * 1. Sets a per-request Content Security Policy with a nonce.
  * 2. Refreshes the session and rewrites the httpOnly session cookies.
  * 3. Sends signed-out visitors to the login page.
+ * 4. When the login page is opened, nudges the API so that a host which
+ *    stops idle services has it running by the time the form is submitted.
  *
  * This is a convenience gate only. The real permission checks are in the API,
  * which is asked again on every page render and every data request.
@@ -29,7 +31,22 @@ function isPublic(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p));
 }
 
-export async function proxy(request: NextRequest) {
+/** Ask the API's health address, without waiting for or using the answer. */
+function wakeApi(event: NextFetchEvent): void {
+  const api = process.env.API_URL;
+  if (!api) return;
+  event.waitUntil(
+    fetch(new URL("/api/v1/health", api), {
+      headers: { "User-Agent": "wingzhub-web wake-up" },
+      signal: AbortSignal.timeout(4000),
+    }).then(
+      () => undefined,
+      () => undefined,
+    ),
+  );
+}
+
+export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const isDev = process.env.NODE_ENV === "development";
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
   const nonce = btoa(crypto.randomUUID());
@@ -74,6 +91,7 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
   const isApi = pathname.startsWith("/api/");
+  if (pathname === "/login" && request.method === "GET" && !signedIn) wakeApi(event);
 
   let redirectTo: URL | null = null;
   if (!signedIn && !isApi && !isPublic(pathname)) {

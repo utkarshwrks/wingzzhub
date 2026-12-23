@@ -188,3 +188,7 @@ Recorded as the owner's decision, with what it costs, checked the same day on ea
 - Neither has a Mumbai region for this setup: the nearest are Singapore (Railway) and Singapore or Mumbai for Vercel functions. The API must sit next to the database first, the web functions next to the API second.
 
 Nothing in the code is tied to either host: the API is the same Docker image and the web app is a standard Next.js build, so moving to the hosts in decision 31 later is a settings change. `apps/api/railway.json` holds the Railway settings; Vercel needs no file.
+
+
+**35. Staging API on Render's free plan, with an honest health check to keep it running (24 Dec 2026).**
+The owner cannot pay for Railway now and will not accept a service that takes a minute to wake. Render's free plan needs no card but stops a service after 15 minutes without a request. A scheduled, labelled health check during the hours students use the site keeps it running, and the login page nudges it as a second line. The check is not disguised as a visitor: hiding it would be working around the host's rules and would risk the service being suspended. Limits accepted: a small shared machine (0.1 CPU, 512 MB), 750 free hours a month shared by every free service in the owner's Render workspace, and a possible one-minute wait if the scheduler runs late. The exit is unchanged: the same Docker image runs on Railway or Cloud Run.

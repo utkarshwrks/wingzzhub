@@ -1,0 +1,31 @@
+name: Uptime check
+
+# Asks the staging API's health address every five minutes during the hours
+# students use the site (05:30 to 01:30 India time). It is a plain, labelled
+# health check. On a host that stops idle services it also means the API is
+# running when someone arrives. Remove this file when the API moves to a host
+# that does not stop idle services.
+on:
+  schedule:
+    - cron: "*/5 0-19 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Health check
+        env:
+          HEALTH_URL: https://wingzhub-api.onrender.com/api/v1/health
+        run: |
+          curl --fail --silent --show-error --max-time 100 --retry 2 --retry-delay 5 \
+            --user-agent "wingzhub-uptime-check (GitHub Actions)" \
+            --output /dev/null --write-out "status %{http_code} in %{time_total}s\n" \
+            "$HEALTH_URL"
