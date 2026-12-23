@@ -1259,8 +1259,12 @@ export interface paths {
      *
      *     Safe to repeat: a finished session returns the feedback it already has. If
      *     the AI coach is busy (503 `ai_busy`) nothing is stored and the session
-     *     stays open, so the same speech can be sent again; abandoning it instead
-     *     gives today's use back.
+     *     stays open, so the same speech can be sent again. Abandoning it instead
+     *     gives today's use back only when no provider was asked at all.
+     *
+     *     `duration_seconds` is not trusted beyond what is possible: it is lowered
+     *     to the time since the topic was given and to the time allowed for
+     *     speaking (each with a few seconds to spare) before pace is worked out.
      */
     post: operations["submit_speech"];
     delete?: never;
@@ -1299,8 +1303,16 @@ export interface paths {
      * Start a mock interview and get the first question
      * @description Takes one of today's mock interviews and asks the first question.
      *
-     *     A session the caller left open is closed first. If the AI coach is busy
-     *     (503 `ai_busy`), nothing is used up: today's count is given back.
+     *     A session the caller left open is closed first.
+     *
+     *     `role_other` and `company_name` are a few plain words: Latin letters,
+     *     spaces and `& / + - .`, at most 6 words and 60 characters, with no names,
+     *     numbers or instructions (422 otherwise).
+     *
+     *     If the AI coach is busy (503 `ai_busy`) before any request reached a
+     *     provider, nothing is used up and no session is kept. If a provider was
+     *     asked and no usable question came back, the session is closed and today's
+     *     use is not given back.
      */
     post: operations["start_interview"];
     delete?: never;
@@ -1325,7 +1337,9 @@ export interface paths {
      *     Safe to repeat: posting the same `turn` again stores nothing new. If the
      *     next question was already asked it is returned as it was; if the AI coach
      *     was busy the first time (503 `ai_busy`, the answer was kept), the repeat
-     *     asks for the question again.
+     *     asks for the question again. Repeating is bounded: after too many model
+     *     calls that produced nothing, the answer is 429 `daily_limit` and the
+     *     provider is not called.
      *
      *     `done: true` means there are no more questions (the turn limit, or
      *     `finish: true` was sent): call finish for the feedback.
@@ -1406,7 +1420,9 @@ export interface paths {
      * Close a session without feedback
      * @description Does nothing to a session that is already closed. Today's use is given
      *     back only when the session could not get feedback because the AI coach was
-     *     busy and nothing was answered: leaving a session does not earn a new one.
+     *     busy before any provider was asked, and nothing was answered: leaving a
+     *     session does not earn a new one, and neither does a session that reached a
+     *     provider.
      */
     post: operations["abandon_session"];
     delete?: never;
@@ -1493,6 +1509,10 @@ export interface paths {
      * @description One transaction: the booking and its confirmation mails happen together
      *     or not at all. Sending the same Idempotency-Key again (a double tap, a
      *     retry after a timeout) returns the first booking instead of asking twice.
+     *
+     *     429 `rate_limited`: too many bookings, cancellations and moves in a minute.
+     *     429 `too_many_bookings_today`: the bookings made in the last 24 hours,
+     *     counting cancelled and moved ones, have reached the limit.
      */
     post: operations["book_counselling_slot"];
     delete?: never;
@@ -1551,6 +1571,10 @@ export interface paths {
     /**
      * Cancel my session
      * @description Allowed until the cancellation cutoff. The trainer is told by email.
+     *
+     *     Works from any signed-in device, and after the caller's access to
+     *     counselling has ended, so a slot can always be given back; the answer then
+     *     carries no meeting link.
      */
     post: operations["cancel_my_booking"];
     delete?: never;
@@ -1572,7 +1596,8 @@ export interface paths {
      * Move my session to another open slot of the same trainer
      * @description The old time is released and the new one taken in one step: if the new
      *     slot cannot be had, nothing changes. Returns the new booking, whose
-     *     `rescheduled_from` is the old one.
+     *     `rescheduled_from` is the old one. A move counts as a booking made today
+     *     (429 `too_many_bookings_today`).
      */
     post: operations["reschedule_my_booking"];
     delete?: never;
@@ -13315,7 +13340,9 @@ export interface operations {
   list_companies: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
       path?: never;
       cookie?: never;
     };
@@ -13348,12 +13375,23 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
     };
   };
   get_company: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
       path: {
         slug: string;
       };
@@ -13416,7 +13454,9 @@ export interface operations {
         /** @description Rows to skip */
         offset?: number;
       };
-      header?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
       path?: never;
       cookie?: never;
     };
@@ -13466,6 +13506,7 @@ export interface operations {
       header: {
         /** @description A unique value per intended write, e.g. a UUID. Reuse it when retrying. */
         "Idempotency-Key": string;
+        "x-device-id"?: string | null;
       };
       path?: never;
       cookie?: never;
@@ -13521,12 +13562,23 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
     };
   };
   get_my_booking: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
       path: {
         booking_id: string;
       };
@@ -13584,7 +13636,9 @@ export interface operations {
   download_booking_calendar: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
       path: {
         booking_id: string;
       };
@@ -13717,12 +13771,23 @@ export interface operations {
           "application/json": components["schemas"]["ErrorResponse"];
         };
       };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
     };
   };
   reschedule_my_booking: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
       path: {
         booking_id: string;
       };
@@ -13781,6 +13846,15 @@ export interface operations {
       };
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
         headers: {
           [name: string]: unknown;
         };
@@ -14996,7 +15070,9 @@ export interface operations {
   question_filters: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
       path?: never;
       cookie?: never;
     };
@@ -15027,6 +15103,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -15064,7 +15149,9 @@ export interface operations {
         /** @description Page size (max 50) */
         limit?: number;
       };
-      header?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
       path?: never;
       cookie?: never;
     };
@@ -15111,7 +15198,9 @@ export interface operations {
   set_question_progress: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
       path: {
         question_id: string;
       };
@@ -15173,7 +15262,9 @@ export interface operations {
   reveal_question: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
       path: {
         question_id: string;
       };
@@ -15231,7 +15322,9 @@ export interface operations {
   question_bank_summary: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
       path?: never;
       cookie?: never;
     };
@@ -15262,6 +15355,15 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

@@ -20197,7 +20197,7 @@
     },
     "/api/v1/ai/extempore/sessions/{session_id}/speech": {
       "post": {
-        "description": "Pace, filler words and repeated words are computed here from the\ntranscript; the model adds feedback on content, structure and clarity.\n\nSafe to repeat: a finished session returns the feedback it already has. If\nthe AI coach is busy (503 `ai_busy`) nothing is stored and the session\nstays open, so the same speech can be sent again; abandoning it instead\ngives today's use back.",
+        "description": "Pace, filler words and repeated words are computed here from the\ntranscript; the model adds feedback on content, structure and clarity.\n\nSafe to repeat: a finished session returns the feedback it already has. If\nthe AI coach is busy (503 `ai_busy`) nothing is stored and the session\nstays open, so the same speech can be sent again. Abandoning it instead\ngives today's use back only when no provider was asked at all.\n\n`duration_seconds` is not trusted beyond what is possible: it is lowered\nto the time since the topic was given and to the time allowed for\nspeaking (each with a few seconds to spare) before pace is worked out.",
         "operationId": "submit_speech",
         "parameters": [
           {
@@ -20420,7 +20420,7 @@
     },
     "/api/v1/ai/interview/sessions": {
       "post": {
-        "description": "Takes one of today's mock interviews and asks the first question.\n\nA session the caller left open is closed first. If the AI coach is busy\n(503 `ai_busy`), nothing is used up: today's count is given back.",
+        "description": "Takes one of today's mock interviews and asks the first question.\n\nA session the caller left open is closed first.\n\n`role_other` and `company_name` are a few plain words: Latin letters,\nspaces and `& / + - .`, at most 6 words and 60 characters, with no names,\nnumbers or instructions (422 otherwise).\n\nIf the AI coach is busy (503 `ai_busy`) before any request reached a\nprovider, nothing is used up and no session is kept. If a provider was\nasked and no usable question came back, the session is closed and today's\nuse is not given back.",
         "operationId": "start_interview",
         "parameters": [
           {
@@ -20547,7 +20547,7 @@
     },
     "/api/v1/ai/interview/sessions/{session_id}/answers": {
       "post": {
-        "description": "Stores the answer to question `turn` and asks the next question.\n\nSafe to repeat: posting the same `turn` again stores nothing new. If the\nnext question was already asked it is returned as it was; if the AI coach\nwas busy the first time (503 `ai_busy`, the answer was kept), the repeat\nasks for the question again.\n\n`done: true` means there are no more questions (the turn limit, or\n`finish: true` was sent): call finish for the feedback.",
+        "description": "Stores the answer to question `turn` and asks the next question.\n\nSafe to repeat: posting the same `turn` again stores nothing new. If the\nnext question was already asked it is returned as it was; if the AI coach\nwas busy the first time (503 `ai_busy`, the answer was kept), the repeat\nasks for the question again. Repeating is bounded: after too many model\ncalls that produced nothing, the answer is 429 `daily_limit` and the\nprovider is not called.\n\n`done: true` means there are no more questions (the turn limit, or\n`finish: true` was sent): call finish for the feedback.",
         "operationId": "answer_question",
         "parameters": [
           {
@@ -21043,7 +21043,7 @@
     },
     "/api/v1/ai/sessions/{session_id}/abandon": {
       "post": {
-        "description": "Does nothing to a session that is already closed. Today's use is given\nback only when the session could not get feedback because the AI coach was\nbusy and nothing was answered: leaving a session does not earn a new one.",
+        "description": "Does nothing to a session that is already closed. Today's use is given\nback only when the session could not get feedback because the AI coach was\nbusy before any provider was asked, and nothing was answered: leaving a\nsession does not earn a new one, and neither does a session that reached a\nprovider.",
         "operationId": "abandon_session",
         "parameters": [
           {
@@ -21209,6 +21209,26 @@
       "get": {
         "description": "Approved companies by name, for everyone, staff included.",
         "operationId": "list_companies",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -21239,6 +21259,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "security": [
@@ -21267,6 +21297,24 @@
               "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
               "title": "Slug",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
             }
           }
         ],
@@ -21364,6 +21412,24 @@
               "title": "Offset",
               "type": "integer"
             }
+          },
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
+            }
           }
         ],
         "responses": {
@@ -21419,7 +21485,7 @@
         ]
       },
       "post": {
-        "description": "One transaction: the booking and its confirmation mails happen together\nor not at all. Sending the same Idempotency-Key again (a double tap, a\nretry after a timeout) returns the first booking instead of asking twice.",
+        "description": "One transaction: the booking and its confirmation mails happen together\nor not at all. Sending the same Idempotency-Key again (a double tap, a\nretry after a timeout) returns the first booking instead of asking twice.\n\n429 `rate_limited`: too many bookings, cancellations and moves in a minute.\n429 `too_many_bookings_today`: the bookings made in the last 24 hours,\ncounting cancelled and moved ones, have reached the limit.",
         "operationId": "book_counselling_slot",
         "parameters": [
           {
@@ -21434,6 +21500,24 @@
               "pattern": "^[A-Za-z0-9_-]+$",
               "title": "Idempotency-Key",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
             }
           }
         ],
@@ -21497,6 +21581,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         },
         "security": [
@@ -21522,6 +21616,24 @@
               "format": "uuid",
               "title": "Booking Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
             }
           }
         ],
@@ -21602,6 +21714,24 @@
               "title": "Booking Id",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
+            }
           }
         ],
         "responses": {
@@ -21675,7 +21805,7 @@
     },
     "/api/v1/counselling/bookings/{booking_id}/cancel": {
       "post": {
-        "description": "Allowed until the cancellation cutoff. The trainer is told by email.",
+        "description": "Allowed until the cancellation cutoff. The trainer is told by email.\n\nWorks from any signed-in device, and after the caller's access to\ncounselling has ended, so a slot can always be given back; the answer then\ncarries no meeting link.",
         "operationId": "cancel_my_booking",
         "parameters": [
           {
@@ -21759,6 +21889,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         },
         "security": [
@@ -21774,7 +21914,7 @@
     },
     "/api/v1/counselling/bookings/{booking_id}/reschedule": {
       "post": {
-        "description": "The old time is released and the new one taken in one step: if the new\nslot cannot be had, nothing changes. Returns the new booking, whose\n`rescheduled_from` is the old one.",
+        "description": "The old time is released and the new one taken in one step: if the new\nslot cannot be had, nothing changes. Returns the new booking, whose\n`rescheduled_from` is the old one. A move counts as a booking made today\n(429 `too_many_bookings_today`).",
         "operationId": "reschedule_my_booking",
         "parameters": [
           {
@@ -21785,6 +21925,24 @@
               "format": "uuid",
               "title": "Booking Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
             }
           }
         ],
@@ -21858,6 +22016,16 @@
               }
             },
             "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
           }
         },
         "security": [
@@ -23690,6 +23858,26 @@
       "get": {
         "description": "Built from approved, visible questions only: a topic, a company or a\nround that exists only on drafts is not offered.",
         "operationId": "question_filters",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -23720,6 +23908,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "security": [
@@ -23903,6 +24101,24 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
+            }
           }
         ],
         "responses": {
@@ -23970,6 +24186,24 @@
               "format": "uuid",
               "title": "Question Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
             }
           }
         ],
@@ -24060,6 +24294,24 @@
               "title": "Question Id",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
+            }
           }
         ],
         "responses": {
@@ -24128,6 +24380,26 @@
     "/api/v1/question-bank/summary": {
       "get": {
         "operationId": "question_bank_summary",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -24158,6 +24430,16 @@
               }
             },
             "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "security": [
