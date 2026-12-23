@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { makeQueryClient } from "@/app/providers";
 import { ToastProvider } from "@/components/ui/toast";
 import {
   bankQuery,
@@ -707,5 +708,51 @@ describe("question bank: two taps send one request (A1)", () => {
         name: "Show answer, question: Question number 1: what is 20% of 50?",
       }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("the page arrives with the first questions from the server", () => {
+  // The app's own client: its "how long is data fresh" decides what is asked again.
+  const client = () => makeQueryClient(() => undefined);
+  const show = (initialList: Parameters<typeof QuestionBankScreen>[0]["initialList"]) => {
+    const queryClient = client();
+    return render(
+      <QueryClientProvider client={queryClient}>
+        <ToastProvider>
+          <QuestionBankScreen
+            options={options}
+            initialSummary={summary}
+            initialList={initialList}
+          />
+        </ToastProvider>
+      </QueryClientProvider>,
+    );
+  };
+  const firstPage = { label: LABEL, items: [question(1), question(2)], next_after: "cursor-2" };
+
+  it("shows them at once and does not ask for the same page again", async () => {
+    serve({ "cursor-2": { items: [question(3)], next_after: null } });
+    show({ filters: parseBankFilters(new URLSearchParams("")), page: firstPage });
+    // In the first drawing, before any answer from the API.
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    expect(screen.getByText("2 questions shown")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Load more" })).toBeEnabled());
+    expect(listCalls()).toHaveLength(0);
+
+    // "Load more" carries on from where the server's page ended.
+    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(3));
+    expect(listCalls()).toHaveLength(1);
+    expect(listCalls()[0]!.init.params.query.after).toBe("cursor-2");
+  });
+
+  it("a page sent for other filters is not used: the list in the address is asked for", async () => {
+    h.nav.search = "kind=aptitude";
+    serve({ first: { items: [question(3)], next_after: null } });
+    show({ filters: parseBankFilters(new URLSearchParams("")), page: firstPage });
+    expect(screen.queryAllByRole("article")).toHaveLength(0);
+    await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(1));
+    expect(listCalls()).toHaveLength(1);
+    expect(listCalls()[0]!.init.params.query.kind).toBe("aptitude");
   });
 });

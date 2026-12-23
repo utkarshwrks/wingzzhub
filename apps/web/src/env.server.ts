@@ -2,7 +2,6 @@ import "server-only";
 
 import { z } from "zod";
 
-import { parseEnv } from "./env";
 import { TRUSTED_IP_HEADERS } from "./lib/security";
 
 /**
@@ -33,6 +32,15 @@ const serverSchema = z.object({
   TRUSTED_PROXY_HOPS: z.preprocess(blankAsUnset, z.coerce.number().int().min(1).max(10).default(1)),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 });
+
+function parseEnv<T extends z.ZodType>(schema: T, values: unknown, label: string): z.infer<T> {
+  const result = schema.safeParse(values);
+  if (!result.success) {
+    const problems = result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+    throw new Error(`Invalid ${label} environment configuration: ${problems}`);
+  }
+  return result.data;
+}
 
 /** Server-only values, validated on first use. */
 export function serverEnv() {

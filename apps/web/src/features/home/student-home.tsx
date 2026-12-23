@@ -5,6 +5,7 @@ import { featureHref, featureIcon, featureNavState } from "@/components/shell/na
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { IntentLink } from "@/components/ui/intent-link";
 import type { components } from "@/lib/api/schema";
 import type { CourseCard, Me } from "@/lib/api/server";
 import { cn, daysUntil, firstName, formatDate } from "@/lib/utils";
@@ -165,12 +166,14 @@ export function StudentHome({
               return (
                 <li key={feature.key}>
                   {state === "open" ? (
-                    <Link
+                    // A dozen tiles are on screen at once: each fetches its page
+                    // ahead only when someone reaches for it.
+                    <IntentLink
                       href={featureHref(feature.key)}
                       className={cn(classes, "shadow-card hover:border-border-strong")}
                     >
                       {tile}
-                    </Link>
+                    </IntentLink>
                   ) : (
                     <div className={cn(classes, "bg-transparent")}>{tile}</div>
                   )}

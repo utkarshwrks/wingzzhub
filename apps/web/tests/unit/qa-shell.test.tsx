@@ -12,10 +12,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { get, path } = vi.hoisted(() => ({ get: vi.fn(), path: { current: "/" } }));
 
-vi.mock("@/lib/api/client", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/api/client")>();
-  return { ...actual, api: { GET: get } };
-});
+// The device check is a plain fetch of our own API.
+vi.stubGlobal("fetch", get);
 vi.mock("next/navigation", () => ({ usePathname: () => path.current }));
 
 import { DeviceWatch, leaveFor } from "@/components/shell/device-watch";
@@ -27,10 +25,7 @@ import { LoadProblem } from "@/components/ui/state";
 import { DataTable, focusTableRow } from "@/components/ui/table";
 import { pointTo } from "@/lib/utils";
 
-const answer = (status: number, body: unknown) =>
-  status >= 400
-    ? { error: body, response: new Response(null, { status }) }
-    : { data: body, response: new Response(null, { status }) };
+const answer = (status: number, body: unknown) => Response.json(body, { status });
 const blocked = () =>
   answer(403, {
     error: { code: "account_blocked", message: "Your access is on hold.", details: [] },
@@ -56,14 +51,14 @@ describe("an open tab is cut off when the session can no longer be used", () => 
   it("a blocked student is sent to the 'on hold' sign-out within one check interval", async () => {
     vi.useFakeTimers();
     try {
-      get.mockResolvedValue(answer(200, { current: true }));
+      get.mockImplementation(async () => answer(200, { current: true }));
       const onLeave = vi.fn();
       render(<DeviceWatch onLeave={onLeave} />);
       await act(() => vi.advanceTimersByTimeAsync(45_000));
       expect(get).toHaveBeenCalledTimes(1);
       expect(onLeave).not.toHaveBeenCalled();
 
-      get.mockResolvedValue(blocked());
+      get.mockImplementation(async () => blocked());
       await act(() => vi.advanceTimersByTimeAsync(45_000));
       expect(onLeave).toHaveBeenCalledExactlyOnceWith("/auth/expired?reason=blocked");
 
@@ -79,7 +74,7 @@ describe("an open tab is cut off when the session can no longer be used", () => 
     ["focus", () => window.dispatchEvent(new Event("focus"))],
     ["becoming visible", () => document.dispatchEvent(new Event("visibilitychange"))],
   ])("checks at once on %s, without waiting for the interval", async (_name, trigger) => {
-    get.mockResolvedValue(blocked());
+    get.mockImplementation(async () => blocked());
     const onLeave = vi.fn();
     render(<DeviceWatch onLeave={onLeave} />);
     expect(get).not.toHaveBeenCalled();

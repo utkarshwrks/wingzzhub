@@ -19,12 +19,14 @@ import {
   listSessions,
   type AiStatus,
   type SessionItem,
+  type SessionPage,
   type UsageToday,
 } from "./api";
 import { AiGate, useAiProblems } from "./gate";
 import { KIND_LABEL, usageFor, usageText } from "./parts";
+import { HISTORY_PAGE, type LandingSeed } from "./seed";
 
-const PAGE = 20;
+const PAGE = HISTORY_PAGE;
 const MAX_PAGE = 100;
 
 /** A session left before anything was said has nothing to show. */
@@ -93,13 +95,18 @@ function ToolCard({
   );
 }
 
-function HistoryList() {
+function HistoryList({ initial }: { initial?: SessionPage }) {
   const [limit, setLimit] = useState(PAGE);
+  // When this screen opened: what the server sent is that old, and no older.
+  const [openedAt] = useState(() => Date.now());
   const sessions = useQuery({
     queryKey: aiKeys.sessions(limit),
     queryFn: () => listSessions(limit),
     placeholderData: keepPreviousData,
     retry: aiRetry,
+    // The server sent the first page only.
+    initialData: limit === PAGE ? initial : undefined,
+    initialDataUpdatedAt: openedAt,
   });
   // "Coming soon" from this call replaces the whole tool, as from any other.
   const toProblem = useAiProblems();
@@ -162,7 +169,7 @@ function HistoryList() {
   );
 }
 
-export function Landing({ status }: { status: AiStatus }) {
+export function Landing({ status, sessions }: { status: AiStatus; sessions?: SessionPage }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -187,12 +194,16 @@ export function Landing({ status }: { status: AiStatus }) {
         <h2 id="ai-history" className="text-lg font-semibold">
           Your practice history
         </h2>
-        <HistoryList />
+        <HistoryList initial={sessions} />
       </section>
     </div>
   );
 }
 
-export function LandingScreen() {
-  return <AiGate>{(status) => <Landing status={status} />}</AiGate>;
+export function LandingScreen({ initial }: { initial?: LandingSeed }) {
+  return (
+    <AiGate initialStatus={initial?.status}>
+      {(status) => <Landing status={status} sessions={initial?.sessions} />}
+    </AiGate>
+  );
 }

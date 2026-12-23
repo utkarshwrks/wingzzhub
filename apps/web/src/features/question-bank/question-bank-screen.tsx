@@ -23,7 +23,13 @@ import { cn } from "@/lib/utils";
 
 import { leaveIfDeviceError } from "../home/access";
 
-import { bankQuery, hasBankFilters, NO_FILTERS, type BankFilters } from "./filters";
+import {
+  bankQuery,
+  hasBankFilters,
+  NO_FILTERS,
+  serializeBankFilters,
+  type BankFilters,
+} from "./filters";
 import {
   DIFFICULTY_LABEL,
   KIND_LABEL,
@@ -89,10 +95,17 @@ function mapItems(data: Pages | undefined, change: (item: QuestionItem) => Quest
 export function QuestionBankScreen({
   options,
   initialSummary,
+  initialList,
 }: {
   /** What the list can be filtered by, loaded on the server with the page. */
   options: QuestionFilterOptions;
   initialSummary: QuestionBankSummary;
+  /**
+   * The first page of questions for the filters in the address the page was
+   * opened with, when the server could get it. Used only while the filters
+   * are still those; any other list is asked for in the browser.
+   */
+  initialList?: { filters: BankFilters; page: QuestionPage };
 }) {
   const client = useQueryClient();
   const toast = useToast();
@@ -106,8 +119,16 @@ export function QuestionBankScreen({
     initialData: initialSummary,
   });
 
+  // When this screen opened: what the server sent is that old, and no older.
+  const [openedAt] = useState(() => Date.now());
+  const seeded =
+    initialList !== undefined &&
+    serializeBankFilters(initialList.filters).toString() ===
+      serializeBankFilters(filters).toString();
   const list = useInfiniteQuery({
     queryKey: [...bankKeys.questions, filters],
+    initialData: seeded ? { pages: [initialList.page], pageParams: [null] } : undefined,
+    initialDataUpdatedAt: openedAt,
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET("/api/v1/question-bank/questions", {

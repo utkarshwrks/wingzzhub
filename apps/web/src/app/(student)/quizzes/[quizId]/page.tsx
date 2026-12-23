@@ -2,6 +2,7 @@ import { CalendarClock, Clock } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import { QueryProvider } from "@/app/providers";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/state";
 import { formatDateTime, LEVEL_LABEL } from "@/features/home/format";
@@ -74,16 +75,18 @@ export default async function QuizPage({ params }: { params: Promise<{ quizId: s
   return (
     <div className="flex flex-col gap-5">
       {header}
-      <QuizSession
-        quiz={{
-          id: quiz.id,
-          title: quiz.title,
-          durationMinutes: quiz.duration_minutes,
-          questionCount: quiz.question_count,
-          endsAt: quiz.ends_at,
-          resume: quiz.status === "in_progress",
-        }}
-      />
+      <QueryProvider>
+        <QuizSession
+          quiz={{
+            id: quiz.id,
+            title: quiz.title,
+            durationMinutes: quiz.duration_minutes,
+            questionCount: quiz.question_count,
+            endsAt: quiz.ends_at,
+            resume: quiz.status === "in_progress",
+          }}
+        />
+      </QueryProvider>
     </div>
   );
 }

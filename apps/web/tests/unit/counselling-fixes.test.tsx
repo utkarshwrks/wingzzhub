@@ -41,6 +41,7 @@ import {
   type BookingLimits,
 } from "@/features/counselling/problems";
 import type { Booking, Slot, Trainer } from "@/features/counselling/queries";
+import { indiaToday } from "@/features/counselling/lib/time";
 import { dayButtonName, SlotPicker } from "@/features/counselling/slot-picker";
 import { httpsUrl, isPlainHttpsLink, meetingLink } from "@/features/home/access";
 
@@ -700,5 +701,80 @@ describe("D: which meeting links are shown, and where they go", () => {
     expect(isPlainHttpsLink("https://meet.example.com/<b>")).toBe(false);
     expect(isPlainHttpsLink("https://münchen.example/room")).toBe(false);
     expect(isPlainHttpsLink("https://meet/room")).toBe(false);
+  });
+});
+
+describe("the page arrives with its first data from the server", () => {
+  // The server's clock when it asked: 23 Dec 2026, 3 pm in India.
+  const NOW = Date.parse("2026-12-23T09:30:00Z");
+  const seeded = () => ({
+    now: NOW,
+    limits: LIMITS,
+    bookings: { items: [booking()], page: { total: 1, limit: 100, offset: 0 } },
+    trainers: { items: TRAINERS },
+    slots: { now: NOW, today: "2026-12-23", horizonDays: LIMITS.horizon_days, slots: SLOTS },
+  });
+
+  // The app's own client, with its own "how long is data fresh" (30 seconds):
+  // that is what decides whether a screen asks again.
+  const wrap = (children: ReactNode) => (
+    <QueryClientProvider client={makeQueryClient(leave)}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  );
+
+  it("shows the sessions and the open times at once, and asks the API for nothing", async () => {
+    vi.useFakeTimers({ now: NOW });
+    render(wrap(<CounsellingScreen initial={seeded()} />));
+    // Already there in the first drawing: no loading state, no waiting.
+    expect(screen.queryByRole("status", { name: /^Loading/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/You have 1 of 3 sessions booked/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Reschedule/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "10:00 am" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Trainer" })).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(calls.GET).not.toHaveBeenCalled();
+  });
+
+  it("asks for whatever the server could not get, and only that", async () => {
+    render(wrap(<CounsellingScreen initial={{ ...seeded(), bookings: undefined }} />));
+    expect(screen.getByRole("status", { name: "Loading your sessions" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "No session booked" })).toBeInTheDocument();
+    expect(getsOf("/api/v1/counselling/bookings")).toHaveLength(1);
+    expect(getsOf("/api/v1/counselling/limits")).toHaveLength(0);
+    expect(getsOf("/api/v1/counselling/trainers")).toHaveLength(0);
+  });
+
+  it("open times sent for another day are not used: the picker asks for today's", async () => {
+    vi.useFakeTimers({ now: NOW, shouldAdvanceTime: true });
+    const stale = { ...seeded().slots, today: "2026-12-22" };
+    render(wrap(<CounsellingScreen initial={{ ...seeded(), slots: stale }} />));
+    expect(screen.getByRole("status", { name: "Loading open times" })).toBeInTheDocument();
+    await waitFor(() => expect(getsOf("/api/v1/counselling/slots").length).toBeGreaterThan(0));
+  });
+
+  it("open times for 'any trainer' are not shown for a chosen trainer", async () => {
+    render(
+      wrap(
+        <SlotPicker
+          idPrefix="t"
+          trainerId={ASHA}
+          horizonDays={LIMITS.horizon_days}
+          selected={null}
+          onSelect={() => undefined}
+          initial={{ ...seeded().slots, now: Date.now(), today: indiaToday() }}
+        />,
+      ),
+    );
+    expect(screen.getByRole("status", { name: "Loading open times" })).toBeInTheDocument();
+    await waitFor(() => expect(getsOf("/api/v1/counselling/slots")).toHaveLength(1));
+  });
+
+  it("with nothing from the server the screen loads everything itself, as before", async () => {
+    render(wrap(<CounsellingScreen />));
+    expect(screen.getByRole("status", { name: "Loading your sessions" })).toBeInTheDocument();
+    await waitFor(() => expect(getsOf("/api/v1/counselling/limits")).toHaveLength(1));
+    expect(getsOf("/api/v1/counselling/bookings")).toHaveLength(1);
+    expect(getsOf("/api/v1/counselling/trainers")).toHaveLength(1);
   });
 });

@@ -10,8 +10,7 @@ export type Slot = components["schemas"]["Slot"];
 export type Trainer = components["schemas"]["Trainer"];
 export type BookingLimits = components["schemas"]["BookingLimits"];
 
-/** How many sessions the list loads: the API's largest page. */
-export const BOOKINGS_LIMIT = 100;
+export { BOOKINGS_LIMIT } from "./seed";
 
 export const counsellingKeys = {
   all: ["counselling"] as const,

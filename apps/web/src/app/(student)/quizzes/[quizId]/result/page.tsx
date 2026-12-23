@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { QueryProvider } from "@/app/providers";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { LEVEL_LABEL } from "@/features/home/format";
@@ -51,7 +52,9 @@ export default async function QuizResultPage({ params }: { params: Promise<{ qui
           ) : undefined
         }
       />
-      <QuizResult attemptId={quiz.attempt_id} />
+      <QueryProvider>
+        <QuizResult attemptId={quiz.attempt_id} />
+      </QueryProvider>
     </div>
   );
 }

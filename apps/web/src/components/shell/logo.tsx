@@ -1,7 +1,11 @@
-import Image from "next/image";
-
+import logo from "@/assets/logo-96.webp";
 import { cn } from "@/lib/utils";
 
+/**
+ * The academy's mark. A plain image of a fixed small file (96 px, made from
+ * `public/logo.png`): it is never shown larger than 36 px, so the image
+ * component and its resizing service would only add script to every page.
+ */
 export function Logo({
   size = 36,
   withName = true,
@@ -13,7 +17,8 @@ export function Logo({
 }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
-      <Image src="/logo.png" alt="" width={size} height={size} priority className="rounded-full" />
+      {/* eslint-disable-next-line @next/next/no-img-element -- see above: fixed small file, no resizing needed */}
+      <img src={logo.src} alt="" width={size} height={size} className="rounded-full" />
       {withName ? (
         <span className="text-lg font-bold tracking-tight">
           WINGZ<span className="text-accent">Hub</span>

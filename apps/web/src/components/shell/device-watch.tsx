@@ -2,7 +2,18 @@
 
 import { useEffect } from "react";
 
-import { api } from "@/lib/api/client";
+import type { paths } from "@/lib/api/schema";
+import { CSRF_HEADER, CSRF_HEADER_VALUE } from "@/lib/security";
+
+/**
+ * The address and the answer, checked against the API's published shape. The
+ * call itself is a plain `fetch` rather than the typed API client: this runs
+ * on every student page, and one fixed GET does not need the client's code.
+ */
+const DEVICE_PATH = "/api/v1/me/device" satisfies keyof paths;
+type DeviceAnswer = Partial<
+  paths[typeof DEVICE_PATH]["get"]["responses"][200]["content"]["application/json"]
+> & { error?: { code?: string } };
 
 const EVERY_MS = 45_000;
 
@@ -51,10 +62,18 @@ export function DeviceWatch({
       if (stopped || busy || document.visibilityState !== "visible") return;
       busy = true;
       try {
-        const { data, error, response } = await api.GET("/api/v1/me/device");
+        const response = await fetch(DEVICE_PATH, {
+          headers: { [CSRF_HEADER]: CSRF_HEADER_VALUE, Accept: "application/json" },
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        const body = (await response.json().catch(() => null)) as DeviceAnswer | null;
         if (stopped) return;
-        const code = (error as { error?: { code?: string } } | undefined)?.error?.code;
-        const next = leaveFor(response.status, code, data?.current);
+        const next = leaveFor(
+          response.status,
+          body?.error?.code,
+          response.ok ? body?.current : undefined,
+        );
         if (next) {
           stopped = true;
           onLeave(next);

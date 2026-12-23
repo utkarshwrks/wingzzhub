@@ -1,10 +1,121 @@
 "use client";
 
-import { Menu } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+const FOCUSABLE =
+  'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * The sheet itself: a modal dialog that rises from the bottom of a phone.
+ *
+ * Written by hand so that no dialog library is loaded with every page for
+ * the one sheet in the frame. While it is open it behaves as a modal must:
+ * focus moves into it and Tab stays inside, the page behind cannot be
+ * reached (it is made inert, for screen readers too) and does not scroll,
+ * Escape or a tap outside closes it, and focus goes back to the button that
+ * opened it.
+ */
+function Sheet({
+  id,
+  title,
+  onClose,
+  returnFocusTo,
+  children,
+}: {
+  id: string;
+  title: string;
+  onClose: () => void;
+  returnFocusTo: () => HTMLElement | null;
+  children: ReactNode;
+}) {
+  const layer = useRef<HTMLDivElement | null>(null);
+  const panel = useRef<HTMLDivElement | null>(null);
+  // The latest of each, without re-running the effect below when they change.
+  const latest = useRef({ onClose, returnFocusTo });
+  useEffect(() => {
+    latest.current = { onClose, returnFocusTo };
+  });
+
+  useEffect(() => {
+    const self = layer.current;
+    if (!self) return;
+    // Everything else on the page is out of reach while the sheet is open.
+    const behind = Array.from(document.body.children).filter(
+      (el) => el !== self && !el.hasAttribute("inert"),
+    );
+    for (const el of behind) el.setAttribute("inert", "");
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    root.style.overflow = "hidden";
+
+    (panel.current?.querySelector<HTMLElement>(FOCUSABLE) ?? panel.current)?.focus();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        latest.current.onClose();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      for (const el of behind) el.removeAttribute("inert");
+      root.style.overflow = overflow;
+      const opener = latest.current.returnFocusTo();
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
+
+  return createPortal(
+    <div ref={layer}>
+      <div className="bg-overlay fixed inset-0 z-50" onClick={onClose} />
+      <div
+        ref={panel}
+        id={id}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={`${id}-title`}
+        tabIndex={-1}
+        onKeyDown={(event) => {
+          if (event.key !== "Tab") return;
+          // Tab goes round inside the sheet, never out to the browser's bars.
+          const all = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE));
+          const first = all[0];
+          const last = all[all.length - 1];
+          if (!first || !last) {
+            event.preventDefault();
+          } else if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }}
+        className="safe-bottom border-border bg-surface text-text shadow-card fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-xl border p-5 outline-none sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl"
+      >
+        <div className="mb-4 flex items-start justify-between gap-4">
+          <h2 id={`${id}-title`} className="text-lg font-semibold">
+            {title}
+          </h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="tap-target text-muted hover:bg-surface-2 -mt-2 -mr-2 inline-flex items-center justify-center rounded-md"
+          >
+            <X className="size-5" aria-hidden="true" />
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+}
 
 /**
  * The last tab on a phone: opens a sheet with every section, so nothing is
@@ -19,6 +130,8 @@ export function MoreMenu({ label, children }: { label: string; children: ReactNo
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [openedOn, setOpenedOn] = useState(pathname);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const id = useId();
 
   // Closing during render, not in an effect, so the sheet is never painted
   // open on the page that was navigated to.
@@ -38,23 +151,38 @@ export function MoreMenu({ label, children }: { label: string; children: ReactNo
   }, []);
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger className="text-muted flex h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium">
+    <>
+      <button
+        ref={trigger}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? id : undefined}
+        onClick={() => setOpen(true)}
+        className="text-muted flex h-16 w-full flex-col items-center justify-center gap-1 text-xs font-medium"
+      >
         <span className="flex h-7 w-14 items-center justify-center rounded-full">
           <Menu className="size-5" aria-hidden="true" />
         </span>
         More
-      </DialogTrigger>
-      <DialogContent title={label}>
-        {/* Choosing the section already shown changes no address: close anyway. */}
-        <div
-          onClick={(event) => {
-            if ((event.target as Element).closest("a[href]")) setOpen(false);
-          }}
+      </button>
+      {open ? (
+        <Sheet
+          id={id}
+          title={label}
+          onClose={() => setOpen(false)}
+          returnFocusTo={() => trigger.current}
         >
-          {children}
-        </div>
-      </DialogContent>
-    </Dialog>
+          {/* Choosing the section already shown changes no address: close anyway. */}
+          <div
+            onClick={(event) => {
+              if ((event.target as Element).closest("a[href]")) setOpen(false);
+            }}
+          >
+            {children}
+          </div>
+        </Sheet>
+      ) : null}
+    </>
   );
 }

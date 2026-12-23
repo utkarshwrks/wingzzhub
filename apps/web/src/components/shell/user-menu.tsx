@@ -1,8 +1,7 @@
 "use client";
 
-import { useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { KeyRound, LogOut } from "lucide-react";
-import Link from "next/link";
 
 import { Avatar } from "@/components/ui/avatar";
 import {
@@ -14,7 +13,7 @@ import {
   DropdownTrigger,
 } from "@/components/ui/dropdown";
 import { signOutAction } from "@/lib/auth/actions";
-import { forgetUploads } from "@/lib/uploads/upload";
+import { tabQueryClient } from "@/lib/tab-query-client";
 
 /**
  * Signs out and leaves nothing of this account behind in the tab.
@@ -32,25 +31,28 @@ export async function leaveSession({
   signOut = signOutAction,
   go = (path: string) => window.location.replace(path),
 }: {
-  client: QueryClient;
+  /** The tab's query client, or null when no page of this visit has loaded data in the browser. */
+  client: QueryClient | null;
   signOut?: () => Promise<unknown>;
   go?: (path: string) => void;
 }): Promise<void> {
   try {
-    await client.cancelQueries();
-    client.clear();
+    await client?.cancelQueries();
+    client?.clear();
+    // Loaded only now: the upload helper is not needed until someone signs
+    // out, and the login page forgets the notes again in case this fails.
+    const { forgetUploads } = await import("@/lib/uploads/upload");
     forgetUploads();
     await signOut();
   } catch {
     // Nothing useful to show: the login page is the next stop either way.
   } finally {
-    client.clear();
+    client?.clear();
     go("/login");
   }
 }
 
 export function UserMenu({ name, email }: { name: string; email: string }) {
-  const client = useQueryClient();
   return (
     <Dropdown>
       <DropdownTrigger className="tap-target inline-flex items-center justify-center rounded-full">
@@ -63,13 +65,11 @@ export function UserMenu({ name, email }: { name: string; email: string }) {
           <span className="text-muted block truncate">{email}</span>
         </DropdownLabel>
         <DropdownSeparator />
-        <DropdownItem asChild>
-          <Link href="/change-password">
-            <KeyRound aria-hidden="true" />
-            Change password
-          </Link>
+        <DropdownItem href="/change-password">
+          <KeyRound aria-hidden="true" />
+          Change password
         </DropdownItem>
-        <DropdownItem onSelect={() => void leaveSession({ client })}>
+        <DropdownItem onSelect={() => void leaveSession({ client: tabQueryClient() })}>
           <LogOut aria-hidden="true" />
           Sign out
         </DropdownItem>

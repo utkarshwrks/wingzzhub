@@ -1,9 +1,8 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
 import { CircleCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
@@ -46,23 +45,35 @@ export function LessonProgress({
     record(lessonId, false).catch((error: unknown) => void leaveIfDeviceError(error));
   }, [lessonId, started, completed]);
 
-  const complete = useMutation({
-    mutationFn: () => record(lessonId, true),
-    onSuccess: (result) => {
+  // One plain request, so this page does not need the data-fetching library.
+  // `sending` is set in the same tick as the tap: a second tap before the
+  // button has been drawn as busy must not send a second request.
+  const [state, setState] = useState<"idle" | "saving" | "saved">("idle");
+  const sending = useRef(false);
+
+  async function complete() {
+    if (sending.current) return;
+    sending.current = true;
+    setState("saving");
+    try {
+      const result = await record(lessonId, true);
+      setState("saved");
       toast.success(`Lesson complete. You have finished ${result.course.percent}% of the course.`);
       router.refresh();
-    },
-    onError: (error) => {
+    } catch (error) {
+      setState("idle");
       if (leaveIfDeviceError(error)) return;
       toast.error(
         error instanceof ApiError && !error.retryable
           ? error.message
           : "We could not save that. Check your connection and try again.",
       );
-    },
-  });
+    } finally {
+      sending.current = false;
+    }
+  }
 
-  if (completed || complete.isSuccess) {
+  if (completed || state === "saved") {
     return (
       <p className="text-success flex min-h-11 items-center gap-2 font-semibold">
         <CircleCheck className="size-5" aria-hidden="true" />
@@ -71,7 +82,7 @@ export function LessonProgress({
     );
   }
   return (
-    <Button loading={complete.isPending} onClick={() => complete.mutate()}>
+    <Button loading={state === "saving"} onClick={() => void complete()}>
       <CircleCheck aria-hidden="true" />
       Mark as complete
     </Button>

@@ -23,6 +23,7 @@ import {
 } from "./lib/time";
 import { useNow } from "./lib/use-now";
 import { counsellingKeys, fetchSlots, type Slot, type Trainer } from "./queries";
+import type { SlotSeed } from "./seed";
 
 const sameSlot = (a: Slot | null, b: Slot) =>
   a !== null && a.trainer_id === b.trainer_id && a.starts_at === b.starts_at;
@@ -67,6 +68,7 @@ export function SlotPicker({
   horizonDays,
   selected,
   onSelect,
+  initial,
 }: {
   idPrefix: string;
   /** Given for a new booking: the student may pick a trainer or "Any trainer". */
@@ -77,14 +79,29 @@ export function SlotPicker({
   horizonDays: number;
   selected: Slot | null;
   onSelect: (slot: Slot | null) => void;
+  /**
+   * The open times the server sent with the page. Used only while this
+   * picker is showing exactly what was asked for then: any trainer, the same
+   * day, the same number of days ahead.
+   */
+  initial?: SlotSeed;
 }) {
-  const today = indiaToday(useNow());
+  const today = indiaToday(useNow(30_000, initial?.now));
   const [chosenDay, setChosenDay] = useState<string | null>(null);
+  // When this picker opened: what the server sent is that old, and no older.
+  const [openedAt] = useState(() => Date.now());
+  const seeded =
+    initial !== undefined &&
+    trainerId === null &&
+    initial.today === today &&
+    initial.horizonDays === horizonDays;
 
   const slots = useQuery({
     queryKey: counsellingKeys.slotsFor(trainerId, today, horizonDays),
     queryFn: () => fetchSlots(trainerId, today, horizonDays),
     staleTime: 15_000,
+    initialData: seeded ? initial.slots : undefined,
+    initialDataUpdatedAt: openedAt,
   });
 
   const days = bookingDays(today, horizonDays);

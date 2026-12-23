@@ -1,8 +1,8 @@
 import { Lock } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
+import { IntentLink } from "@/components/ui/intent-link";
 
 import { Logo } from "./logo";
 import { MoreMenu } from "./more-menu";
@@ -42,9 +42,9 @@ export function AppShell({ nav, user, homeHref, area, navLabel, children }: AppS
 
       <aside className="border-border bg-surface sticky top-0 hidden h-dvh flex-col border-r lg:flex">
         <div className="flex h-16 items-center gap-2 px-5">
-          <Link href={homeHref} aria-label="WINGZHub home">
+          <IntentLink href={homeHref} aria-label="WINGZHub home">
             <Logo />
-          </Link>
+          </IntentLink>
           {area ? <Badge tone="accent">{area}</Badge> : null}
         </div>
         <nav aria-label={navLabel} className="flex-1 overflow-y-auto px-3 py-2">
@@ -73,9 +73,9 @@ export function AppShell({ nav, user, homeHref, area, navLabel, children }: AppS
       <div className="flex min-w-0 flex-col">
         <header className="border-border bg-surface/95 sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b px-4 backdrop-blur lg:h-16 lg:px-8">
           <div className="flex items-center gap-2 lg:invisible">
-            <Link href={homeHref} aria-label="WINGZHub home">
+            <IntentLink href={homeHref} aria-label="WINGZHub home">
               <Logo size={32} />
-            </Link>
+            </IntentLink>
             {area ? <Badge tone="accent">{area}</Badge> : null}
           </div>
           <div className="flex items-center gap-1">

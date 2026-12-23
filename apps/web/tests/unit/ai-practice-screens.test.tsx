@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { makeQueryClient } from "@/app/providers";
 import { ExtemporeScreen, MIC_HINT_MS } from "@/features/ai-practice/extempore";
 import { ExtemporeFeedbackView, InterviewFeedbackView } from "@/features/ai-practice/feedback";
 import { InterviewSessionScreen } from "@/features/ai-practice/interview-session";
@@ -1778,5 +1779,63 @@ describe("fixes after the Phase 3 review", () => {
         expect(screen.getByText(/Listening\. What you say appears here\./)).toBeInTheDocument();
       });
     });
+  });
+});
+
+describe("the landing page arrives with its first data from the server", () => {
+  const history = {
+    items: [
+      {
+        id: "s9",
+        kind: "extempore",
+        status: "finished",
+        role: null,
+        company_name: null,
+        topic: "Remote work",
+        turn_count: 2,
+        student_turns: 1,
+        started_at: "2026-12-22T10:00:00Z",
+        finished_at: "2026-12-22T10:05:00Z",
+      } as Schemas["SessionItem"],
+    ],
+    page: { total: 1, limit: 20, offset: 0 },
+  };
+
+  it("draws the tools and the history at once; only the status is asked again", async () => {
+    let asked = 0;
+    routes[STATUS] = () => {
+      asked += 1;
+      return ok(status());
+    };
+    // The app's own client: its "how long is data fresh" decides what is asked again.
+    const client = makeQueryClient(() => undefined);
+    render(
+      <QueryClientProvider client={client}>
+        <LandingScreen initial={{ status: status(), sessions: history }} />
+      </QueryClientProvider>,
+    );
+    // In the first drawing, before any answer from the API.
+    expect(screen.queryByRole("status", { name: "Loading AI practice" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Start a mock interview" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Remote work/ })).toBeInTheDocument();
+    await settle();
+    // The API still has the last word on whether the tool is open.
+    expect(asked).toBe(1);
+    expect(gets("/ai/sessions")).toHaveLength(0);
+  });
+
+  it("the API's own answer replaces what the server sent: closed means coming soon", async () => {
+    routes[STATUS] = () => ok(status({ available: false, feature_allowed: false }));
+    await show(<LandingScreen initial={{ status: status(), sessions: history }} />);
+    expect(screen.getByRole("heading", { name: "AI practice is coming soon" })).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("with nothing from the server the screen asks for both, as before", async () => {
+    routes[SESSIONS] = () => ok(history);
+    await show(<LandingScreen initial={{}} />);
+    expect(gets("/ai/status")).toHaveLength(1);
+    expect(gets("/ai/sessions")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /Remote work/ })).toBeInTheDocument();
   });
 });

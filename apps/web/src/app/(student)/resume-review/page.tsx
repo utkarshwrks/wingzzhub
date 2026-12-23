@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { QueryProvider } from "@/app/providers";
 import { Card, CardBody } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { lockedCopy } from "@/features/home/access";
@@ -45,7 +46,9 @@ export default async function ResumeReviewPage() {
       />
       <Card>
         <CardBody>
-          <ResumeUploader />
+          <QueryProvider>
+            <ResumeUploader />
+          </QueryProvider>
         </CardBody>
       </Card>
       <section aria-labelledby="resume-history" className="flex flex-col gap-3">

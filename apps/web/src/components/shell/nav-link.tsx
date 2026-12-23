@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { IntentLink } from "@/components/ui/intent-link";
 import { cn } from "@/lib/utils";
 
 function isActive(pathname: string, href: string): boolean {
@@ -11,7 +11,12 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** A navigation link that knows whether it is the current page. */
+/**
+ * A navigation link that knows whether it is the current page.
+ *
+ * The frame holds every section two or three times over (sidebar, tab bar,
+ * More sheet), so these links fetch ahead only on intent (see `IntentLink`).
+ */
 export function NavLink({
   href,
   children,
@@ -35,12 +40,12 @@ export function NavLink({
     );
   }
   return (
-    <Link
+    <IntentLink
       href={href}
       aria-current={active ? "page" : undefined}
       className={cn(className, active && activeClassName)}
     >
       {children}
-    </Link>
+    </IntentLink>
   );
 }

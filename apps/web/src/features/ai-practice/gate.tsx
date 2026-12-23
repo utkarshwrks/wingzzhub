@@ -28,12 +28,24 @@ export function ComingSoon() {
  * Decides between the tool and "Coming soon" from `GET /ai/status`. Nothing
  * of the tool is drawn until the API has said it is available to this person.
  */
-export function AiGate({ children }: { children: (status: AiStatus) => ReactNode }) {
+export function AiGate({
+  children,
+  initialStatus,
+}: {
+  children: (status: AiStatus) => ReactNode;
+  /**
+   * The API's answer as the server had it when it sent the page, so the tool
+   * is drawn at once. It is asked again in the browser straight away
+   * (`staleTime: 0`), and that answer replaces this one.
+   */
+  initialStatus?: AiStatus;
+}) {
   const status = useQuery({
     queryKey: aiKeys.status,
     queryFn: getStatus,
     staleTime: 0,
     retry: aiRetry,
+    initialData: initialStatus,
   });
 
   const error = status.error;

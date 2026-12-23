@@ -54,6 +54,12 @@ vi.mock("@/features/counselling/counselling-screen", () => ({
   CounsellingScreen: () => <div data-testid="counselling-screen" />,
 }));
 
+// The page asks the API for the screen's first data; that is the server's
+// business and is tested with the seed itself.
+vi.mock("@/features/counselling/server-seed", () => ({
+  loadCounsellingSeed: async () => ({ now: 0 }),
+}));
+
 import SectionPage from "@/app/(student)/[section]/page";
 import CounsellingPage from "@/app/(student)/counselling/page";
 import { BookingActions, type ActionBooking } from "@/features/admin/counselling/booking-actions";

@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { CalendarClock, Clock } from "lucide-react";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Card, CardBody } from "@/components/ui/card";
 import { QueryState } from "@/components/ui/query-state";
@@ -14,6 +14,7 @@ import { BookingCard, PAST_HEADING_ID } from "./booking-card";
 import { useNow } from "./lib/use-now";
 import type { BookingLimits } from "./problems";
 import { BOOKINGS_LIMIT, counsellingKeys, fetchLimits, type Booking } from "./queries";
+import type { CounsellingSeed } from "./seed";
 
 /** Booked and not over yet. Everything else is history. */
 export function isUpcoming(booking: Booking, now: number): boolean {
@@ -38,12 +39,22 @@ function CardsSkeleton({ label }: { label: string }) {
   );
 }
 
-/** The student's counselling page: sessions they have, and booking a new one. */
-export function CounsellingScreen() {
-  const now = useNow();
+/**
+ * The student's counselling page: sessions they have, and booking a new one.
+ *
+ * `initial` is what the server already had when it sent the page, so the
+ * sessions and the open times are on screen before any script has run. From
+ * then on everything is loaded and reloaded here, as it is without it.
+ */
+export function CounsellingScreen({ initial }: { initial?: CounsellingSeed }) {
+  const now = useNow(30_000, initial?.now);
+  // When this screen opened: what the server sent is that old, and no older.
+  const [openedAt] = useState(() => Date.now());
   const limits = useQuery({
     queryKey: counsellingKeys.limits,
     queryFn: fetchLimits,
+    initialData: initial?.limits,
+    initialDataUpdatedAt: openedAt,
   });
   const bookings = useQuery({
     queryKey: counsellingKeys.bookings,
@@ -53,11 +64,15 @@ export function CounsellingScreen() {
           params: { query: { limit: BOOKINGS_LIMIT, offset: 0 } },
         }),
       ),
+    initialData: initial?.bookings,
+    initialDataUpdatedAt: openedAt,
   });
   const trainers = useQuery({
     queryKey: counsellingKeys.trainers,
     queryFn: () => unwrap(api.GET("/api/v1/counselling/trainers")),
     staleTime: 5 * 60_000,
+    initialData: initial?.trainers,
+    initialDataUpdatedAt: openedAt,
   });
   const rules: BookingLimits | null = limits.data ?? null;
 
@@ -138,7 +153,13 @@ export function CounsellingScreen() {
                   what="list of trainers"
                   loading={<CardsSkeleton label="Loading trainers" />}
                 >
-                  {(list) => <BookSession limits={loadedLimits} trainers={list.items} />}
+                  {(list) => (
+                    <BookSession
+                      limits={loadedLimits}
+                      trainers={list.items}
+                      initialSlots={initial?.slots}
+                    />
+                  )}
                 </QueryState>
               )}
             </QueryState>

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { QueryProvider } from "@/app/providers";
 import { Alert } from "@/components/ui/alert";
 import { PageHeader } from "@/components/ui/page-header";
 import { CounsellingScreen } from "@/features/counselling/counselling-screen";
+import { loadCounsellingSeed } from "@/features/counselling/server-seed";
 import { featureGate } from "@/features/home/locked";
 import { requireMe } from "@/lib/auth/guard";
 
@@ -38,13 +40,20 @@ export default async function CounsellingPage() {
 
   // Slots and bookings change while the page is open, so the screen loads and
   // reloads them in the browser. The API checks the feature again on each call.
+  // The server asks once first, so the page arrives with the sessions and
+  // the open times already on it; whatever it could not get, the screen asks
+  // for itself.
+  const initial = await loadCounsellingSeed();
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Counselling"
         description="Book a one-to-one session with a trainer, and see the sessions you have."
       />
-      <CounsellingScreen />
+      <QueryProvider>
+        <CounsellingScreen initial={initial} />
+      </QueryProvider>
     </div>
   );
 }

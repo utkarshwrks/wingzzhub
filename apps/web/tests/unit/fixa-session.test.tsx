@@ -87,7 +87,7 @@ describe("signing out", () => {
 
   it("the menu item uses it, and never a soft redirect", () => {
     const source = fs.readFileSync(path.join(SRC, "components/shell/user-menu.tsx"), "utf8");
-    expect(source).toContain("onSelect={() => void leaveSession({ client })}");
+    expect(source).toContain("onSelect={() => void leaveSession({ client: tabQueryClient() })}");
     expect(source).toContain("window.location.replace(path)");
     expect(source).not.toMatch(/router\.(push|replace)/);
   });

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { dialogIntent, LazyDialog } from "@/components/ui/lazy-dialog";
 import { Field, fieldDescribedBy, Textarea } from "@/components/ui/field";
 import { useToast } from "@/components/ui/toast";
 import { api, unwrap } from "@/lib/api/client";
@@ -144,63 +144,72 @@ function CancelDialog({
       ? `Keep the reason to ${REASON_MAX} characters or fewer.`
       : undefined;
 
+  const change = (next: boolean) => {
+    if (cancel.isPending) return;
+    setOpen(next);
+    if (next) {
+      setReason("");
+      setError(null);
+    }
+  };
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (cancel.isPending) return;
-        setOpen(next);
-        if (next) {
-          setReason("");
-          setError(null);
-        }
-      }}
-    >
-      <DialogTrigger asChild>
-        <Button variant="secondary" size="sm" className="h-11">
-          <X aria-hidden="true" />
-          Cancel
-          <span className="sr-only"> the session on {formatSessionTime(booking.starts_at)}</span>
-        </Button>
-      </DialogTrigger>
-      <DialogContent
-        title="Cancel this session?"
-        description={`${formatSessionTime(booking.starts_at)} with ${booking.trainer_name}. The time goes back to other students.`}
-        returnFocusTo={() => document.getElementById(PAST_HEADING_ID)}
+    <>
+      <Button
+        variant="secondary"
+        size="sm"
+        className="h-11"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        {...dialogIntent}
+        onClick={() => change(true)}
       >
-        {error ? (
-          <Alert tone="danger" className="mb-4">
-            {error}
-          </Alert>
-        ) : null}
-        <Field id={fieldId} label="Reason" optional hint={REASON_HINT} error={reasonError}>
-          <Textarea
-            id={fieldId}
-            value={reason}
-            onChange={(event) => setReason(event.target.value)}
-            rows={3}
-            className="min-h-20"
-            aria-invalid={reasonError ? true : undefined}
-            aria-describedby={fieldDescribedBy(fieldId, REASON_HINT, reasonError)}
-          />
-        </Field>
-        <div className="mt-5 flex justify-end gap-2">
-          <DialogClose asChild>
-            <Button variant="secondary" disabled={cancel.isPending}>
-              Keep session
-            </Button>
-          </DialogClose>
-          <Button
-            variant="danger"
-            loading={cancel.isPending}
-            disabled={Boolean(reasonError) || cooldown.active}
-            onClick={() => cancel.mutate()}
+        <X aria-hidden="true" />
+        Cancel
+        <span className="sr-only"> the session on {formatSessionTime(booking.starts_at)}</span>
+      </Button>
+      <LazyDialog open={open} onOpenChange={change}>
+        {({ DialogClose, DialogContent }) => (
+          <DialogContent
+            title="Cancel this session?"
+            description={`${formatSessionTime(booking.starts_at)} with ${booking.trainer_name}. The time goes back to other students.`}
+            returnFocusTo={() => document.getElementById(PAST_HEADING_ID)}
           >
-            Cancel session
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+            {error ? (
+              <Alert tone="danger" className="mb-4">
+                {error}
+              </Alert>
+            ) : null}
+            <Field id={fieldId} label="Reason" optional hint={REASON_HINT} error={reasonError}>
+              <Textarea
+                id={fieldId}
+                value={reason}
+                onChange={(event) => setReason(event.target.value)}
+                rows={3}
+                className="min-h-20"
+                aria-invalid={reasonError ? true : undefined}
+                aria-describedby={fieldDescribedBy(fieldId, REASON_HINT, reasonError)}
+              />
+            </Field>
+            <div className="mt-5 flex justify-end gap-2">
+              <DialogClose asChild>
+                <Button variant="secondary" disabled={cancel.isPending}>
+                  Keep session
+                </Button>
+              </DialogClose>
+              <Button
+                variant="danger"
+                loading={cancel.isPending}
+                disabled={Boolean(reasonError) || cooldown.active}
+                onClick={() => cancel.mutate()}
+              >
+                Cancel session
+              </Button>
+            </div>
+          </DialogContent>
+        )}
+      </LazyDialog>
+    </>
   );
 }
 
@@ -243,64 +252,73 @@ function RescheduleDialog({ booking, limits }: { booking: Booking; limits: Booki
     },
   });
 
+  const change = (next: boolean) => {
+    if (move.isPending) return;
+    setOpen(next);
+    if (next) {
+      setSlot(null);
+      setError(null);
+    }
+  };
+
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (move.isPending) return;
-        setOpen(next);
-        if (next) {
-          setSlot(null);
-          setError(null);
-        }
-      }}
-    >
-      <DialogTrigger asChild>
-        <Button variant="secondary" size="sm" className="h-11">
-          <CalendarArrowUp aria-hidden="true" />
-          Reschedule
-          <span className="sr-only"> the session on {formatSessionTime(booking.starts_at)}</span>
-        </Button>
-      </DialogTrigger>
-      <DialogContent
-        title="Move this session"
-        description={`Now ${formatSessionTime(booking.starts_at)} with ${booking.trainer_name}. Pick a new time with the same trainer. Times are in India time (IST).`}
-        className="sm:max-w-lg"
+    <>
+      <Button
+        variant="secondary"
+        size="sm"
+        className="h-11"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        {...dialogIntent}
+        onClick={() => change(true)}
       >
-        {error ? (
-          <Alert tone="danger" className="mb-4">
-            {error}
-          </Alert>
-        ) : null}
-        <SlotPicker
-          idPrefix={`move-${booking.id}`}
-          trainerId={booking.trainer_id}
-          horizonDays={limits.horizon_days}
-          selected={slot}
-          onSelect={(next) => {
-            setSlot(next);
-            if (next) setError(null);
-          }}
-        />
-        <p className="text-muted mt-4 text-sm" role="status">
-          {slot ? `New time: ${formatSessionTime(slot.starts_at)}` : "Pick a day and a time."}
-        </p>
-        <div className="mt-4 flex justify-end gap-2">
-          <DialogClose asChild>
-            <Button variant="secondary" disabled={move.isPending}>
-              Keep this time
-            </Button>
-          </DialogClose>
-          <Button
-            loading={move.isPending}
-            disabled={!slot || cooldown.active}
-            onClick={() => (slot ? move.mutate(slot) : undefined)}
+        <CalendarArrowUp aria-hidden="true" />
+        Reschedule
+        <span className="sr-only"> the session on {formatSessionTime(booking.starts_at)}</span>
+      </Button>
+      <LazyDialog open={open} onOpenChange={change}>
+        {({ DialogClose, DialogContent }) => (
+          <DialogContent
+            title="Move this session"
+            description={`Now ${formatSessionTime(booking.starts_at)} with ${booking.trainer_name}. Pick a new time with the same trainer. Times are in India time (IST).`}
+            className="sm:max-w-lg"
           >
-            Move session
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+            {error ? (
+              <Alert tone="danger" className="mb-4">
+                {error}
+              </Alert>
+            ) : null}
+            <SlotPicker
+              idPrefix={`move-${booking.id}`}
+              trainerId={booking.trainer_id}
+              horizonDays={limits.horizon_days}
+              selected={slot}
+              onSelect={(next) => {
+                setSlot(next);
+                if (next) setError(null);
+              }}
+            />
+            <p className="text-muted mt-4 text-sm" role="status">
+              {slot ? `New time: ${formatSessionTime(slot.starts_at)}` : "Pick a day and a time."}
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <DialogClose asChild>
+                <Button variant="secondary" disabled={move.isPending}>
+                  Keep this time
+                </Button>
+              </DialogClose>
+              <Button
+                loading={move.isPending}
+                disabled={!slot || cooldown.active}
+                onClick={() => (slot ? move.mutate(slot) : undefined)}
+              >
+                Move session
+              </Button>
+            </div>
+          </DialogContent>
+        )}
+      </LazyDialog>
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { QueryProvider } from "@/app/providers";
 import { AppShell } from "@/components/shell/app-shell";
 import { ADMIN_NAV, TRAINER_NAV } from "@/components/shell/nav";
 import { requireMe } from "@/lib/auth/guard";
@@ -28,7 +29,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       area={admin ? "Admin" : "Trainer"}
       navLabel={admin ? "Admin sections" : "Trainer sections"}
     >
-      {children}
+      <QueryProvider>{children}</QueryProvider>
     </AppShell>
   );
 }

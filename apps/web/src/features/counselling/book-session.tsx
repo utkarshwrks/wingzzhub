@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
+import { dialogIntent, LazyDialog } from "@/components/ui/lazy-dialog";
 import { Field, fieldDescribedBy, Textarea } from "@/components/ui/field";
 import { EmptyState } from "@/components/ui/state";
 import { useToast } from "@/components/ui/toast";
@@ -19,6 +19,7 @@ import { leaveIfDeviceError } from "../home/access";
 import { formatIndiaTimeRange, formatSessionTime } from "./lib/time";
 import { freshBookingProblem, type BookingLimits } from "./problems";
 import { counsellingKeys, type Slot, type Trainer } from "./queries";
+import type { SlotSeed } from "./seed";
 import { SlotPicker } from "./slot-picker";
 
 export const TOPIC_MAX = 500;
@@ -34,7 +35,16 @@ const sessions = (count: number) => `${count} ${count === 1 ? "session" : "sessi
  * book twice. A second tap on Confirm while the first request is on its way
  * sends nothing.
  */
-export function BookSession({ limits, trainers }: { limits: BookingLimits; trainers: Trainer[] }) {
+export function BookSession({
+  limits,
+  trainers,
+  initialSlots,
+}: {
+  limits: BookingLimits;
+  trainers: Trainer[];
+  /** The open times the server sent with the page, if it could. */
+  initialSlots?: SlotSeed;
+}) {
   const toast = useToast();
   const client = useQueryClient();
   const cooldown = useCooldown();
@@ -108,6 +118,10 @@ export function BookSession({ limits, trainers }: { limits: BookingLimits; train
     topic.length > TOPIC_MAX ? `Keep the topic to ${TOPIC_MAX} characters or fewer.` : undefined;
   const bio = trainers.find((t) => t.trainer_id === trainerId)?.bio.trim();
 
+  function closeConfirm(open: boolean) {
+    if (!open && !book.isPending) setConfirming(false);
+  }
+
   function openConfirm() {
     setIdempotencyKey(crypto.randomUUID());
     setDialogError(null);
@@ -128,6 +142,7 @@ export function BookSession({ limits, trainers }: { limits: BookingLimits; train
         trainerId={trainerId}
         onTrainerChange={setTrainerId}
         horizonDays={limits.horizon_days}
+        initial={initialSlots}
         selected={slot}
         onSelect={(next) => {
           setSlot(next);
@@ -149,7 +164,7 @@ export function BookSession({ limits, trainers }: { limits: BookingLimits; train
       </Field>
 
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={openConfirm} disabled={!slot || Boolean(topicError)}>
+        <Button {...dialogIntent} onClick={openConfirm} disabled={!slot || Boolean(topicError)}>
           <CalendarPlus aria-hidden="true" />
           Review and book
         </Button>
@@ -160,52 +175,49 @@ export function BookSession({ limits, trainers }: { limits: BookingLimits; train
         </p>
       </div>
 
-      <Dialog
-        open={confirming}
-        onOpenChange={(open) => {
-          if (!open && !book.isPending) setConfirming(false);
-        }}
-      >
-        {slot ? (
-          <DialogContent
-            title="Book this session?"
-            description="Check the time. It is shown in India time (IST)."
-          >
-            {dialogError ? (
-              <Alert tone="danger" className="mb-4">
-                {dialogError}
-              </Alert>
-            ) : null}
-            <dl className="mb-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-              <dt className="text-muted">When</dt>
-              <dd className="font-semibold">
-                {formatSessionTime(slot.starts_at)}
-                <span className="text-muted block font-normal">
-                  {formatIndiaTimeRange(slot.starts_at, slot.ends_at)}
-                </span>
-              </dd>
-              <dt className="text-muted">Trainer</dt>
-              <dd className="break-words">{slot.trainer_name}</dd>
-              <dt className="text-muted">Topic</dt>
-              <dd className="break-words whitespace-pre-wrap">{topic.trim() || "Not given"}</dd>
-            </dl>
-            <div className="flex justify-end gap-2">
-              <DialogClose asChild>
-                <Button variant="secondary" disabled={book.isPending}>
-                  Back
+      <LazyDialog open={confirming} onOpenChange={closeConfirm}>
+        {({ DialogClose, DialogContent }) =>
+          slot ? (
+            <DialogContent
+              title="Book this session?"
+              description="Check the time. It is shown in India time (IST)."
+            >
+              {dialogError ? (
+                <Alert tone="danger" className="mb-4">
+                  {dialogError}
+                </Alert>
+              ) : null}
+              <dl className="mb-5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                <dt className="text-muted">When</dt>
+                <dd className="font-semibold">
+                  {formatSessionTime(slot.starts_at)}
+                  <span className="text-muted block font-normal">
+                    {formatIndiaTimeRange(slot.starts_at, slot.ends_at)}
+                  </span>
+                </dd>
+                <dt className="text-muted">Trainer</dt>
+                <dd className="break-words">{slot.trainer_name}</dd>
+                <dt className="text-muted">Topic</dt>
+                <dd className="break-words whitespace-pre-wrap">{topic.trim() || "Not given"}</dd>
+              </dl>
+              <div className="flex justify-end gap-2">
+                <DialogClose asChild>
+                  <Button variant="secondary" disabled={book.isPending}>
+                    Back
+                  </Button>
+                </DialogClose>
+                <Button
+                  loading={book.isPending}
+                  disabled={cooldown.active}
+                  onClick={() => book.mutate(slot)}
+                >
+                  Confirm booking
                 </Button>
-              </DialogClose>
-              <Button
-                loading={book.isPending}
-                disabled={cooldown.active}
-                onClick={() => book.mutate(slot)}
-              >
-                Confirm booking
-              </Button>
-            </div>
-          </DialogContent>
-        ) : null}
-      </Dialog>
+              </div>
+            </DialogContent>
+          ) : null
+        }
+      </LazyDialog>
     </div>
   );
 }
