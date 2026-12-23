@@ -27,9 +27,12 @@ reviewer is never touched.
 --dry-run does the whole import inside a transaction, prints what it would
 do, and rolls the transaction back. Nothing is written.
 
-Safety: like scripts.migrate, it prints the target host and refuses to run
-against the project named in PRODUCTION_SUPABASE_REF unless --production is
-passed. That holds for a dry run too.
+Safety: the same check as scripts.migrate. It prints the target's host and
+project reference, refuses the project named in PRODUCTION_SUPABASE_REF (and
+any target it cannot identify) unless --production is passed, and refuses a
+target off this machine while PRODUCTION_SUPABASE_REF is not set. That holds
+for a dry run too. A real import with --production must also repeat the
+printed project reference: --confirm-target <ref>.
 """
 
 from __future__ import annotations
@@ -179,6 +182,11 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         help="import the rows that pass even when some are refused",
     )
     parser.add_argument("--production", action="store_true")
+    parser.add_argument(
+        "--confirm-target",
+        metavar="REF",
+        help="with --production and no --dry-run: the project ref (or host) printed as the target",
+    )
     return parser.parse_args(argv)
 
 
@@ -207,7 +215,8 @@ async def main(argv: list[str] | None = None) -> int:
     if not url:
         print("MIGRATION_DATABASE_URL is not set.", file=sys.stderr)
         return 2
-    print(f"Target database host: {target(url, args.production)}")
+    shown = target(url, args.production, write=not args.dry_run, confirm=args.confirm_target)
+    print(f"Target database host: {shown}")
 
     conn = await asyncpg.connect(url, statement_cache_size=0, timeout=20)
     try:

@@ -28,6 +28,7 @@ from app.core.backup import (
     BackupKeyError,
     BackupWriter,
     RetentionPolicy,
+    S3BackupStore,
     apply_retention,
     backup_key,
     generate_key,
@@ -419,6 +420,20 @@ def write_file(path: Path, key: bytes, payloads: list[bytes]) -> None:
     writer.finish()
 
 
+def real_backup(tmp_path: Path, key: bytes = KEY) -> bytes:
+    """The bytes of a small, complete backup made with `key`."""
+    path = tmp_path / f"real-{uuid.uuid4().hex}.wzbak"
+    write_file(path, key, [b"1\n"])
+    try:
+        return path.read_bytes()
+    finally:
+        path.unlink()
+
+
+def checker(store: MemoryStore, tmp_path: Path) -> Any:
+    return backup_db.stored_backup_checker(store, KEY, tmp_path)
+
+
 # ---------------------------------------------------------------------------
 # The key
 # ---------------------------------------------------------------------------
@@ -602,16 +617,21 @@ def test_retention_keeps_daily_weekly_and_monthly_and_deletes_the_rest() -> None
         days = [d for d in by_day if d.year * 12 + d.month - 1 == month]
         expected.add(by_day[max(days)])
 
+    # And the three newest of all, whatever day they are from: here the
+    # earlier of yesterday's two is the third.
+    expected.update(sorted(keys, key=lambda key: keys[key])[-3:])
+
     assert set(plan.keep) == expected
     assert set(plan.delete) == set(keys) - expected
-    assert plan.ignored == []
-    # 14 daily, 6 more weeks beyond those two, and the months before October.
-    assert len(plan.keep) == 14 + 6 + 4
+    assert plan.ignored == [] and plan.problems == []
+    # 14 daily, 6 more weeks beyond those two, the months before October, and
+    # the third newest.
+    assert len(plan.keep) == 14 + 6 + 4 + 1
 
 
 def test_retention_small_example_by_hand() -> None:
     now = dt.datetime(2026, 12, 23, 3, 0, tzinfo=UTC)
-    policy = RetentionPolicy(daily_days=2, weekly_weeks=2, monthly_months=2)
+    policy = RetentionPolicy(daily_days=2, weekly_weeks=2, monthly_months=2, keep_recent=1)
 
     def at(year: int, month: int, day: int, hour: int = 2) -> str:
         return key_at(dt.datetime(year, month, day, hour, tzinfo=UTC))
@@ -635,15 +655,29 @@ def test_retention_small_example_by_hand() -> None:
     assert plan.delete == sorted(delete)
 
 
-def test_retention_never_deletes_the_newest_the_protected_or_the_future() -> None:
+def test_retention_never_deletes_the_newest_or_the_protected() -> None:
     now = dt.datetime(2026, 12, 23, 3, 0, tzinfo=UTC)
     ancient = key_at(dt.datetime(2020, 1, 1, tzinfo=UTC))
     assert plan_retention([ancient], now, RetentionPolicy()).delete == []  # the only one there is
     older = key_at(dt.datetime(2019, 1, 1, tzinfo=UTC))
-    future = key_at(dt.datetime(2030, 1, 1, tzinfo=UTC))
-    plan = plan_retention([ancient, older, future], now, RetentionPolicy(), protect=[older])
+    recent = [key_at(now - dt.timedelta(days=n)) for n in range(3)]
+    plan = plan_retention([ancient, older, *recent], now, RetentionPolicy(), protect=[older])
     assert plan.delete == [ancient]
-    assert set(plan.keep) == {older, future}
+    assert set(plan.keep) == {older, *recent}
+    assert plan.problems == []
+
+
+def test_retention_always_keeps_the_most_recent_backups() -> None:
+    """Backups stopped a long time ago: the calendar keeps only the newest, the
+    policy still keeps the three newest (or as many as it is told)."""
+    now = dt.datetime(2026, 12, 23, 3, 0, tzinfo=UTC)
+    old = [key_at(now - dt.timedelta(days=400 + n)) for n in range(6)]  # newest first
+    plan = plan_retention(old, now, RetentionPolicy())
+    assert plan.keep == sorted(old[:3]) and plan.delete == sorted(old[3:])
+    plan = plan_retention(old, now, RetentionPolicy(keep_recent=5))
+    assert plan.keep == sorted(old[:5]) and plan.delete == sorted(old[5:])
+    with pytest.raises(BackupError):
+        RetentionPolicy(keep_recent=0)
 
 
 def test_retention_deletes_only_backups_under_the_prefix() -> None:
@@ -654,9 +688,6 @@ def test_retention_deletes_only_backups_under_the_prefix() -> None:
     others = [
         "lessons/2020/01/01/video.mp4",
         "resumes/abc/cv.pdf",
-        "backups/readme.txt",
-        "backups/2020/01/01/manual-dump.sql.gz",
-        "backups/2020/01/01/20200101T020000Z-20261225000206-0000abcd.wzbak.partial",
         "backups-old/2020/01/01/20200101T020000Z-20261225000206-0000abcd.wzbak",
         "x/backups/2020/01/01/20200101T020000Z-20261225000206-0000abcd.wzbak",
     ]
@@ -667,10 +698,137 @@ def test_retention_deletes_only_backups_under_the_prefix() -> None:
 
     assert sorted(store.deleted) == sorted(old)
     assert set(plan.delete) == set(old)
-    assert sorted(plan.ignored) == sorted(k for k in others if k.startswith("backups/"))
+    assert plan.ignored == [] and plan.problems == []
     for key in [*recent, *others]:
         assert key in store.objects
     assert all(key.startswith("backups/") for key in store.deleted)
+
+
+@pytest.mark.parametrize(
+    "stray",
+    [
+        "backups/readme.txt",
+        "backups/2020/01/01/manual-dump.sql.gz",
+        "backups/2020/01/01/20200101T020000Z-20261225000206-0000abcd.wzbak.partial",
+        "backups/2026/12/22/20261222T235959Z-20261225000206-DEADBEEF.wzbak",
+        "backups/2026/12/21/20261222T235959Z-20261225000206-deadbeef.wzbak",  # wrong folder
+    ],
+)
+def test_retention_deletes_nothing_when_a_name_is_not_a_backup_name(stray: str) -> None:
+    now = dt.datetime(2026, 12, 23, 3, 0, tzinfo=UTC)
+    store = MemoryStore()
+    old = [key_at(now - dt.timedelta(days=400 + n)) for n in range(5)]
+    recent = [key_at(now - dt.timedelta(days=n)) for n in range(3)]
+    for key in [*old, *recent, stray]:
+        store.objects[key] = b"x"
+
+    plan = apply_retention(store, now, RetentionPolicy())
+
+    assert store.deleted == [] and plan.delete == []
+    assert plan.ignored == [stray] and plan.suspects == [stray]
+    assert len(plan.problems) == 1 and "do not have a backup name" in plan.problems[0]
+    assert stray not in " ".join(plan.problems)  # the sentence is safe to print
+    assert set(plan.keep) == {*old, *recent}
+
+
+def test_retention_deletes_nothing_when_a_backup_is_dated_in_the_future() -> None:
+    now = dt.datetime(2026, 12, 23, 3, 0, tzinfo=UTC)
+    store = MemoryStore()
+    old = [key_at(now - dt.timedelta(days=400 + n)) for n in range(5)]
+    recent = [key_at(now - dt.timedelta(days=n)) for n in range(3)]
+    future = key_at(dt.datetime(2030, 1, 1, tzinfo=UTC), "deadbeef")
+    for key in [*old, *recent, future]:
+        store.objects[key] = b"x"
+
+    plan = apply_retention(store, now, RetentionPolicy())
+
+    assert store.deleted == [] and plan.delete == []
+    assert plan.suspects == [future] and "future" in plan.problems[0]
+    # A few minutes of clock difference is not the future, and the backup
+    # just made (protected) never is.
+    del store.objects[future]
+    just_made = key_at(now + dt.timedelta(minutes=2), "1111abcd")
+    store.objects[just_made] = b"x"
+    plan = apply_retention(store, now, RetentionPolicy(), protect=[just_made])
+    assert plan.problems == [] and sorted(store.deleted) == sorted(old)
+
+
+def test_retention_deletes_nothing_when_a_day_holds_too_many_backups() -> None:
+    now = dt.datetime(2026, 12, 23, 3, 0, tzinfo=UTC)
+    store = MemoryStore()
+    old = [key_at(now - dt.timedelta(days=400 + n)) for n in range(5)]
+    recent = [key_at(now - dt.timedelta(days=n)) for n in range(3)]
+    crowd = [
+        key_at(dt.datetime(2026, 12, 20, hour, tzinfo=UTC), f"{hour:08x}") for hour in range(7)
+    ]
+    for key in [*old, *recent, *crowd]:
+        store.objects[key] = b"x"
+
+    plan = apply_retention(store, now, RetentionPolicy())
+    assert store.deleted == [] and plan.delete == []
+    assert plan.suspects == sorted(crowd) and "more than 6 backups" in plan.problems[0]
+
+    # Six in a day is what a few runs by hand can produce: pruned as usual.
+    del store.objects[crowd[0]]
+    plan = apply_retention(store, now, RetentionPolicy())
+    assert plan.problems == []
+    assert sorted(store.deleted) == sorted([*old, *crowd[1:-1]])
+
+
+def test_planted_names_cannot_push_real_backups_out(tmp_path: Path) -> None:
+    """The reviewer's case: for every real backup an object with a later time
+    on the same day. By name alone the decoys are "the newest of the day" and
+    every real backup but the protected one would be deleted."""
+    now = dt.datetime(2026, 12, 23, 20, 30, tzinfo=UTC)
+    store = MemoryStore()
+    content = real_backup(tmp_path)
+    real = [key_at(now - dt.timedelta(days=n), "aaaaaaaa") for n in range(1, 60)]
+    decoys = [k.replace("T203000Z", "T235959Z").replace("aaaaaaaa", "deadbeef") for k in real]
+    new = key_at(now, "aaaaaaaa")
+    for key in [*real, new]:
+        store.objects[key] = content
+    for key in decoys:
+        store.objects[key] = b"not a backup"
+
+    # What the names alone say: every decoy is kept in place of a real backup.
+    by_name = plan_retention(store.list_keys("backups/"), now, RetentionPolicy(), [new])
+    # (Yesterday's real one survives only as one of the three newest.)
+    assert set(by_name.delete) >= set(real[1:14])
+
+    plan = apply_retention(store, now, RetentionPolicy(), [new], checker(store, tmp_path))
+
+    assert store.deleted == [] and plan.delete == []
+    assert all(key in store.objects for key in real)
+    assert "could not be read with the backup key" in plan.problems[0]
+    assert set(plan.suspects) <= set(decoys) and plan.suspects
+
+    # A decoy that is a real file encrypted with somebody else's key is no better.
+    for key in decoys:
+        store.objects[key] = real_backup(tmp_path, OTHER_KEY)
+    plan = apply_retention(store, now, RetentionPolicy(), [new], checker(store, tmp_path))
+    assert store.deleted == [] and plan.problems
+
+    # With the decoys gone, pruning works again and keeps only verified backups.
+    for key in decoys:
+        del store.objects[key]
+    plan = apply_retention(store, now, RetentionPolicy(), [new], checker(store, tmp_path))
+    assert plan.problems == [] and store.deleted and set(store.deleted) <= set(real)
+    assert set(plan.keep) >= {new, *real[:13]}
+
+
+def test_backups_need_a_bucket_of_their_own() -> None:
+    """R2_BUCKET is where lesson files and uploads go. Backups never fall back to it."""
+    token = {"R2_ACCESS_KEY_ID": "id", "R2_SECRET_ACCESS_KEY": "secret", "R2_ACCOUNT_ID": "acc"}
+    with pytest.raises(BackupError, match="BACKUP_R2_BUCKET"):
+        S3BackupStore.from_env({**token, "R2_BUCKET": "wingz-media"})
+    with pytest.raises(BackupError, match="bucket of their own"):
+        S3BackupStore.from_env(
+            {**token, "R2_BUCKET": "wingz-media", "BACKUP_R2_BUCKET": "wingz-media"}
+        )
+    store = S3BackupStore.from_env(
+        {**token, "R2_BUCKET": "wingz-media", "BACKUP_R2_BUCKET": "wingz-backups"}
+    )
+    assert store._bucket == "wingz-backups"
 
 
 def test_retention_settings_come_from_the_environment() -> None:
@@ -678,6 +836,11 @@ def test_retention_settings_come_from_the_environment() -> None:
         {"BACKUP_KEEP_DAILY_DAYS": "3", "BACKUP_KEEP_WEEKLY_WEEKS": "0"}
     )
     assert policy == RetentionPolicy(daily_days=3, weekly_weeks=0, monthly_months=6)
+    assert (policy.keep_recent, policy.max_per_day) == (3, 6)
+    policy = RetentionPolicy.from_env({"BACKUP_KEEP_RECENT": "5", "BACKUP_MAX_PER_DAY": "2"})
+    assert (policy.keep_recent, policy.max_per_day) == (5, 2)
+    with pytest.raises(BackupError):
+        RetentionPolicy.from_env({"BACKUP_KEEP_RECENT": "0"})
     with pytest.raises(BackupError):
         RetentionPolicy.from_env({"BACKUP_KEEP_DAILY_DAYS": "many"})
     with pytest.raises(BackupError):
@@ -701,6 +864,10 @@ async def test_backup_and_restore_bring_back_every_table(
     store.objects["lessons/keep/me.mp4"] = b"media"
     stale = key_at(now - dt.timedelta(days=500))
     store.objects[stale] = b"an old backup"
+    # The three newest are always kept, and what is kept must decrypt.
+    earlier = [key_at(now - dt.timedelta(days=n)) for n in (1, 2)]
+    for key in earlier:
+        store.objects[key] = real_backup(tmp_path)
 
     async with scratch_database(admin_url) as source, scratch_database(admin_url) as fresh:
         conn = await asyncpg.connect(source)
@@ -715,7 +882,8 @@ async def test_backup_and_restore_bring_back_every_table(
 
         # Uploaded under the dated name, verified, and the old one pruned.
         assert result.key is not None and parse_backup_key(result.key) == now
-        assert result.key.startswith("backups/2026/12/23/20261223T020000Z-20261225000206-")
+        latest = migrate.migrations()[-1][0]
+        assert result.key.startswith(f"backups/2026/12/23/20261223T020000Z-{latest}-")
         assert len(store.objects[result.key]) == result.size
         assert store.deleted == [stale]
         assert store.objects["lessons/keep/me.mp4"] == b"media"
@@ -728,9 +896,17 @@ async def test_backup_and_restore_bring_back_every_table(
         blob = store.objects[result.key]
         for needle in (b"example.test", b"Student", b"9000000", b"profiles"):
             assert needle not in blob
+        # Totals only by default: no table's row count, no name of a deleted backup.
         backup_db.print_result(result)
         printed = capsys.readouterr().out
-        assert "app.profiles: 4 rows" in printed
+        total = sum(n for n, _ in before.values())
+        assert f"{len(before)} tables, {total} rows" in printed
+        assert "app.profiles" not in printed and " rows\n" not in printed
+        assert stale not in printed and "Retention: 3 backups kept, 1 deleted." in printed
+        assert "example.test" not in printed and "Student" not in printed
+        backup_db.print_result(result, verbose=True)
+        printed = capsys.readouterr().out
+        assert "app.profiles: 4 rows" in printed and f"deleted {stale}" in printed
         assert "example.test" not in printed and "Student" not in printed
 
         # Restore into the second, fresh database.
@@ -922,6 +1098,8 @@ async def test_a_failed_upload_keeps_the_old_backups(admin_url: str, now: dt.dat
     store.corrupt_uploads = True
     stale = key_at(now - dt.timedelta(days=500))
     store.objects[stale] = b"an old backup"
+    for n in (1, 2):
+        store.objects[key_at(now - dt.timedelta(days=n))] = b"an earlier backup"
     async with scratch_database(admin_url) as source:
         with pytest.raises(BackupError, match="did not verify"):
             await run_backup(source, KEY, store, now=now)
@@ -978,9 +1156,20 @@ async def test_command_line(
 
         assert await backup_db.main(["--no-upload", "--out", str(out)], env=env) == 0
         printed = capsys.readouterr()
-        assert "app.payments: 3 rows" in printed.out
+        # A public workflow log: totals, but no host and no table's row count.
+        assert " tables, " in printed.out and "bytes encrypted" in printed.out
+        assert "app.payments" not in printed.out and "host" not in printed.out
+        assert "socket" not in printed.out
+        if host := urlsplit(source).hostname:
+            assert host not in printed.out + printed.err
         assert key_text not in printed.out + printed.err
         assert "example.test" not in printed.out
+        out.unlink()
+        assert await backup_db.main(["--no-upload", "--out", str(out), "--verbose"], env=env) == 0
+        printed = capsys.readouterr()
+        assert "app.payments: 3 rows" in printed.out
+        assert "Backing up the database at host:" in printed.out
+        assert key_text not in printed.out + printed.err
 
         assert await restore_db.main(["--from", str(out), "--verify-only"], env=env) == 0
         assert "table checksums match" in capsys.readouterr().out
@@ -1001,3 +1190,99 @@ async def test_command_line(
         # And again: refused, exit code 1.
         assert await restore_db.main(["--from", str(out), "--target", fresh], env=env) == 1
         assert "not empty" in capsys.readouterr().err
+
+
+async def test_a_run_that_cannot_prune_safely_says_so_and_fails(
+    admin_url: str,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The backup is made and verified, nothing old is deleted, and the exit
+    code is 3 so the workflow run fails and the owner hears about it."""
+    store = MemoryStore()
+    moment = dt.datetime.now(UTC)
+    real = [key_at(moment - dt.timedelta(days=n), "aaaaaaaa") for n in range(1, 40)]
+    for key in real:
+        store.objects[key] = real_backup(tmp_path)
+    # One second after a real backup of five days ago: "the newest of that day".
+    decoy = key_at(moment - dt.timedelta(days=5, seconds=-1), "deadbeef")
+    store.objects[decoy] = b"not a backup"
+    monkeypatch.setattr(backup_db.S3BackupStore, "from_env", classmethod(lambda cls, env: store))
+
+    async with scratch_database(admin_url) as source:
+        env = {"BACKUP_DATABASE_URL": source, "BACKUP_ENCRYPTION_KEY": "ab" * 32}
+        assert await backup_db.main([], env=env) == backup_db.EXIT_NOT_PRUNED
+        printed = capsys.readouterr()
+        assert "Uploaded and verified" in printed.out
+        assert "NOTHING was deleted" in printed.out and "not pruned" in printed.err
+        assert decoy not in printed.out + printed.err  # names only with --verbose
+        assert store.deleted == [] and all(key in store.objects for key in real)
+
+        del store.objects[decoy]
+        assert await backup_db.main([], env=env) == 0
+        assert store.deleted and decoy not in store.deleted
+        assert "NOTHING was deleted" not in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------------------
+# The scheduled workflow
+# ---------------------------------------------------------------------------
+
+WORKFLOW = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "backup.yml"
+
+
+def workflow_steps() -> tuple[str, list[str]]:
+    """The text before the first step, and each step's text. Read as plain
+    text: no YAML parser is a declared dependency."""
+    text = "\n".join(
+        line for line in WORKFLOW.read_text().splitlines() if not line.lstrip().startswith("#")
+    )
+    head, _, body = text.partition("\n    steps:\n")
+    assert body, "the workflow has no steps"
+    return head, [part for part in ("\n" + body).split("\n      - ") if part.strip()]
+
+
+def test_the_workflow_gives_secrets_to_one_step_only() -> None:
+    head, steps = workflow_steps()
+    assert "secrets." not in head  # no workflow-level or job-level env
+    assert "environment: backups" in head
+    assert "permissions:\n  contents: read" in head
+
+    # A line like `HAS_X: ${{ secrets.X != '' }}` passes true or false, not the value.
+    def values_in(step: str) -> list[str]:
+        return [ln for ln in step.splitlines() if "secrets." in ln and "!= '' }}" not in ln]
+
+    holding = [step for step in steps if values_in(step)]
+    values = [line for step in steps for line in values_in(step)]
+    assert len(holding) == 1 and "scripts.backup_db" in holding[0]
+    assert len(values) == 6 and all(line in holding[0] for line in values)
+    assert "uses:" not in holding[0] and "--verbose" not in holding[0]
+    # The check is told only whether a secret is set, and never echoes a value.
+    check = steps[0]
+    assert "Backup skipped" in check and check.count("!= '' }}") == 6
+    assert "${{ secrets." not in check.split("run: |")[1]
+
+
+def test_the_workflow_pins_actions_and_uses_no_cache() -> None:
+    _, steps = workflow_steps()
+    uses = [
+        line.split("uses:")[1].strip()
+        for line in WORKFLOW.read_text().splitlines()
+        if "uses:" in line and not line.lstrip().startswith("#")
+    ]
+    assert len(uses) == 2
+    for action in uses:
+        reference, _, comment = action.partition(" # ")
+        name, _, commit = reference.partition("@")
+        assert name in ("actions/checkout", "astral-sh/setup-uv")
+        assert len(commit) == 40 and set(commit) <= set("0123456789abcdef"), action
+        assert comment.startswith("v"), "say which release the commit is"
+    checkout = next(step for step in steps if "actions/checkout@" in step)
+    assert "persist-credentials: false" in checkout
+    # setup-uv caches by default on GitHub's runners, so it is switched off by name.
+    setup = next(step for step in steps if "astral-sh/setup-uv@" in step)
+    assert "enable-cache: false" in setup
+    text = WORKFLOW.read_text()
+    assert "enable-cache: true" not in text and "cache-dependency-glob" not in text
+    assert "actions/cache" not in text

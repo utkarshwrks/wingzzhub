@@ -24,44 +24,70 @@ jobs:
     name: Back up the database
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The secrets live in the GitHub Environment "backups", which the owner
+    # restricts to the main branch (docs/BACKUP_AND_RESTORE.md). A workflow
+    # run from any other branch cannot read them.
+    environment: backups
     defaults:
       run:
         working-directory: apps/api
-    env:
-      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
-      BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
-      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-      R2_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
-      R2_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
-      BACKUP_R2_BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
+    # No job-level env: a secret is given only to the one step that needs it,
+    # so the checkout, the uv installer and the dependency install never see
+    # the database password, the backup key or the bucket token.
     steps:
-      # Until the secrets are set this job does nothing and stays green.
+      # Until the secrets are set this job does nothing and stays green. The
+      # step is told only WHETHER each secret is set (true or false), never
+      # its value, so there is nothing here it could print.
       - name: Check that backups are configured
         id: configured
         working-directory: .
+        env:
+          HAS_BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL != '' }}
+          HAS_BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY != '' }}
+          HAS_R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID != '' }}
+          HAS_BACKUP_R2_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID != '' }}
+          HAS_BACKUP_R2_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY != '' }}
+          HAS_BACKUP_R2_BUCKET: ${{ secrets.BACKUP_R2_BUCKET != '' }}
         run: |
           missing=""
-          for name in BACKUP_DATABASE_URL BACKUP_ENCRYPTION_KEY R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY BACKUP_R2_BUCKET; do
-            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          for name in BACKUP_DATABASE_URL BACKUP_ENCRYPTION_KEY R2_ACCOUNT_ID BACKUP_R2_ACCESS_KEY_ID BACKUP_R2_SECRET_ACCESS_KEY BACKUP_R2_BUCKET; do
+            flag="HAS_$name"
+            if [ "${!flag}" != "true" ]; then missing="$missing $name"; fi
           done
           if [ -n "$missing" ]; then
-            echo "::notice title=Backup skipped::Backups are not configured yet. Missing secrets:$missing (R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY come from the secrets BACKUP_R2_ACCESS_KEY_ID and BACKUP_R2_SECRET_ACCESS_KEY). See docs/BACKUP_AND_RESTORE.md."
+            echo "::notice title=Backup skipped::Backups are not configured yet. Missing secrets in the environment 'backups':$missing. See docs/BACKUP_AND_RESTORE.md."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/checkout@v4
-        if: steps.configured.outputs.ready == 'true'
-      - uses: astral-sh/setup-uv@v5
+      # Actions are pinned to a full commit, not a tag: a tag can be moved to
+      # other code, a commit cannot. To update, look up the commit of the new
+      # release tag and change the hash and the comment together.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.configured.outputs.ready == 'true'
         with:
-          enable-cache: true
-          cache-dependency-glob: apps/api/uv.lock
+          persist-credentials: false
+      # No cache: a cache can be written by other workflow runs of this
+      # repository, and what it holds would run in the step with the secrets.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: steps.configured.outputs.ready == 'true'
+        with:
+          enable-cache: false
       - name: Install (locked, no development tools)
         if: steps.configured.outputs.ready == 'true'
         run: uv sync --frozen --no-dev
-      # Prints table names and row counts only. A failure fails the run, and
-      # GitHub emails the repository owner.
+      # The only step that holds the secrets. It prints totals only (how many
+      # tables, rows and bytes): never the database host, never a table's row
+      # count. A failure fails the run, and GitHub emails the repository owner.
+      # Exit code 3 means the backup was made but old backups were not pruned
+      # because the bucket holds something unexpected.
       - name: Back up, upload, verify, prune
         if: steps.configured.outputs.ready == 'true'
-        run: uv run --no-dev python -m scripts.backup_db
+        env:
+          BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          BACKUP_R2_BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
+        run: uv run --frozen --no-dev python -m scripts.backup_db

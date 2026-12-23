@@ -2,7 +2,12 @@
 
 Usage (from apps/api):
     uv run python -m scripts.restore_db --from backups/2026/12/23/<name>.wzbak --verify-only
-    uv run python -m scripts.restore_db --from <object key or local file> --target <database url>
+    export RESTORE_TARGET_DATABASE_URL=<database url>     # keeps the password out of `ps`
+    uv run python -m scripts.restore_db --from <object key or local file> \
+        --confirm-target <project ref printed by the first attempt>
+
+--target <database url> still works, but a URL on the command line shows its
+password to other users of the machine and lands in the shell history.
 
 The target must be a new database that has had the migrations applied
 (`scripts.migrate apply`) and nothing else: only the tables the migrations
@@ -12,7 +17,11 @@ merges into a database that is in use.
 
 What it does, in order:
 
-1. Refuses the project named in PRODUCTION_SUPABASE_REF unless --production.
+1. Prints the target's host and project reference and checks them (see
+   scripts.migrate.check_target): the project named in PRODUCTION_SUPABASE_REF,
+   or one that cannot be identified, is refused unless --production; a target
+   off this machine is refused while PRODUCTION_SUPABASE_REF is not set, and
+   always needs --confirm-target <the printed project ref, or the host>.
 2. Decrypts the whole file and checks it against its manifest (every
    encrypted chunk, every table checksum) before the database is touched.
 3. Compares the migration version and the table layout of the backup with
@@ -79,7 +88,9 @@ from scripts.backup_db import (
     schema_fingerprint,
     table_sql,
 )
-from scripts.migrate import load_env_file, target
+from scripts.migrate import load_env_file, note_url_on_command_line, target
+
+TARGET_VARIABLE = "RESTORE_TARGET_DATABASE_URL"
 
 # Tables the migrations fill themselves. A fresh target has rows in these;
 # the restore replaces them with the rows of the backup.
@@ -385,7 +396,17 @@ def fetch_backup(source: str, env: Mapping[str, str], workdir: Path) -> Path:
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("--from", dest="source", required=True, help="object key or local file")
-    parser.add_argument("--target", help="database URL of the fresh database to restore into")
+    parser.add_argument(
+        "--target",
+        help=f"database URL of the fresh database to restore into; prefer {TARGET_VARIABLE} in "
+        "the environment, which keeps the password off the command line",
+    )
+    parser.add_argument(
+        "--confirm-target",
+        metavar="REF",
+        help="needed unless the target is on this machine: the project ref (or the host, when "
+        "there is none) printed as the target",
+    )
     parser.add_argument("--verify-only", action="store_true", help="check the file; no database")
     parser.add_argument(
         "--force-version",
@@ -403,23 +424,36 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
 
 async def main(argv: list[str] | None = None, env: Mapping[str, str] | None = None) -> int:
     args = parse_args(argv)
-    if not args.verify_only and not args.target:
-        print("Give --target <database url>, or --verify-only.", file=sys.stderr)
-        return 2
     if env is None:
         load_env_file()
         env = os.environ
+    target_url = args.target or env.get(TARGET_VARIABLE, "").strip()
+    if not args.verify_only and not target_url:
+        print(
+            f"Set {TARGET_VARIABLE} (or give --target <database url>), or use --verify-only.",
+            file=sys.stderr,
+        )
+        return 2
+    if args.target and not args.verify_only:
+        note_url_on_command_line("--target", TARGET_VARIABLE, args.target)
     workdir = Path(tempfile.mkdtemp(prefix="wingz-restore-"))
     try:
         key = parse_key(env.get("BACKUP_ENCRYPTION_KEY"))
         if not args.verify_only:
             # Before anything is downloaded or decrypted.
-            print(f"Target database host: {target(args.target, args.production)}")
+            shown = target(
+                target_url,
+                args.production,
+                write=True,
+                confirm=args.confirm_target,
+                confirm_always=True,
+            )
+            print(f"Target database host: {shown}")
         path = await asyncio.to_thread(fetch_backup, args.source, env, workdir)
         if args.verify_only:
             print_verified(verify_file(path, key))
             return 0
-        conn = await asyncpg.connect(args.target, statement_cache_size=0, timeout=20)
+        conn = await asyncpg.connect(target_url, statement_cache_size=0, timeout=20)
         try:
             report = await restore_into(
                 conn,

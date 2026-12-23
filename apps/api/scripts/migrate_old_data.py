@@ -1,20 +1,24 @@
 """Copy the old app's data into the new schema. Dry run unless told otherwise.
 
 Usage (from apps/api). The source is a database URL: restore the old dump
-into a scratch Postgres and point --source (or OLD_DATABASE_URL) at it. The
-destination is MIGRATION_DATABASE_URL, the same connection scripts.migrate uses.
+into a scratch Postgres and put its URL in OLD_DATABASE_URL (--source works
+too, but shows the password to other users of the machine). The destination
+is MIGRATION_DATABASE_URL, the same connection scripts.migrate uses.
+
+    export OLD_DATABASE_URL=<old db url>
 
     # 1. Sign-in accounts in the new project (dry run, then for real)
-    uv run python -m scripts.migrate_old_data --source <old db url> --create-auth-users \
-        --auth-map-out auth-map.json
-    uv run python -m scripts.migrate_old_data --source <old db url> --create-auth-users \
-        --auth-map-out auth-map.json --i-understand-this-writes
+    uv run python -m scripts.migrate_old_data --create-auth-users --auth-map-out auth-map.json
+    uv run python -m scripts.migrate_old_data --create-auth-users --auth-map-out auth-map.json \
+        --i-understand-this-writes --confirm-target <project ref>
 
     # 2. Dry run: everything is done inside one transaction, then rolled back
-    uv run python -m scripts.migrate_old_data --source <old db url> --auth-map auth-map.json \
+    uv run python -m scripts.migrate_old_data --auth-map auth-map.json \
         --match-auth-by-email --report report.json --files-manifest files.json
 
-    # 3. The real run: the same command plus --i-understand-this-writes
+    # 3. The real run: the same command plus --i-understand-this-writes,
+    #    --confirm-target <project ref> and, if accounts were matched by email,
+    #    --approve-matches <file> (see docs/MIGRATING_OLD_DATA.md)
 
 What is copied: students, enrollments, payments, content, library items,
 quizzes (with questions and attempts) and submissions. See
@@ -26,9 +30,17 @@ Safety:
   (default_transaction_read_only) and all reading happens in one READ ONLY
   transaction; a write would be refused by Postgres itself.
 - A dry run is the default. A real run needs --i-understand-this-writes.
-- The target hosts are printed. The project named in PRODUCTION_SUPABASE_REF
-  is refused as destination unless --production, and as source unless
-  --source-is-production.
+- The hosts and Supabase project references are printed. The project named in
+  PRODUCTION_SUPABASE_REF is refused as destination unless --production, and
+  as source unless --source-is-production. A destination off this machine is
+  refused while PRODUCTION_SUPABASE_REF is not set, and a real run against it
+  must repeat the printed reference: --confirm-target <ref>.
+- An account matched by email (--match-auth-by-email) was not created by this
+  script. It is used only if its email is confirmed, every such pairing is
+  listed in the report, and a real run refuses until --approve-matches names
+  each one.
+- A student blocked in the old app gets a sign-in account that is banned from
+  the moment it is created.
 - Everything is written in ONE destination transaction. A dry run is the same
   code followed by ROLLBACK, so its report is the report of the real run.
 - Repeatable: the old id of every migrated row is kept in migration.id_map
@@ -38,7 +50,8 @@ Safety:
   triggers already trust. No trigger is disabled and row-level security is
   not switched off for anybody else.
 - Output is counts, old ids and reason codes. Never a name, an email or a
-  phone number. The files manifest holds file names; keep it private.
+  phone number. The files manifest holds file names; keep it private. The
+  report, the manifest and the auth map are created readable by you alone.
 """
 
 from __future__ import annotations
@@ -49,6 +62,7 @@ import datetime as dt
 import json
 import os
 import sys
+import tempfile
 from collections import Counter
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
@@ -70,16 +84,26 @@ from app.core.old_data import (
     AuthCreator,
     Destination,
     DestinationProfile,
+    EmailMatch,
     Plan,
     Problem,
     Source,
     build_plan,
     create_auth_users,
+    email_matches,
     payment_totals,
-    student_emails,
 )
 from app.integrations.supabase_admin import AuthAdminError
-from scripts.migrate import load_env_file, target
+from scripts.migrate import (
+    TargetRefusedError,
+    check_target,
+    is_live,
+    load_env_file,
+    note_url_on_command_line,
+    read_api_target,
+    read_target,
+    target,
+)
 
 KOLKATA = dt.timezone(dt.timedelta(hours=5, minutes=30))
 BLOCKED_REASON = "Blocked in the old app"
@@ -119,6 +143,7 @@ class Report:
     payments_source_total: Decimal = Decimal("0.00")
     payments_migrated_total: Decimal = Decimal("0.00")
     students_reconciled: int = 0
+    email_matches: list[EmailMatch] = field(default_factory=list)
 
     def count(self, entity: str, outcome: str) -> None:
         self.counts[entity][outcome] += 1
@@ -135,6 +160,23 @@ class Report:
                 "students_reconciled": self.students_reconciled,
             },
             "files_to_copy": len(self.files),
+            # Accounts this script did not create, paired with an old student
+            # because the email is the same. Old id -> new user id.
+            "auth_matches": {
+                "to_approve": {
+                    m.old_id: str(m.new_id)
+                    for m in self.email_matches
+                    if m.confirmed and not m.approved
+                },
+                "approved": {
+                    m.old_id: str(m.new_id)
+                    for m in self.email_matches
+                    if m.confirmed and m.approved
+                },
+                "not_used_email_unconfirmed": sorted(
+                    m.old_id for m in self.email_matches if not m.confirmed
+                ),
+            },
             "problems": [p.as_json() for p in self.problems],
         }
 
@@ -238,11 +280,26 @@ async def read_destination(conn: asyncpg.Connection[Any]) -> Destination:
         "join app.courses c on c.id = m.course_id"
     )
     profiles = await conn.fetch("select id, email, role::text as role from app.profiles")
+    # Which accounts have a confirmed email. If that cannot be read (no such
+    # column, no permission) none counts as confirmed: nothing is matched.
+    confirmed: frozenset[UUID] = frozenset()
+    try:
+        async with conn.transaction():
+            confirmed = frozenset(
+                r["id"]
+                for r in await conn.fetch(
+                    "select u.id from auth.users u join app.profiles p on p.id = u.id "
+                    "where u.email_confirmed_at is not null and lower(u.email) = lower(p.email)"
+                )
+            )
+    except asyncpg.PostgresError:
+        pass
     return Destination(
         courses={r["slug"]: r["id"] for r in courses},
         course_titles={r["title"].lower(): r["slug"] for r in courses},
         modules={(r["course"], r["slug"]): r["id"] for r in modules},
         profiles={r["id"]: DestinationProfile(r["email"], r["role"]) for r in profiles},
+        confirmed=confirmed,
     )
 
 
@@ -638,6 +695,15 @@ class _Writer:
         self.report.students_reconciled = len(actual)
 
 
+def uuid_map(given: Mapping[str, str], what: str) -> dict[str, UUID]:
+    try:
+        return {str(old_id): UUID(str(new_id)) for old_id, new_id in given.items()}
+    except ValueError:
+        raise MigrationRefusedError(
+            f"The {what} must be a JSON object of old id -> new user id (UUIDs)."
+        ) from None
+
+
 def resolve_auth_map(
     source: Source,
     destination: Destination,
@@ -645,26 +711,29 @@ def resolve_auth_map(
     known: Mapping[str, UUID],
     *,
     match_by_email: bool,
-) -> dict[str, UUID]:
-    """Old student id -> sign-in account in the destination.
+    approved: Mapping[str, str] | None = None,
+) -> tuple[dict[str, UUID], list[EmailMatch]]:
+    """Old student id -> sign-in account in the destination, and the pairings
+    that were made by email.
 
     In order: what an earlier run already used, the --auth-map file, and with
-    --match-auth-by-email an account in the destination with the same email.
+    --match-auth-by-email an account in the destination with the same email,
+    provided that account's email is confirmed. An account found by email was
+    not created by this script, so each such pairing is returned for a person
+    to approve (see `migrate`).
     """
     resolved: dict[str, UUID] = dict(known)
-    for old_id, new_id in given.items():
-        try:
-            resolved.setdefault(str(old_id), UUID(str(new_id)))
-        except ValueError:
-            raise MigrationRefusedError(
-                "The auth map must be a JSON object of old id -> new user id (UUIDs)."
-            ) from None
+    for old_id, new_id in uuid_map(given, "auth map").items():
+        resolved.setdefault(old_id, new_id)
+    matches: list[EmailMatch] = []
     if match_by_email:
-        by_email = {profile.email: new_id for new_id, profile in destination.profiles.items()}
-        for old_id, email in student_emails(source).items():
-            if old_id not in resolved and email in by_email:
-                resolved[old_id] = by_email[email]
-    return resolved
+        matches = email_matches(
+            source, destination, resolved, uuid_map(approved or {}, "--approve-matches file")
+        )
+        for match in matches:
+            if match.confirmed:
+                resolved[match.old_id] = match.new_id
+    return resolved, matches
 
 
 async def migrate(
@@ -673,6 +742,7 @@ async def migrate(
     *,
     auth_map: Mapping[str, str] | None = None,
     match_by_email: bool = False,
+    approved_matches: Mapping[str, str] | None = None,
     dry_run: bool = True,
     today: dt.date | None = None,
 ) -> Report:
@@ -681,6 +751,10 @@ async def migrate(
     With `dry_run` (the default) the transaction is rolled back at the end:
     the destination is exactly as it was, and the report says what a real run
     would do.
+
+    With `match_by_email`, a real run stops before writing anything unless
+    every account found by email is listed in `approved_matches` (old id ->
+    new user id). A dry run lists them in the report instead.
     """
     report = Report(dry_run=dry_run)
     report.counts = {
@@ -700,9 +774,24 @@ async def migrate(
         writer = _Writer(conn, destination, report)
         await writer.load_map()
         known = {old: new for (entity, old), new in writer.ids.items() if entity == "student"}
-        resolved = resolve_auth_map(
-            source, destination, auth_map or {}, known, match_by_email=match_by_email
+        resolved, report.email_matches = resolve_auth_map(
+            source,
+            destination,
+            auth_map or {},
+            known,
+            match_by_email=match_by_email,
+            approved=approved_matches,
         )
+        waiting = [m.old_id for m in report.email_matches if m.confirmed and not m.approved]
+        if waiting and not dry_run:
+            raise MigrationRefusedError(
+                f"{len(waiting)} students would be attached to accounts that this script did "
+                "not create, found by email (old ids: "
+                + ", ".join(waiting[:20])
+                + "). Check each one in the report of a dry run (auth_matches.to_approve), "
+                "save the ones you accept as a JSON file and pass --approve-matches <file>. "
+                "Nothing was written."
+            )
         plan = build_plan(source, destination, resolved, today or dt.datetime.now(KOLKATA).date())
         for entity, count in plan.source_counts.items():
             report.counts[entity]["source"] = count
@@ -756,20 +845,30 @@ def host_of(url: str) -> str:
 
 
 def check_source(url: str, env: Mapping[str, str], *, allow_production: bool) -> str:
-    """The source's host. The live project is refused unless explicitly allowed."""
-    parts = urlsplit(url)
-    live_ref = env.get("PRODUCTION_SUPABASE_REF", "").strip()
+    """The source's host and project reference. The live project is refused
+    unless explicitly allowed, and so is a source off this machine while
+    PRODUCTION_SUPABASE_REF is not set (it could be the live project)."""
+    try:
+        found = read_target(url, env)
+    except TargetRefusedError as exc:
+        raise MigrationRefusedError(str(exc).replace("Refusing to run: ", "")) from None
+    if is_live(found, env) and not allow_production:
+        raise MigrationRefusedError(
+            "Refusing to read from the live project. Restore its dump into a scratch database "
+            "and use that as the source. If you have decided to read the live project directly, "
+            "pass --source-is-production (it is still only read)."
+        )
     if (
-        live_ref
-        and (live_ref in (parts.hostname or "") or live_ref in (parts.username or ""))
+        not found.local
+        and not env.get("PRODUCTION_SUPABASE_REF", "").strip()
         and not allow_production
     ):
         raise MigrationRefusedError(
-            "Refusing to read from the live project. Restore its dump into a scratch database "
-            "and use that as --source. If you have decided to read the live project directly, "
-            "pass --source-is-production (it is still only read)."
+            f"The source {found.shown} is not on this machine and PRODUCTION_SUPABASE_REF is "
+            "not set, so it cannot be told apart from the live project. Set "
+            "PRODUCTION_SUPABASE_REF, or pass --source-is-production (it is still only read)."
         )
-    return host_of(url)
+    return found.shown
 
 
 def print_report(report: Report) -> None:
@@ -797,12 +896,35 @@ def print_report(report: Report) -> None:
         for (severity, entity, reason), count in sorted(grouped.items()):
             print(f"  {severity:8} {entity:15} {reason:36} {count}")
         print("  The old id of every such row is in the --report file.")
+    matched = [m for m in report.email_matches if m.confirmed]
+    unconfirmed = len(report.email_matches) - len(matched)
+    if matched:
+        waiting = sum(not m.approved for m in matched)
+        print(
+            f"Accounts matched by email (not created by this script): {len(matched)}, "
+            f"of which {waiting} still to approve."
+        )
+        if waiting:
+            print(
+                "  A real run refuses until they are approved: see auth_matches.to_approve in "
+                "the --report file and pass --approve-matches <file>."
+            )
+    if unconfirmed:
+        print(
+            f"Accounts with the same email but no confirmed email, NOT used: {unconfirmed} "
+            "(auth_matches.not_used_email_unconfirmed in the --report file)."
+        )
     print(f"Files still to copy from the old storage: {len(report.files)}")
 
 
 def print_auth(result: AuthCreation) -> None:
     print("DRY RUN: no account was created." if result.dry_run else "Sign-in accounts:")
     print(f"  created: {result.created}")
+    if result.created_banned:
+        print(
+            f"    of which blocked in the old app, created unable to sign in: "
+            f"{result.created_banned}"
+        )
     if result.dry_run:
         print(f"  would be created: {result.would_create}")
     print(f"  already in the map: {result.already_mapped}")
@@ -825,14 +947,36 @@ def read_json_file(path: Path) -> dict[str, str]:
 
 
 def write_private(path: Path, value: Any) -> None:
+    """Write JSON to `path` so that nobody but the owner can ever read it.
+
+    The content goes into a new file that is created with mode 0600 (never
+    wider, not even for a moment, whatever the umask) under a random name in
+    the same directory, and that file then takes the place of `path` in one
+    step. An existing file is replaced on purpose: these are the outputs of
+    the run just made. A symbolic link at `path` is replaced, not followed.
+    """
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    path.chmod(0o600)
+    text = json.dumps(value, indent=2, sort_keys=True) + "\n"
+    # mkstemp opens with O_CREAT | O_EXCL | O_RDWR and mode 0600.
+    handle, name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as file:
+            file.write(text)
+            file.flush()
+            os.fsync(file.fileno())
+        os.replace(name, path)
+    except BaseException:
+        Path(name).unlink(missing_ok=True)
+        raise
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    parser.add_argument("--source", help="URL of the database holding the old data")
+    parser.add_argument(
+        "--source",
+        help="URL of the database holding the old data; prefer OLD_DATABASE_URL in the "
+        "environment, which keeps the password off the command line",
+    )
     parser.add_argument("--source-schema", default="public")
     parser.add_argument("--dry-run", action="store_true", help="the default: write nothing")
     parser.add_argument(
@@ -846,6 +990,12 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
         action="store_true",
         help="for students not in the map, use the destination account with the same email",
     )
+    parser.add_argument(
+        "--approve-matches",
+        type=Path,
+        help="JSON file, old student id -> new user id: the accounts found by email that you "
+        "have checked (copy them from auth_matches.to_approve in a dry run's report)",
+    )
     parser.add_argument("--report", type=Path, help="write the full report (old ids) here")
     parser.add_argument("--files-manifest", type=Path, help="write the list of files to copy here")
     parser.add_argument(
@@ -856,61 +1006,104 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--auth-map-out", type=Path)
     parser.add_argument("--production", action="store_true", help="the destination is live")
     parser.add_argument(
+        "--confirm-target",
+        metavar="REF",
+        help="for a real run against a destination off this machine: its project ref (or the "
+        "host, when there is none), as printed",
+    )
+    parser.add_argument(
         "--source-is-production", action="store_true", help="the source is the live project"
     )
     return parser.parse_args(argv)
 
 
+BAN_FOREVER = "876000h"  # the value app.integrations.supabase_admin uses
+
+
 class SupabaseAccounts:
     """Creates sign-in accounts through the Supabase Auth admin API of the NEW project."""
 
-    def __init__(self, url: str, secret_key: str) -> None:
+    def __init__(
+        self, url: str, secret_key: str, *, transport: httpx.AsyncBaseTransport | None = None
+    ) -> None:
         self._client = httpx.AsyncClient(
             base_url=f"{url}/auth/v1/admin",
             headers={"apikey": secret_key, "Authorization": f"Bearer {secret_key}"},
             timeout=httpx.Timeout(10.0),
+            transport=transport,
         )
 
-    async def create_user(self, email: str, password: str, full_name: str) -> UUID:
+    async def _call(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
         try:
-            response = await self._client.post(
-                "/users",
-                json={
-                    "email": email,
-                    "password": password,
-                    # The academy vouches for the address, so no confirmation email.
-                    "email_confirm": True,
-                    "user_metadata": {"full_name": full_name},
-                },
-            )
+            response = await self._client.request(method, path, json=body)
         except httpx.HTTPError as exc:
             raise AuthAdminError("auth_unreachable") from exc
         if not response.is_success:
             code = "auth_error"
             try:
-                body = response.json()
-                code = str(body.get("error_code") or body.get("code") or code)
-            except ValueError:
+                found = response.json()
+                code = str(found.get("error_code") or found.get("code") or code)
+            except (ValueError, AttributeError):
                 pass
             raise AuthAdminError(code)
-        return UUID(response.json()["id"])
+        try:
+            return response.json()
+        except ValueError:
+            return {}
+
+    async def create_user(
+        self, email: str, password: str, full_name: str, *, banned: bool = False
+    ) -> UUID:
+        body: dict[str, Any] = {
+            "email": email,
+            "password": password,
+            # The academy vouches for the address, so no confirmation email.
+            "email_confirm": True,
+            "user_metadata": {"full_name": full_name},
+        }
+        if banned:
+            body["ban_duration"] = BAN_FOREVER
+        created = await self._call("POST", "/users", body)
+        user_id = UUID(str(created["id"]))
+        if banned and not created.get("banned_until"):
+            # The ban was not applied with the creation. Apply it now, and if
+            # that is not confirmed either, do not leave an account that can
+            # sign in: remove it and report the student as failed.
+            try:
+                updated = await self._call(
+                    "PUT", f"/users/{user_id}", {"ban_duration": BAN_FOREVER}
+                )
+                if not updated.get("banned_until"):
+                    raise AuthAdminError("ban_not_applied")
+            except AuthAdminError:
+                await self._call("DELETE", f"/users/{user_id}")
+                raise AuthAdminError("ban_not_applied") from None
+        return user_id
 
     async def aclose(self) -> None:
         await self._client.aclose()
 
 
-def build_auth_client(env: Mapping[str, str], *, allow_production: bool) -> SupabaseAccounts:
-    """For the NEW project, from SUPABASE_URL and SUPABASE_SECRET_KEY."""
+def build_auth_client(
+    env: Mapping[str, str], *, allow_production: bool, confirm: str | None = None
+) -> SupabaseAccounts:
+    """For the NEW project, from SUPABASE_URL and SUPABASE_SECRET_KEY. Creating
+    accounts is a write, so the project is checked like a database target and
+    must be confirmed by its reference."""
     url = env.get("SUPABASE_URL", "").strip().rstrip("/")
     key = env.get("SUPABASE_SECRET_KEY", "").strip()
     if not url or not key:
         raise MigrationRefusedError("SUPABASE_URL and SUPABASE_SECRET_KEY are not set.")
-    live_ref = env.get("PRODUCTION_SUPABASE_REF", "").strip()
-    if live_ref and live_ref in url and not allow_production:
-        raise MigrationRefusedError(
-            "Refusing to create accounts in the live project. Pass --production if you mean it."
+    try:
+        found = read_api_target(url)
+        print(f"Creating accounts at: {found.shown}")
+        check_target(
+            found, allow_production, write=True, confirm=confirm, confirm_always=True, env=env
         )
-    print(f"Creating accounts at: {urlsplit(url).hostname}")
+    except TargetRefusedError as exc:
+        raise MigrationRefusedError(
+            str(exc).replace("Refusing to run: ", "Refusing to create accounts: ")
+        ) from None
     return SupabaseAccounts(url, key)
 
 
@@ -926,7 +1119,9 @@ async def run_create_auth_users(
     dry_run = not args.i_understand_this_writes
     owned: SupabaseAccounts | None = None
     if not dry_run and client is None:
-        owned = build_auth_client(env, allow_production=args.production)
+        owned = build_auth_client(
+            env, allow_production=args.production, confirm=args.confirm_target
+        )
         client = owned
     try:
         result = await create_auth_users(source, client, existing, dry_run=dry_run)
@@ -955,8 +1150,10 @@ async def main(  # noqa: PLR0911 - one exit code per refusal
     dry_run = not args.i_understand_this_writes
     source_url = args.source or env.get("OLD_DATABASE_URL")
     if not source_url:
-        print("Give --source <old database url> or set OLD_DATABASE_URL.", file=sys.stderr)
+        print("Set OLD_DATABASE_URL (or give --source <old database url>).", file=sys.stderr)
         return 2
+    if args.source:
+        note_url_on_command_line("--source", "OLD_DATABASE_URL", args.source)
     try:
         print(
             "Source (read only) host: "
@@ -971,11 +1168,21 @@ async def main(  # noqa: PLR0911 - one exit code per refusal
         if not destination_url:
             print("MIGRATION_DATABASE_URL (the destination) is not set.", file=sys.stderr)
             return 2
-        # Same check as scripts.migrate: prints the host, refuses the live project.
-        print(f"Destination host: {target(destination_url, args.production)}")
+        # Same check as scripts.migrate: prints the host and the project
+        # reference, refuses the live project, and for a real run off this
+        # machine needs the reference repeated in --confirm-target.
+        shown = target(
+            destination_url,
+            args.production,
+            write=not dry_run,
+            confirm=args.confirm_target,
+            confirm_always=True,
+        )
+        print(f"Destination host: {shown}")
         if destination_url == source_url:
             raise MigrationRefusedError("The source and the destination are the same database.")
         given = read_json_file(args.auth_map) if args.auth_map else {}
+        approved = read_json_file(args.approve_matches) if args.approve_matches else {}
         async with open_source(source_url) as old:
             source = await read_source(old, args.source_schema)
         conn = await asyncpg.connect(destination_url, statement_cache_size=0, timeout=20)
@@ -985,6 +1192,7 @@ async def main(  # noqa: PLR0911 - one exit code per refusal
                 conn,
                 auth_map=given,
                 match_by_email=args.match_auth_by_email,
+                approved_matches=approved,
                 dry_run=dry_run,
             )
         finally:

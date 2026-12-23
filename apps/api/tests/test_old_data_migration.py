@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 from collections import Counter
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -35,6 +36,7 @@ from app.core.old_data import Invalid as InvalidValue
 from app.integrations.supabase_admin import AuthAdminError
 from scripts import migrate_old_data
 from scripts.migrate_old_data import (
+    MigrationRefusedError,
     Report,
     migrate,
     open_source,
@@ -135,9 +137,12 @@ class FakeAuth:
         self.dsn = dsn
         self.refuse = refuse or set()
         self.passwords: list[str] = []
+        self.banned: set[str] = set()
         self.calls = 0
 
-    async def create_user(self, email: str, password: str, full_name: str) -> UUID:
+    async def create_user(
+        self, email: str, password: str, full_name: str, *, banned: bool = False
+    ) -> UUID:
         self.calls += 1
         if email in self.refuse:
             raise AuthAdminError("over_request_rate_limit")
@@ -154,6 +159,8 @@ class FakeAuth:
         finally:
             await conn.close()
         self.passwords.append(password)
+        if banned:
+            self.banned.add(email)
         return user_id
 
 
@@ -198,22 +205,63 @@ async def snapshot(dsn: str, schemas: tuple[str, ...]) -> dict[str, tuple[int, s
         await conn.close()
 
 
+async def confirmable_accounts(new: str) -> None:
+    """Supabase's auth.users says when an email was confirmed; the stand-in
+    schema of the tests has no such column until this adds it."""
+    conn = await asyncpg.connect(new)
+    try:
+        await conn.execute(
+            "alter table auth.users add column if not exists email_confirmed_at timestamptz"
+        )
+    finally:
+        await conn.close()
+
+
+async def existing_account(new: str, email: str, *, confirmed: bool = True) -> UUID:
+    """An account somebody made in the new project before the migration."""
+    await confirmable_accounts(new)
+    conn = await asyncpg.connect(new)
+    try:
+        user_id: UUID = await conn.fetchval(
+            "insert into auth.users (email, email_confirmed_at) "
+            "values ($1, case when $2 then now() end) returning id",
+            email,
+            confirmed,
+        )
+        return user_id
+    finally:
+        await conn.close()
+
+
+async def matched_by_email(new: str) -> dict[str, str]:
+    """Old id -> new user id of the two accounts prepare_accounts leaves to be
+    found by email: what an operator who has checked them approves."""
+    conn = await asyncpg.connect(new)
+    try:
+        rows = await conn.fetch(
+            "select email, id from auth.users where email = any($1)",
+            ["student2@example.test", "student12@example.test"],
+        )
+    finally:
+        await conn.close()
+    ids = {r["email"]: str(r["id"]) for r in rows}
+    return {sid(2): ids["student2@example.test"], sid(12): ids["student12@example.test"]}
+
+
 async def prepare_accounts(old: str, new: str) -> dict[str, str]:
     """Create the sign-in accounts for the old students in the destination, the
     way the operator does it, leaving two to be found by email and one out."""
-    conn = await asyncpg.connect(new)
-    try:
-        # Student 2 already has an account in the new project (created by hand),
-        # and so does student 12: both must be matched by email, not created twice.
-        for email in ("student2@example.test", "student12@example.test"):
-            await conn.execute("insert into auth.users (email) values ($1)", email)
-    finally:
-        await conn.close()
+    # Student 2 already has an account in the new project (created by hand),
+    # and so does student 12: both must be matched by email, not created twice.
+    for email in ("student2@example.test", "student12@example.test"):
+        await existing_account(new, email)
     source = await load_source(old)
     # Student 9's account cannot be created (the fake refuses): no_auth_user.
     fake = FakeAuth(new, refuse={"student9@example.test"})
     result = await create_auth_users(source, fake, {}, dry_run=False)
     assert result.created == 5
+    # Student 3 was blocked in the old app: the account cannot sign in.
+    assert fake.banned == {"student3@example.test"} and result.created_banned == 1
     assert sorted(result.already_exists) == [sid(2), sid(12)]
     assert result.failed == [(sid(9), "over_request_rate_limit")]
     assert result.skipped == 4  # no email, the duplicate pair, the admin
@@ -474,6 +522,19 @@ async def test_dry_run_passes_on_a_copy_of_old_data_and_writes_nothing(admin_url
                 source, conn, auth_map=auth_map, match_by_email=True, today=TODAY
             )
             assert await conn.fetchval("select to_regnamespace('migration')") is None
+            # The two accounts found by email are listed for approval ...
+            assert report.as_json()["auth_matches"] == {
+                "to_approve": await matched_by_email(new),
+                "approved": {},
+                "not_used_email_unconfirmed": [],
+            }
+            # ... and without it a real run stops before writing anything.
+            with pytest.raises(MigrationRefusedError, match="did not create"):
+                await migrate(
+                    source, conn, auth_map=auth_map, match_by_email=True, dry_run=False,
+                    today=TODAY,
+                )  # fmt: skip
+            assert await conn.fetchval("select to_regnamespace('migration')") is None
         finally:
             await conn.close()
 
@@ -505,12 +566,32 @@ async def test_real_run_then_second_run_changes_nothing(
         before_new = await snapshot(new, ("app",))
         capsys.readouterr()
 
-        # The command's default is a dry run.
+        # The command's default is a dry run. It lists the two accounts it
+        # found by email and did not create ...
         assert await migrate_old_data.main(arguments, env=env) == 0
         printed = capsys.readouterr().out
-        assert "DRY RUN" in printed
+        assert "DRY RUN" in printed and "2 still to approve" in printed
         assert await snapshot(new, ("app",)) == before_new
+        to_approve = json.loads(report_file.read_text())["auth_matches"]["to_approve"]
+        assert to_approve == await matched_by_email(new)
+        # ... and a real run refuses until somebody has approved them: all of
+        # them, each with the account it was shown with.
+        approved_file = tmp_path / "approved.json"
+        approved_file.write_text(json.dumps({sid(2): to_approve[sid(2)], sid(12): sid(999)}))
+        for extra in ([], ["--approve-matches", str(approved_file)]):
+            code = await migrate_old_data.main(
+                [*arguments, *extra, "--i-understand-this-writes"], env=env
+            )
+            captured = capsys.readouterr()
+            assert code == 1 and "did not create" in captured.err
+            assert sid(12) in captured.err and "example.test" not in captured.err
+            assert await snapshot(new, ("app",)) == before_new
+        approved_file.write_text(json.dumps(to_approve))
+        arguments += ["--approve-matches", str(approved_file)]
+        assert await migrate_old_data.main(arguments, env=env) == 0
+        assert "0 still to approve" in capsys.readouterr().out
         dry = json.loads(report_file.read_text())
+        assert dry["auth_matches"]["approved"] == to_approve
 
         # The real run.
         assert await migrate_old_data.main([*arguments, "--i-understand-this-writes"], env=env) == 0
@@ -971,7 +1052,13 @@ async def test_rows_already_in_the_destination_are_not_overwritten(admin_url: st
                 UUID(auth_map[sid(1)]),
             )
             report = await migrate(
-                source, conn, auth_map=auth_map, match_by_email=True, dry_run=False, today=TODAY
+                source,
+                conn,
+                auth_map=auth_map,
+                match_by_email=True,
+                approved_matches=await matched_by_email(new),
+                dry_run=False,
+                today=TODAY,
             )
             rejected = by_reason(report, "rejected")
             assert rejected["enrollment", f"{sid(1)}:spoken-english"] == ["already_in_destination"]
@@ -986,3 +1073,133 @@ async def test_rows_already_in_the_destination_are_not_overwritten(admin_url: st
             assert report.payments_migrated_total == Decimal("30000.50")
         finally:
             await conn.close()
+
+
+# ---------------------------------------------------------------------------
+# Accounts found by email, and blocked old students
+# ---------------------------------------------------------------------------
+
+
+async def test_an_unconfirmed_account_is_never_matched_by_email(admin_url: str) -> None:
+    """Somebody who signed up in the new project with an old student's address,
+    and never proved it is theirs, must not receive that student's records."""
+    async with old_database(admin_url) as old, scratch_database(admin_url) as new:
+        squatter = await existing_account(new, "student1@example.test", confirmed=False)
+        genuine = await existing_account(new, "student2@example.test")
+        source = await load_source(old)
+        conn = await asyncpg.connect(new)
+        try:
+            report = await migrate(source, conn, match_by_email=True, today=TODAY)
+            assert report.as_json()["auth_matches"] == {
+                "to_approve": {sid(2): str(genuine)},
+                "approved": {},
+                "not_used_email_unconfirmed": [sid(1)],
+            }
+            rejected = by_reason(report, "rejected")
+            assert rejected["student", sid(1)] == ["no_auth_user"]
+            assert ("student", sid(2)) not in rejected
+
+            # Approving it changes nothing for the unconfirmed one: it is still not used.
+            approved = {sid(1): str(squatter), sid(2): str(genuine)}
+            report = await migrate(
+                source, conn, match_by_email=True, approved_matches=approved, dry_run=False,
+                today=TODAY,
+            )  # fmt: skip
+            assert by_reason(report, "rejected")["student", sid(1)] == ["no_auth_user"]
+            assert not await conn.fetchval(
+                "select must_change_password from app.profiles where id = $1", squatter
+            )
+            assert (
+                await conn.fetchval(
+                    "select count(*) from migration.id_map where entity = 'student'"
+                )
+                == 1
+            )
+            assert (
+                await conn.fetchval(
+                    "select count(*) from app.payments where user_id = $1", squatter
+                )
+                == 0
+            )
+        finally:
+            await conn.close()
+
+
+async def test_confirmation_that_cannot_be_read_matches_nobody(admin_url: str) -> None:
+    async with old_database(admin_url) as old, scratch_database(admin_url) as new:
+        conn = await asyncpg.connect(new)
+        try:
+            # No email_confirmed_at column at all: nothing can be shown to be confirmed.
+            await conn.execute("insert into auth.users (email) values ('student2@example.test')")
+            report = await migrate(await load_source(old), conn, match_by_email=True, today=TODAY)
+            assert report.as_json()["auth_matches"]["to_approve"] == {}
+            assert report.as_json()["auth_matches"]["not_used_email_unconfirmed"] == [sid(2)]
+        finally:
+            await conn.close()
+
+
+async def test_a_bad_approval_file_is_refused(
+    admin_url: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    async with old_database(admin_url) as old, scratch_database(admin_url) as new:
+        bad = tmp_path / "approved.json"
+        bad.write_text('{"a": "not-a-uuid"}')
+        env = {"MIGRATION_DATABASE_URL": new, "OLD_DATABASE_URL": old}
+        code = await migrate_old_data.main(
+            ["--match-auth-by-email", "--approve-matches", str(bad)], env=env
+        )
+        assert code == 1 and "--approve-matches file" in capsys.readouterr().err
+
+
+async def test_blocked_old_students_get_an_account_that_cannot_sign_in(admin_url: str) -> None:
+    async with old_database(admin_url) as old, scratch_database(admin_url) as new:
+        source = await load_source(old)
+        blocked = {
+            str(s["email"]).lower()
+            for s in source.students
+            if s["status"] == "blocked" and s["email"]
+        }
+        assert "student3@example.test" in blocked
+        fake = FakeAuth(new)
+        result = await create_auth_users(source, fake, {}, dry_run=False)
+        assert fake.banned == {"student3@example.test"}
+        assert result.created_banned == 1 and result.created == 8
+
+
+def test_private_files_are_never_readable_by_others(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The report is created private; it is not created open and closed afterwards."""
+    opened: list[int] = []
+    real_open = os.open
+
+    def recording_open(path: Any, flags: int, mode: int = 0o777, **kwargs: Any) -> int:
+        if str(path).startswith(str(tmp_path)) and flags & os.O_CREAT:
+            assert flags & os.O_EXCL, "the file must be created new, never opened in place"
+            opened.append(mode)
+        return real_open(path, flags, mode, **kwargs)
+
+    # If the mode were fixed after the fact, this would leave it wide open.
+    monkeypatch.setattr(Path, "chmod", lambda self, mode: None)
+    monkeypatch.setattr(os, "open", recording_open)
+    old_mask = os.umask(0)
+    try:
+        target = tmp_path / "deep" / "report.json"
+        migrate_old_data.write_private(target, {"a": 1})
+        assert target.stat().st_mode & 0o777 == 0o600
+        # Writing again replaces the file on purpose, and it stays private.
+        os.chmod(target, 0o644)
+        migrate_old_data.write_private(target, {"a": 2})
+        assert json.loads(target.read_text()) == {"a": 2}
+        assert target.stat().st_mode & 0o777 == 0o600
+        # A link planted at the path is replaced, not written through.
+        victim = tmp_path / "victim.txt"
+        victim.write_text("untouched")
+        link = tmp_path / "linked.json"
+        link.symlink_to(victim)
+        migrate_old_data.write_private(link, {"a": 3})
+        assert victim.read_text() == "untouched" and not link.is_symlink()
+    finally:
+        os.umask(old_mask)
+    assert opened and all(mode == 0o600 for mode in opened)
+    assert [p.name for p in (tmp_path / "deep").iterdir()] == ["report.json"]

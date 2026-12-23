@@ -7,11 +7,14 @@
 ## The rules it follows
 
 - **The old database is only read.** The connection is read-only and Postgres itself refuses a write.
-- **Never point `--source` at the live project.** Restore its dump into a scratch database and use that. The script refuses the project in `PRODUCTION_SUPABASE_REF` as a source unless you pass `--source-is-production`; pass it only if you have decided to, and it is still only read.
+- **Never use the live project as the source.** Restore its dump into a scratch database and use that. The script refuses the project in `PRODUCTION_SUPABASE_REF` as a source unless you pass `--source-is-production`; pass it only if you have decided to, and it is still only read.
+- **It says where it is about to write, and you say it back.** Before anything else the script prints the host and the Supabase project reference of the source and of the destination (never a password). `PRODUCTION_SUPABASE_REF` must be set in `apps/api/.env`: without it the script refuses any database that is not on this machine, because it could not tell the live project from another. A real run against a database that is not on this machine also needs `--confirm-target <project ref>`, repeating the reference that was printed (or the host, when it prints "project ref: unknown"). The live project needs `--production` as well.
+- **Database URLs come from the environment.** `OLD_DATABASE_URL` and `MIGRATION_DATABASE_URL`. `--source <url>` still works, but an argument, password included, can be read by other users of the machine and stays in the shell history; the script prints a note when you use it.
 - **A dry run is the default.** It does everything a real run does inside one transaction and then rolls it back, so its report is what the real run will do. A real run needs `--i-understand-this-writes`.
 - **All or nothing.** The real run is one transaction. If it stops, nothing was written.
 - **Nothing is invented, nothing is dropped quietly.** A row that cannot be moved is listed with its old id and a reason. Totals are checked: per student, the old payments and the new ones must add up exactly, or the run stops.
-- **No personal data on screen or in the report.** Old ids, counts and reason codes only. The files manifest does hold file names; keep it private.
+- **No personal data on screen or in the report.** Old ids, counts and reason codes only. The files manifest does hold file names; keep it private. The report, the manifest and the auth map are created readable by your user alone, and writing one again replaces the old file.
+- **An account the script did not create is used only with your approval.** See step 4.
 - **Old passwords are never copied.**
 
 ## Steps
@@ -37,11 +40,15 @@ Profiles in the new app belong to Supabase Auth users, and those can only be cre
 ```bash
 # What it would do
 uv run python -m scripts.migrate_old_data --create-auth-users --auth-map-out auth-map.json
-# Do it (uses SUPABASE_URL and SUPABASE_SECRET_KEY of the new project)
-uv run python -m scripts.migrate_old_data --create-auth-users --auth-map-out auth-map.json --i-understand-this-writes
+# Do it (uses SUPABASE_URL and SUPABASE_SECRET_KEY of the new project).
+# The first attempt prints the project reference and stops; repeat it in --confirm-target.
+uv run python -m scripts.migrate_old_data --create-auth-users --auth-map-out auth-map.json \
+    --i-understand-this-writes --confirm-target <project ref>
 ```
 
 It can be repeated; students already in the map are skipped. A student whose email already has an account in the new project is counted separately and matched by email in the next step. Students with no email, a duplicate email, or who were admins are skipped here and reported by the migration.
+
+**Students who were blocked in the old app** get an account too, so that their payments and history can be migrated, but it is created banned in Supabase Auth: it cannot sign in and a password-reset link does not work, from the first moment. (Without this the account would be usable until step 5 marks the profile blocked.) If Supabase does not confirm the ban, the script deletes the account again and reports that student as failed with `ban_not_applied`. The screen says how many were created this way. Unblocking such a student later in Admin → Students lifts the ban, as for any blocked student. A student whose status the script does not recognise is treated the same way here; the migration then rejects the row (`unknown_status`), and the banned account can be deleted in Supabase → Authentication.
 
 If instead you restored the old project's `auth.users` into the new project, skip this step and use `--match-auth-by-email` alone.
 
@@ -52,6 +59,19 @@ uv run python -m scripts.migrate_old_data --auth-map auth-map.json --match-auth-
     --report report.json --files-manifest files.json
 ```
 
+**Accounts matched by email.** `--match-auth-by-email` pairs an old student with an account that already exists in the new project under the same email. The script did not create that account, so somebody else chose its password: if a stranger had signed up with a student's address before the migration, the pairing would hand them that student's records. Two things stand in the way:
+
+- An account whose email was never confirmed in Supabase Auth is never used. It is listed under `auth_matches.not_used_email_unconfirmed` in the report, and the student is reported as `no_auth_user`. If the account is genuine, confirm it in Supabase → Authentication, or delete it and let step 2 create one.
+- Every other pairing is listed under `auth_matches.to_approve` (old student id → new user id), and **a real run refuses to start while any is unapproved**. For each one, open the user in Supabase → Authentication and check it is an account the academy made or that the student is known to own. Then save the ones you accept, in the same form, as a file:
+
+  ```json
+  { "<old student id>": "<new user id>", "...": "..." }
+  ```
+
+  and add `--approve-matches approved.json` to the dry run and to the real run. Leave out any you do not accept and delete or fix that account first: the run refuses while one is left over. An approval counts only for the exact account it names.
+
+Accounts created in step 2 are in `auth-map.json` and need no approval.
+
 ### 4. Review the report
 
 The screen shows, per kind of row: how many were in the source, how many would be migrated, how many are already migrated, how many are rejected, and how many have warnings; then the reasons with counts. `report.json` lists every rejected row and every warning with its old id.
@@ -61,7 +81,7 @@ Every source row is in exactly one of: migrated, unchanged, rejected. For each r
 | Reason | Meaning |
 |---|---|
 | `missing_email`, `invalid_email`, `duplicate_email` | The student cannot have an account. Fix the email in the scratch database |
-| `no_auth_user` | No account for this student in the new project (step 2 did not create one) |
+| `no_auth_user` | No account for this student in the new project (step 2 did not create one), or the only account with that email has no confirmed email |
 | `auth_email_mismatch`, `destination_is_staff` | The account in the map is not this student's, or is an admin or trainer |
 | `is_admin_account` | Old admins also had a student row. Create staff in the new app's Team screen |
 | `student_not_migrated`, `quiz_not_migrated` | The row belongs to something that was itself rejected |
@@ -77,7 +97,13 @@ Warnings are rows that were migrated but deserve a look: `duplicate_phone`, `pho
 
 ### 5. Real run
 
-The same command as the dry run, plus `--i-understand-this-writes`. Add `--production` if the destination is the live project.
+The same command as the dry run (including `--approve-matches` if any account was matched by email), plus `--i-understand-this-writes` and `--confirm-target <project ref>`, the reference the dry run printed for the destination. Add `--production` if the destination is the live project.
+
+```bash
+uv run python -m scripts.migrate_old_data --auth-map auth-map.json --match-auth-by-email \
+    --approve-matches approved.json --report report.json --files-manifest files.json \
+    --i-understand-this-writes --confirm-target <project ref>
+```
 
 Run it again afterwards if you like: it reports everything as unchanged and writes nothing. If you fix a rejected row in the scratch database, the next run picks up just that row.
 
@@ -154,5 +180,6 @@ If a table or column the script needs is missing, it stops and names it. Change 
 ## Not yet proven
 
 - A run on the real dump. The dry run passes on the reconstructed copy only.
-- Creating accounts through the real Supabase Admin API. Tested against a stand-in.
+- Creating accounts through the real Supabase Admin API. Tested against a stand-in. That includes creating a blocked student's account already banned (`ban_duration` in the create call): if Supabase ignores it there, the script applies the ban in a second call and deletes the account if that fails too, but neither path has run against Supabase.
+- Reading `auth.users.email_confirmed_at` in the destination, which decides whether an account may be matched by email. Tested with a stand-in column. If it cannot be read, nothing is matched by email.
 - Copying files out of the old Supabase Storage. Not written.

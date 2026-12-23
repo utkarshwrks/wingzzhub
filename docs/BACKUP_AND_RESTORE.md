@@ -29,7 +29,20 @@ The script prints whether sign-in accounts were included ("Sign-in accounts incl
 
 **Encryption.** AES-256-GCM in 64 KiB chunks (the STREAM construction, as used by Google Tink and `age`), with a fresh key per file derived from the backup key by HKDF-SHA256. A changed, cut-off or reordered file fails to decrypt; it is never half-restored. The code is `apps/api/app/core/backup.py`, using the `cryptography` package that is already installed.
 
-**Retention.** The newest backup of each day is kept for 14 days, of each week for 8 weeks, of each month for 6 months, and the newest backup is never deleted. About 26 files at most. Change with `BACKUP_KEEP_DAILY_DAYS`, `BACKUP_KEEP_WEEKLY_WEEKS`, `BACKUP_KEEP_MONTHLY_MONTHS`. Only objects under `backups/` whose name has exactly the backup pattern are ever deleted; anything else in the bucket is left alone.
+**Retention.** The newest backup of each day is kept for 14 days, of each week for 8 weeks, of each month for 6 months, and the 3 newest backups are never deleted. About 26 files at most. Change with `BACKUP_KEEP_DAILY_DAYS`, `BACKUP_KEEP_WEEKLY_WEEKS`, `BACKUP_KEEP_MONTHLY_MONTHS`, `BACKUP_KEEP_RECENT`. Only objects under `backups/` whose name has exactly the backup pattern are ever deleted.
+
+**When pruning stops.** A name in a bucket proves nothing: anyone who can write to the bucket could add an object named like a newer backup, and "keep the newest of the day" would then delete the real one. So the script deletes **nothing** when it finds something it would not have made itself:
+
+- an object under `backups/` whose name is not exactly a backup name (a note, a manual dump, a half-uploaded file);
+- a backup dated in the future;
+- more than 6 backups in one day (`BACKUP_MAX_PER_DAY`);
+- a backup it is about to keep that does not decrypt with `BACKUP_ENCRYPTION_KEY`. Before deleting anything, it downloads and checks every backup that stays.
+
+The new backup is still made and verified. The log says "Retention: NOTHING was deleted" with the reason as a count, and the run ends with exit code 3, so the workflow run fails and GitHub emails the owner. To see which objects are meant, run `uv run python -m scripts.backup_db --verbose` on your own machine, look at the bucket in the Cloudflare dashboard, remove what does not belong, and run again. Nothing is lost while pruning is stopped; the bucket only grows by one small file a day.
+
+This also happens after you change the backup key: the old backups no longer decrypt with the new key, so pruning stops until you delete them by hand (see "The key").
+
+**What the log shows.** Totals only: the number of tables, rows and bytes, the migration version, the name of the new backup. Not the database host and not the row count of each table, because the Actions log of a public repository is public. `--verbose` adds those, and the names of deleted backups; use it on your own machine only.
 
 ## The key
 
@@ -40,16 +53,19 @@ cd apps/api
 uv run python -m scripts.backup_db --generate-key
 ```
 
-Keep it in two places: the GitHub secret `BACKUP_ENCRYPTION_KEY`, and the owner's password manager. GitHub never shows a secret again after you save it, so the password manager is the only copy you can read.
+Keep it in two places: the secret `BACKUP_ENCRYPTION_KEY` in the GitHub Environment `backups` (below), and the owner's password manager. GitHub never shows a secret again after you save it, so the password manager is the only copy you can read.
 
-**If the key is lost, every backup is lost.** Nobody can recover it. If the key leaks, make a new one, replace the secret, and delete the old backups once a new one exists; old files stay readable with the old key.
+**If the key is lost, every backup is lost.** Nobody can recover it. If the key leaks, make a new one, replace the secret, and delete the old backups by hand once a new one exists; old files stay readable with the old key, and until they are gone the script will not prune (it cannot read them with the new key, so it deletes nothing).
 
 ## Setting it up (once)
 
-1. In Cloudflare R2, create a private bucket for backups, for example `wingz-backups`. A separate bucket from lesson media is better: the media token then cannot touch backups.
+1. In Cloudflare R2, create a private bucket for backups only, for example `wingz-backups`. It **must** be a different bucket from lesson media: the script refuses to run with the media bucket (`R2_BUCKET`) and never falls back to it. Pruning deletes objects, so it must never run where uploads are written, and the media token must not be able to touch backups.
 2. Create an R2 API token limited to that bucket with read and write access.
 3. In Supabase, copy the **session pooler** connection string of the `postgres` user (port 5432 on the `pooler.supabase.com` host). The direct connection is IPv6 only and does not work from GitHub's runners; the transaction pooler (port 6543) does not work for backups.
-4. In GitHub, Settings → Secrets and variables → Actions, add:
+4. In GitHub, create the **Environment** that holds the secrets. This is what stops a workflow on any other branch from reading them:
+   1. Settings → Environments → New environment. Name it exactly `backups`.
+   2. Under "Deployment branches and tags" choose "Selected branches and tags" and add the one rule `main`.
+   3. Under "Environment secrets" add the six secrets below. Put them **here**, not under Settings → Secrets and variables → Actions: a repository secret can be read by any workflow on any branch. If they are already there from an earlier setup, delete them there after adding them here.
 
 | Secret | Value |
 |---|---|
@@ -60,11 +76,15 @@ Keep it in two places: the GitHub secret `BACKUP_ENCRYPTION_KEY`, and the owner'
 | `BACKUP_R2_SECRET_ACCESS_KEY` | the token's secret |
 | `BACKUP_R2_BUCKET` | the bucket name |
 
-5. Actions → "Database backup" → Run workflow. Read the log: table counts, "Sign-in accounts included", "Uploaded and verified".
+   If the environment does not exist when the workflow first runs, GitHub creates an empty one with no branch rule. The job then finds no secrets and skips with a notice; open the environment and add the branch rule before adding the secrets.
 
-The workflow (`.github/workflows/backup.yml`) runs daily at 02:00 India time. Until the secrets exist it prints a notice and does nothing. When a backup fails, the run fails and GitHub emails the repository owner. GitHub pauses scheduled workflows after 60 days without any commit; it emails first, and one click re-enables it.
+5. Actions → "Database backup" → Run workflow. Read the log: the totals, "Sign-in accounts included", "Uploaded and verified", "Retention".
 
-To run a backup from a laptop instead, put the same values in the environment (the script uses `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` for the token) and run `uv run python -m scripts.backup_db`. `--no-upload --out file.wzbak` writes a local file only.
+The workflow (`.github/workflows/backup.yml`) runs daily at 02:00 India time. Until the secrets exist it prints a notice and does nothing. When a backup fails, the run fails and GitHub emails the repository owner; the same happens (exit code 3) when the backup worked but old backups could not be pruned safely. GitHub pauses scheduled workflows after 60 days without any commit; it emails first, and one click re-enables it.
+
+How the workflow protects the secrets: they are given only to the one step that runs the backup, not to the checkout, the installer or the dependency install; the two GitHub Actions it uses are pinned to an exact commit (the release is in a comment next to it), so a moved tag cannot swap in other code; nothing is restored from a cache; and the checkout does not leave a GitHub token on disk. To update an action, look up the commit of the new release tag on GitHub and change the hash and the comment together.
+
+To run a backup from a laptop instead, put the same values in the environment (the script uses `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` for the token) and run `uv run python -m scripts.backup_db --verbose`. `--no-upload --out file.wzbak` writes a local file only.
 
 ## Restoring, step by step
 
@@ -85,16 +105,22 @@ A restore always goes into a **new, empty database**. The script refuses a datab
    ```
 4. **Restore:**
    ```bash
-   uv run python -m scripts.restore_db --from backups/2026/12/23/<name>.wzbak --target <new database url>
+   export RESTORE_TARGET_DATABASE_URL=<new database url>
+   uv run python -m scripts.restore_db --from backups/2026/12/23/<name>.wzbak
+   # It prints the target's host and project ref and stops. If that is the database you mean:
+   uv run python -m scripts.restore_db --from backups/2026/12/23/<name>.wzbak --confirm-target <project ref>
    ```
-   It prints the host, loads everything in one transaction, re-reads every table and compares row counts and checksums with the manifest, checks every foreign key, and prints a report. If anything is wrong it rolls back and the new database is as it was.
+   Put the URL in `RESTORE_TARGET_DATABASE_URL` rather than on the command line: an argument, password included, is visible to other users of the machine and stays in the shell history. `--target <url>` still works and prints a note saying so. `PRODUCTION_SUPABASE_REF` must be set (it is in `apps/api/.env`); without it the script refuses any database that is not on this machine.
+
+   It prints the host and the project ref, loads everything in one transaction, re-reads every table and compares row counts and checksums with the manifest, checks every foreign key, and prints a report. If anything is wrong it rolls back and the new database is as it was.
 5. **Finish.** Run `uv run python -m scripts.migrate set-api-password`, point the API's `DATABASE_URL`, `SUPABASE_URL` and keys at the new project, deploy, sign in as an admin, and spot check: a student's fees, a quiz result, a lesson.
 
 Flags:
 
 - `--keep-existing-auth`: the project still has its sign-in accounts and only the app data was lost. The accounts are left alone and everything else is restored.
 - `--force-version`: restore although the backup and the target are on different migrations. Only when you know the tables match.
-- `--production`: the target is the project named in `PRODUCTION_SUPABASE_REF`. Refused without it.
+- `--confirm-target <ref>`: needed for every target that is not on this machine. Repeat the project ref the script printed (or the host, when it prints "project ref: unknown"). It cannot be guessed in advance on purpose: you read what the script is about to write to, then say it back. A local Postgres needs none.
+- `--production`: the target is the project named in `PRODUCTION_SUPABASE_REF`, or one whose project cannot be told from the URL (an IP address, a custom domain). Refused without it.
 
 **Triggers and row-level security during a restore.** The restore connects as the owner of the tables, to whom row-level security does not apply; if that were ever not true the script fails instead of skipping rows. Rows are loaded with `session_replication_role = replica` for that one transaction, the standard Postgres switch for loading a dump: triggers that stamp dates or guard fields do not fire, so each row arrives exactly as saved. Nothing is dropped or disabled permanently, and every foreign key is checked before the transaction commits.
 
@@ -113,6 +139,7 @@ R2's free plan is 10 GB for the whole account, shared with lesson media. Backups
 These could not be tested without the real services. Do them once before relying on the backups:
 
 1. **A real run against R2.** Upload, verification, listing and deletion were tested against an in-memory bucket, not Cloudflare.
+   **And a real run of the workflow.** The workflow file is checked as text by the tests, but it has not run on GitHub since it was moved to the `backups` environment and to pinned, newer releases of the two actions (`actions/checkout` v7.0.1, `astral-sh/setup-uv` v10.4.2). Run it once by hand and read the log.
 2. **Reading `auth.users` on Supabase.** Tested with a stand-in `auth` schema. Confirm the log says "Sign-in accounts included: yes".
 3. **Restoring sign-in accounts into a new Supabase project.** Supabase's own `auth` tables have more columns than the stand-in and may differ between projects created at different times; the restore stops with the column names if they do. Supabase must also allow the `postgres` user to set `session_replication_role`. Rehearse a full restore into a throwaway Supabase project before go-live.
 4. **Postgres 17.** Tests ran on Postgres 16 locally. CI uses Postgres 17 and will run them there on the next push; that run has not happened yet.

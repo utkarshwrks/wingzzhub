@@ -42,7 +42,7 @@ import re
 import secrets
 import struct
 import zlib
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO, Protocol
@@ -465,18 +465,32 @@ def parse_backup_key(key: str) -> dt.datetime | None:
     return taken
 
 
+# A backup stamped later than this far ahead of the clock is not one of ours.
+_CLOCK_TOLERANCE = dt.timedelta(minutes=10)
+
+
 @dataclass(frozen=True)
 class RetentionPolicy:
     """Newest backup of each day for `daily_days` days, of each week (Monday to
-    Sunday) for `weekly_weeks` weeks, of each month for `monthly_months` months."""
+    Sunday) for `weekly_weeks` weeks, of each month for `monthly_months` months.
+
+    The `keep_recent` newest backups are kept whatever the calendar says. A UTC
+    day holding more than `max_per_day` backups is more than the schedule (one
+    a day, plus the odd run by hand) can have produced: nothing is deleted
+    until a person has looked.
+    """
 
     daily_days: int = 14
     weekly_weeks: int = 8
     monthly_months: int = 6
+    keep_recent: int = 3
+    max_per_day: int = 6
 
     def __post_init__(self) -> None:
         if self.daily_days < 1 or self.weekly_weeks < 0 or self.monthly_months < 0:
             raise BackupError("Retention must keep at least one day of backups.")
+        if self.keep_recent < 1 or self.max_per_day < 1:
+            raise BackupError("Retention must keep at least one recent backup.")
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> RetentionPolicy:
@@ -492,6 +506,8 @@ class RetentionPolicy:
             daily_days=number("BACKUP_KEEP_DAILY_DAYS", 14),
             weekly_weeks=number("BACKUP_KEEP_WEEKLY_WEEKS", 8),
             monthly_months=number("BACKUP_KEEP_MONTHLY_MONTHS", 6),
+            keep_recent=number("BACKUP_KEEP_RECENT", 3),
+            max_per_day=number("BACKUP_MAX_PER_DAY", 6),
         )
 
 
@@ -500,6 +516,17 @@ class RetentionPlan:
     keep: list[str]
     delete: list[str]
     ignored: list[str]
+    # Why nothing may be deleted. Sentences that are safe to print: counts, no names.
+    problems: list[str] = field(default_factory=list)
+    # The objects the problems are about, for a person to look at.
+    suspects: list[str] = field(default_factory=list)
+
+    def refuse(self, problem: str, suspects: Iterable[str]) -> None:
+        """Record a problem. From then on the plan deletes nothing."""
+        self.problems.append(problem)
+        self.suspects = sorted({*self.suspects, *suspects})
+        self.keep = sorted({*self.keep, *self.delete})
+        self.delete = []
 
 
 def plan_retention(
@@ -512,11 +539,19 @@ def plan_retention(
 
     Kept: the newest backup of every UTC day in the last `daily_days` days,
     the newest of every week in the last `weekly_weeks` weeks, the newest of
-    every month in the last `monthly_months` months, the newest backup of all,
-    anything dated in the future, and every key in `protect`. A key that is
-    not a backup name is reported in `ignored` and never deleted.
+    every month in the last `monthly_months` months, the `keep_recent` newest
+    backups of all, and every key in `protect`.
+
+    The names in a bucket are not proof of anything: whoever can write to it
+    can plant an object named like a newer backup, and "the newest of the day
+    wins" would then delete the real one. So the plan deletes nothing at all,
+    and says why in `problems`, when the listing holds anything this module
+    would not have produced: an object under backups/ that is not exactly a
+    backup name, a backup dated in the future, or more backups in one day
+    than `max_per_day`.
     """
-    today = now.astimezone(dt.UTC).date()
+    moment = now.astimezone(dt.UTC)
+    today = moment.date()
     this_week = today - dt.timedelta(days=today.weekday())
     protected = set(protect)
     dated: list[tuple[dt.datetime, str]] = []
@@ -531,9 +566,14 @@ def plan_retention(
 
     keep: set[str] = set()
     newest_of: dict[tuple[str, Any], str] = {}
+    per_day: dict[dt.date, list[str]] = {}
+    future: list[str] = []
     for taken, key in dated:  # oldest first, so the newest of a bucket wins
         day = taken.date()
-        if key in protected or day > today:
+        per_day.setdefault(day, []).append(key)
+        if taken > moment + _CLOCK_TOLERANCE:
+            future.append(key)
+        if key in protected:
             keep.add(key)
             continue
         if (today - day).days < policy.daily_days:
@@ -545,13 +585,24 @@ def plan_retention(
         if months_ago < policy.monthly_months:
             newest_of["month", (day.year, day.month)] = key
     keep.update(newest_of.values())
-    if dated:
-        keep.add(dated[-1][1])
-    return RetentionPlan(
+    keep.update(key for _, key in dated[-policy.keep_recent :])
+    plan = RetentionPlan(
         keep=[key for _, key in dated if key in keep],
         delete=[key for _, key in dated if key not in keep],
         ignored=ignored,
     )
+
+    if ignored:
+        plan.refuse(f"{len(ignored)} objects under backups/ do not have a backup name", ignored)
+    if future:
+        plan.refuse(f"{len(future)} backups are dated in the future", future)
+    crowded = {day: found for day, found in per_day.items() if len(found) > policy.max_per_day}
+    if crowded:
+        plan.refuse(
+            f"{len(crowded)} days hold more than {policy.max_per_day} backups each",
+            [key for found in crowded.values() for key in found],
+        )
+    return plan
 
 
 # ---------------------------------------------------------------------------
@@ -613,13 +664,21 @@ class S3BackupStore:
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> S3BackupStore:
-        bucket = env.get("BACKUP_R2_BUCKET", "").strip() or env.get("R2_BUCKET", "").strip()
+        # No fallback to R2_BUCKET: that is the bucket uploads go to, and pruning
+        # must never run where other parts of the system write objects.
+        bucket = env.get("BACKUP_R2_BUCKET", "").strip()
         access_key_id = env.get("R2_ACCESS_KEY_ID", "").strip()
         secret_access_key = env.get("R2_SECRET_ACCESS_KEY", "").strip()
         if not (bucket and access_key_id and secret_access_key):
             raise BackupError(
-                "Storage is not configured: set BACKUP_R2_BUCKET (or R2_BUCKET), "
-                "R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_ACCOUNT_ID."
+                "Storage is not configured: set BACKUP_R2_BUCKET (a bucket for backups "
+                "only; R2_BUCKET is not used), R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY "
+                "and R2_ACCOUNT_ID."
+            )
+        if bucket == env.get("R2_BUCKET", "").strip():
+            raise BackupError(
+                "BACKUP_R2_BUCKET is the bucket lesson files and uploads go to (R2_BUCKET). "
+                "Backups need a bucket of their own."
             )
         return cls(
             bucket=bucket,
@@ -714,10 +773,31 @@ def apply_retention(
     now: dt.datetime,
     policy: RetentionPolicy,
     protect: Iterable[str] = (),
+    verify: Callable[[str], bool] | None = None,
 ) -> RetentionPlan:
     """Delete the backups the policy no longer keeps. Only objects under
-    backups/ whose name is exactly a backup name are ever deleted."""
-    plan = plan_retention(store.list_keys(BACKUP_PREFIX), now, policy, protect)
+    backups/ whose name is exactly a backup name are ever deleted.
+
+    Nothing is deleted when the plan has `problems` (see plan_retention).
+    `verify` says whether the object with a key really is a backup made with
+    our key (it downloads and decrypts it). When it is given, a backup is
+    deleted only if every backup that stays, other than those in `protect`,
+    passes: an object that merely carries a newer name can then never push a
+    real backup out. If one fails, nothing is deleted and the plan says so.
+    """
+    protected = set(protect)
+    plan = plan_retention(store.list_keys(BACKUP_PREFIX), now, policy, protected)
+    if plan.problems or not plan.delete:
+        return plan
+    if verify is not None:
+        failed = [key for key in plan.keep if key not in protected and not verify(key)]
+        if failed:
+            plan.refuse(
+                f"{len(failed)} of the backups that would be kept could not be read "
+                "with the backup key",
+                failed,
+            )
+            return plan
     for key in plan.delete:
         if not key.startswith(BACKUP_PREFIX) or parse_backup_key(key) is None:
             raise BackupError("Refusing to delete an object that is not a backup.")

@@ -21,17 +21,25 @@ What it does:
 4. Uploads it as backups/YYYY/MM/DD/<time>-<migration>-<random>.wzbak, reads
    it back from the bucket and compares size and SHA-256.
 5. Deletes old backups: the newest of each day is kept for 14 days, of each
-   week for 8 weeks, of each month for 6 months. Only objects under backups/
-   that carry a backup name are ever deleted.
+   week for 8 weeks, of each month for 6 months, and the 3 newest always.
+   Only objects under backups/ that carry a backup name are ever deleted,
+   and none at all when the bucket holds anything unexpected (a name that is
+   not a backup name, a date in the future, too many backups in one day, a
+   kept backup that does not decrypt). The run then ends with exit code 3:
+   the new backup is safe, the old ones are untouched, a person must look.
 
-It prints table names and counts. Never a row, a key or a connection string.
+It prints totals only: how many tables, rows and bytes. With --verbose (for
+use on your own machine, not in a public workflow log) also the database
+host, the rows of each table and the names of deleted backups. Never a row,
+a key or a connection string.
 
 Environment: BACKUP_DATABASE_URL (or MIGRATION_DATABASE_URL), a connection
 that owns the tables, e.g. the Supabase "postgres" user over the session
 pooler; BACKUP_ENCRYPTION_KEY; R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
-R2_SECRET_ACCESS_KEY, BACKUP_R2_BUCKET (or R2_BUCKET); optional
-R2_ENDPOINT_URL, BACKUP_KEEP_DAILY_DAYS, BACKUP_KEEP_WEEKLY_WEEKS,
-BACKUP_KEEP_MONTHLY_MONTHS.
+R2_SECRET_ACCESS_KEY, BACKUP_R2_BUCKET (a bucket for backups only; there is
+no fallback to R2_BUCKET); optional R2_ENDPOINT_URL, BACKUP_KEEP_DAILY_DAYS,
+BACKUP_KEEP_WEEKLY_WEEKS, BACKUP_KEEP_MONTHLY_MONTHS, BACKUP_KEEP_RECENT,
+BACKUP_MAX_PER_DAY.
 """
 
 from __future__ import annotations
@@ -64,6 +72,7 @@ from app.core.backup import (
     generate_key,
     parse_key,
     sha256_of_file,
+    verify_file,
 )
 from scripts.migrate import load_env_file
 
@@ -74,6 +83,10 @@ AUTH_SCHEMA = "auth"
 AUTH_TABLES = ("users", "identities")
 
 AuthMode = Literal["auto", "include", "skip"]
+
+# The backup was made and verified, but old backups were not pruned because
+# the bucket holds something unexpected.
+EXIT_NOT_PRUNED = 3
 
 # The same text for the same value on every server: checksums of a table are
 # compared between the database that was backed up and the one restored into.
@@ -281,6 +294,23 @@ def upload_and_verify(store: BackupStore, key: str, path: Path, size: int, sha25
         check.unlink(missing_ok=True)
 
 
+def stored_backup_checker(store: BackupStore, key: bytes, workdir: Path) -> Callable[[str], bool]:
+    """Says whether an object in the bucket is a complete backup made with our key."""
+
+    def check(object_key: str) -> bool:
+        path = workdir / "kept.check"
+        try:
+            store.get_file(object_key, path)
+            verify_file(path, key)
+        except BackupError:
+            return False
+        finally:
+            path.unlink(missing_ok=True)
+        return True
+
+    return check
+
+
 async def run_backup(
     database_url: str,
     key: bytes,
@@ -319,7 +349,12 @@ async def run_backup(
             await asyncio.to_thread(upload_and_verify, store, object_key, path, size, sha256)
             if prune:
                 plan = await asyncio.to_thread(
-                    apply_retention, store, moment, policy or RetentionPolicy(), [object_key]
+                    apply_retention,
+                    store,
+                    moment,
+                    policy or RetentionPolicy(),
+                    [object_key],
+                    stored_backup_checker(store, key, workdir),
                 )
         kept: Path | None = None
         if out is not None:
@@ -331,12 +366,15 @@ async def run_backup(
         shutil.rmtree(workdir, ignore_errors=True)
 
 
-def print_result(result: BackupResult) -> None:
+def print_result(result: BackupResult, *, verbose: bool = False) -> None:
+    """Totals only, so the log of a public repository says nothing about the
+    academy's size table by table. `verbose` adds the detail."""
     manifest = result.manifest
     print(f"Migration version: {manifest.get('migration_version') or 'not recorded'}")
     print(f"Sign-in accounts included: {'yes' if manifest.get('includes_auth') else 'NO'}")
-    for table in manifest["tables"]:
-        print(f"  {table['schema']}.{table['name']}: {table['rows']} rows")
+    if verbose:
+        for table in manifest["tables"]:
+            print(f"  {table['schema']}.{table['name']}: {table['rows']} rows")
     rows = sum(int(t["rows"]) for t in manifest["tables"])
     print(f"{len(manifest['tables'])} tables, {rows} rows, {result.size} bytes encrypted.")
     print(f"SHA-256 of the file: {result.sha256}")
@@ -346,11 +384,25 @@ def print_result(result: BackupResult) -> None:
         print(f"Local copy: {result.path}")
     if result.retention is not None:
         plan = result.retention
+        if plan.problems:
+            print(
+                "Retention: NOTHING was deleted, because the bucket holds something "
+                "this script did not put there:"
+            )
+            for problem in plan.problems:
+                print(f"  {problem}.")
+            print(
+                "  Look at the bucket (run again with --verbose on your own machine to "
+                "see which objects), remove what does not belong, and run again."
+            )
+            if verbose:
+                for key in plan.suspects:
+                    print(f"  unexpected: {key!r}")
+            return
         print(f"Retention: {len(plan.keep)} backups kept, {len(plan.delete)} deleted.")
-        for key in plan.delete:
-            print(f"  deleted {key}")
-        if plan.ignored:
-            print(f"  {len(plan.ignored)} other objects under backups/ were left alone.")
+        if verbose:
+            for key in plan.delete:
+                print(f"  deleted {key}")
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -359,6 +411,12 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--out", type=Path, help="also keep the encrypted file at this path")
     parser.add_argument("--no-upload", action="store_true", help="do not upload (needs --out)")
     parser.add_argument("--no-prune", action="store_true", help="do not delete old backups")
+    parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="also print the database host, the rows of each table and the names of "
+        "deleted backups (for your own machine, not a public workflow log)",
+    )
     parser.add_argument(
         "--auth",
         choices=["auto", "include", "skip"],
@@ -387,7 +445,8 @@ async def main(argv: list[str] | None = None, env: Mapping[str, str] | None = No
         key = parse_key(env.get("BACKUP_ENCRYPTION_KEY"))
         store = None if args.no_upload else S3BackupStore.from_env(env)
         policy = RetentionPolicy.from_env(env)
-        print(f"Backing up the database at host: {urlsplit(url).hostname or 'local socket'}")
+        if args.verbose:
+            print(f"Backing up the database at host: {urlsplit(url).hostname or 'local socket'}")
         result = await run_backup(
             url, key, store, policy=policy, auth=args.auth, out=args.out, prune=not args.no_prune
         )
@@ -405,7 +464,13 @@ async def main(argv: list[str] | None = None, env: Mapping[str, str] | None = No
         # The message of a connection error can quote the address; name the kind only.
         print(f"Backup failed: {type(exc).__name__}.", file=sys.stderr)
         return 1
-    print_result(result)
+    print_result(result, verbose=args.verbose)
+    if result.retention is not None and result.retention.problems:
+        print(
+            "The new backup is safe, but old backups were not pruned. See above.",
+            file=sys.stderr,
+        )
+        return EXIT_NOT_PRUNED
     return 0
 
 

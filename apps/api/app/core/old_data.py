@@ -263,6 +263,9 @@ class Destination:
     course_titles: dict[str, str]  # lower-cased title -> slug
     modules: dict[tuple[str, str], UUID]  # (course slug, module slug) -> id
     profiles: dict[UUID, DestinationProfile]
+    # Accounts whose email address Supabase Auth has confirmed. Only these may
+    # be matched to an old student by email (see email_matches).
+    confirmed: frozenset[UUID] = frozenset()
 
     def course_slug(self, label: Any) -> str | None:
         """The old app stored the course id (the slug); a title is accepted too."""
@@ -1101,10 +1104,62 @@ def payment_totals(payments: Iterable[PaymentPlan]) -> dict[str, Decimal]:
 # ---------------------------------------------------------------------------
 
 
-class AuthCreator(Protocol):
-    """The one Supabase Auth admin call this needs (app.integrations.supabase_admin)."""
+@dataclass(frozen=True)
+class EmailMatch:
+    """An old student paired with an account of the new project that has the
+    same email and that this script did not create. Somebody else chose that
+    account's password, so a person approves each pairing before it is used."""
 
-    async def create_user(self, email: str, password: str, full_name: str) -> UUID: ...
+    old_id: str
+    new_id: UUID
+    confirmed: bool  # Supabase Auth has confirmed the account's email
+    approved: bool  # listed in the --approve-matches file with this new id
+
+    @property
+    def usable(self) -> bool:
+        return self.confirmed
+
+
+def email_matches(
+    source: Source,
+    destination: Destination,
+    resolved: Mapping[str, UUID],
+    approved: Mapping[str, UUID],
+) -> list[EmailMatch]:
+    """For every old student not in `resolved`, the destination account with
+    the same email, if there is one. Pure: no database.
+
+    An account whose email was never confirmed proves nothing about who owns
+    it (anybody can sign up with somebody else's address), so it is reported
+    and never used.
+    """
+    by_email = {profile.email.lower(): new_id for new_id, profile in destination.profiles.items()}
+    found = []
+    for old_id, email in sorted(student_emails(source).items()):
+        new_id = by_email.get(email)
+        if old_id in resolved or new_id is None:
+            continue
+        found.append(
+            EmailMatch(
+                old_id=old_id,
+                new_id=new_id,
+                confirmed=new_id in destination.confirmed,
+                approved=approved.get(old_id) == new_id,
+            )
+        )
+    return found
+
+
+class AuthCreator(Protocol):
+    """The one Supabase Auth admin call this needs (app.integrations.supabase_admin).
+
+    With `banned` the account must exist only as one that cannot sign in: if
+    the ban cannot be applied the call raises and leaves no account behind.
+    """
+
+    async def create_user(
+        self, email: str, password: str, full_name: str, *, banned: bool = False
+    ) -> UUID: ...
 
 
 @dataclass
@@ -1112,6 +1167,7 @@ class AuthCreation:
     dry_run: bool
     mapping: dict[str, str] = field(default_factory=dict)  # old id -> new auth user id
     created: int = 0
+    created_banned: int = 0  # of `created`: blocked in the old app, so unable to sign in
     would_create: int = 0
     already_mapped: int = 0
     already_exists: list[str] = field(default_factory=list)  # old ids; match these by email
@@ -1133,6 +1189,11 @@ async def create_auth_users(
     resets the password from the admin panel (or the student uses a reset
     link). The migration then marks the profile "must change password".
 
+    A student who was blocked in the old app gets an account that is banned in
+    Supabase Auth from the moment it exists, so it cannot sign in or use a
+    reset link in the time before the migration marks the profile blocked.
+    Unblocking the student in the admin panel lifts that ban as for anyone.
+
     `existing` is a map from an earlier run; students in it are left alone, so
     the step can be repeated. With `dry_run` (the default) nothing is called.
     """
@@ -1140,6 +1201,13 @@ async def create_auth_users(
     emails = student_emails(source)
     names = {
         key_of(s.get("id")): (text_of(s.get("full_name")) or "")[:120] for s in source.students
+    }
+    blocked = {
+        key_of(s.get("id"))
+        for s in source.students
+        # Anything that is not plainly allowed in is treated as blocked here;
+        # the migration rejects an unknown status anyway.
+        if (text_of(s.get("status")) or "").lower() not in STUDENT_STATUSES - {"blocked"}
     }
     result.skipped = len(source.students) - len(emails)
     for old_id, email in sorted(emails.items()):
@@ -1150,7 +1218,9 @@ async def create_auth_users(
             result.would_create += 1
             continue
         try:
-            new_id = await client.create_user(email, secrets.token_urlsafe(32), names[old_id])
+            new_id = await client.create_user(
+                email, secrets.token_urlsafe(32), names[old_id], banned=old_id in blocked
+            )
         except Exception as exc:
             # Any refusal is reported by its code, and the next student is tried.
             code = str(getattr(exc, "code", "")) or type(exc).__name__
@@ -1161,4 +1231,5 @@ async def create_auth_users(
             continue
         result.mapping[old_id] = str(new_id)
         result.created += 1
+        result.created_banned += old_id in blocked
     return result
