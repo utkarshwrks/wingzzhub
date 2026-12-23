@@ -16,8 +16,10 @@ a multi-step write either happens completely or not at all.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import logging
+import time
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
@@ -27,6 +29,7 @@ import asyncpg
 from fastapi import Depends, Header, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from app.core.db import request_timings
 from app.core.errors import forbidden, rate_limited, unauthorized
 
 logger = logging.getLogger("wingz.auth")
@@ -57,6 +60,24 @@ class Ctx:
     db: asyncpg.Connection[Any]
     request_id: str
     ip: str | None
+    # Read from the database at the start of this request, in the statement
+    # that loaded the caller (app.request_context): which of the features the
+    # route declares the caller may use, and whether the device named in
+    # X-Device-Id is their current one.
+    features_asked: frozenset[str] = frozenset()
+    features: frozenset[str] = frozenset()
+    device_hash: str | None = None
+    device_current: bool = False
+
+    async def feature_allowed(self, feature_key: str) -> bool:
+        """app.feature_allowed for this caller, in this request's transaction.
+
+        For a feature the route declares, the answer was already read with the
+        caller at the start of the request. For any other it is asked now.
+        """
+        if feature_key in self.features_asked:
+            return feature_key in self.features
+        return bool(await self.db.fetchval("select app.feature_allowed($1)", feature_key))
 
     async def audit(
         self,
@@ -84,6 +105,34 @@ class Ctx:
         )
 
 
+def declared_features(request: Request) -> tuple[str, ...]:
+    """The features the matched route declares with `FeatureDep`, found once per route.
+
+    If the route cannot be read this is empty, and each feature check then
+    asks the database itself: slower by a round trip, never less strict.
+    """
+    route = request.scope.get("route")
+    known = getattr(route, "_wingz_features", None)
+    if isinstance(known, tuple):
+        return known
+    keys: list[str] = []
+
+    def walk(dependant: Any, depth: int = 0) -> None:
+        for sub in getattr(dependant, "dependencies", None) or ():
+            key = getattr(getattr(sub, "call", None), "feature_key", None)
+            if isinstance(key, str):
+                keys.append(key)
+            if depth < 8:
+                walk(sub, depth + 1)
+
+    walk(getattr(route, "dependant", None))
+    found = tuple(dict.fromkeys(keys))
+    if route is not None:
+        with contextlib.suppress(AttributeError):
+            route._wingz_features = found
+    return found
+
+
 def log_denied(request: Request, reason: str, user_id: UUID | None = None) -> None:
     logger.warning(
         "permission_denied",
@@ -107,6 +156,7 @@ async def _base_ctx(
         log_denied(request, "missing_token")
         raise unauthorized()
 
+    started = time.perf_counter()
     claims = await state.verifier.verify(credentials.credentials)
     request.state.user_id = str(claims.user_id)
 
@@ -114,10 +164,23 @@ async def _base_ctx(
     if not allowed:
         raise rate_limited(retry_after)
 
+    # The device header is read here, not only by the routes that need it, so
+    # the device check rides along with the statement below.
+    device_id = request.headers.get("x-device-id")
+    device_hash = (
+        hash_device_id(device_id)
+        if device_id is not None and DEVICE_ID_MIN <= len(device_id) <= DEVICE_ID_MAX
+        else None
+    )
+
+    asked = list(declared_features(request))
+
     async with state.pool.acquire() as conn, conn.transaction():
         # One round trip: tell row-level security who is calling, and load the
-        # caller's role, status and whether this session still exists.
-        # auth_context answers only for the caller the transaction is bound
+        # caller's role, status, whether this session still exists, which of
+        # the route's features they may use and whether this is their current
+        # device.
+        # request_context answers only for the caller the transaction is bound
         # to. It is given the values set_config has just returned, so the
         # database must run set_config first: the order is not left to the
         # query planner.
@@ -127,14 +190,20 @@ async def _base_ctx(
               select set_config('app.user_id', $1::uuid::text, true) as user_id,
                      set_config('app.session_id', $2::uuid::text, true) as session_id
             )
-            select ac.*
+            select rc.*
             from caller,
-                 lateral app.auth_context(caller.user_id::uuid, caller.session_id::uuid) ac
+                 lateral app.request_context(
+                   caller.user_id::uuid, caller.session_id::uuid, $3::text, $4::text[]) rc
             where caller.user_id is not null
             """,
             claims.user_id,
             claims.session_id,
+            device_hash,
+            asked,
         )
+        timings = request_timings.get()
+        if timings is not None:
+            timings.auth_ms = (time.perf_counter() - started) * 1000
         if row is None:
             log_denied(request, "profile_missing", claims.user_id)
             raise unauthorized(
@@ -164,6 +233,10 @@ async def _base_ctx(
             db=conn,
             request_id=request.state.request_id,
             ip=getattr(request.state, "client_ip", None),
+            features_asked=frozenset(asked),
+            features=frozenset(row["features"] or ()),
+            device_hash=device_hash,
+            device_current=bool(row["device_current"]),
         )
 
 
@@ -203,12 +276,13 @@ def require_feature(feature_key: str) -> Callable[[Request, Ctx], Awaitable[Ctx]
     """The caller must be allowed the feature by the admin's feature access settings."""
 
     async def dependency(request: Request, ctx: CtxDep) -> Ctx:
-        allowed = await ctx.db.fetchval("select app.feature_allowed($1)", feature_key)
-        if not allowed:
+        if not await ctx.feature_allowed(feature_key):
             log_denied(request, f"feature:{feature_key}", ctx.principal.user_id)
             raise forbidden("feature_not_available", "This feature is not available to you yet.")
         return ctx
 
+    # Read by `declared_features`, so the answer can come with the caller.
+    dependency.feature_key = feature_key  # type: ignore[attr-defined]
     return dependency
 
 
@@ -216,8 +290,29 @@ def FeatureDep(feature_key: str) -> Any:
     return Depends(require_feature(feature_key), scope="function")
 
 
+# The limits the routes declare for X-Device-Id.
+DEVICE_ID_MIN = 16
+DEVICE_ID_MAX = 128
+
+
 def hash_device_id(device_id: str) -> str:
     return hashlib.sha256(device_id.encode()).hexdigest()
+
+
+def device_is_current(ctx: Ctx, device_id: str | None) -> bool:
+    """app.device_is_current for this request's device, as answered at its start.
+
+    Only students are bound to a device. The answer was read from the database
+    in this request's first statement, for exactly the device id given here.
+    """
+    if ctx.principal.role != "student":
+        return True
+    return (
+        device_id is not None
+        and ctx.device_hash is not None
+        and ctx.device_hash == hash_device_id(device_id)
+        and ctx.device_current
+    )
 
 
 async def require_current_device(
@@ -226,12 +321,7 @@ async def require_current_device(
     x_device_id: Annotated[str | None, Header(min_length=16, max_length=128)] = None,
 ) -> Ctx:
     """Students may open paid content only from their current registered device."""
-    if ctx.principal.role != "student":
-        return ctx
-    ok = x_device_id is not None and await ctx.db.fetchval(
-        "select app.device_is_current($1)", hash_device_id(x_device_id)
-    )
-    if not ok:
+    if not device_is_current(ctx, x_device_id):
         log_denied(request, "device_not_current", ctx.principal.user_id)
         raise forbidden(
             "device_not_current",

@@ -219,10 +219,67 @@ async def test_a_course_outline_finds_progress_and_enrolments_by_index(seeded: S
     assert_no_full_scan(outline, "lesson_progress")
     assert "lesson_progress_pkey" in indexes_used(outline, "lesson_progress")
 
-    seeded.timer.statements.clear()
-    home = await plan_of(seeded, student, "/me", "from app.enrollments e")
-    assert_no_full_scan(home, "enrollments")
-    assert "enrollments_user_id_course_id_key" in indexes_used(home, "enrollments")
+
+async def test_the_account_and_the_dashboard_find_one_persons_rows_by_index(
+    seeded: Seeded,
+) -> None:
+    """`/me` and `/me/dashboard` read inside database functions (app.my_account,
+    app.my_dashboard), where a plan cannot be seen from outside. These are the
+    same lookups, written out, as the owner the functions run as."""
+    student = next(s for s in seeded.people.students if s.ai_sessions and s.bookings)
+    me = uuid.UUID(student.id)
+
+    async def plan(sql: str) -> list[dict[str, Any]]:
+        document = await seeded.owner.fetchval(f"explain (format json) {sql}", me)
+        parsed = json.loads(document) if isinstance(document, str) else document
+        return list(nodes(parsed[0]["Plan"]))
+
+    lookups = {
+        "enrollments": (
+            "select e.course_id from app.enrollments e join app.courses c on c.id = e.course_id "
+            "where e.user_id = $1 and e.status <> 'cancelled'",
+            {"enrollments_user_id_course_id_key"},
+        ),
+        "access_log": (
+            "select resource_id, at from app.access_log "
+            "where user_id = $1 and resource_type = 'lesson'",
+            {"access_log_user_idx"},
+        ),
+        "lesson_progress": (
+            "select lesson_id, completed_at, updated_at from app.lesson_progress "
+            "where user_id = $1",
+            {"lesson_progress_pkey"},
+        ),
+        "quiz_attempts": (
+            "select id, score, total, submitted_at from app.quiz_attempts "
+            "where user_id = $1 and submitted_at is not null",
+            {"quiz_attempts_user_idx", "quiz_attempts_quiz_id_user_id_key"},
+        ),
+        "question_progress": (
+            "select question_id, first_seen_at, updated_at from app.question_progress "
+            "where user_id = $1 and (revealed_count > 0 or known)",
+            {"question_progress_pkey", "question_progress_recent_idx"},
+        ),
+        "ai_sessions": (
+            "select finished_at from app.ai_sessions where user_id = $1 and status = 'finished'",
+            {"ai_sessions_user_idx", "ai_sessions_active_idx"},
+        ),
+        "bookings": (
+            "select starts_at from app.bookings where student_id = $1 and status = 'completed'",
+            {"bookings_student_idx"},
+        ),
+    }
+    for table, (sql, expected) in lookups.items():
+        found = await plan(sql)
+        assert_no_full_scan(found, table)
+        assert indexes_used(found, table) & expected, table
+
+    # And the whole thing, as the API sends it: one statement, quick.
+    response = await seeded.client.get("/api/v1/me/dashboard", headers=student.headers)
+    assert response.status_code == 200, response.text
+    sent = [q for q in seeded.timer.statements if "app.my_dashboard()" in q]
+    assert len(sent) == 1
+    assert seeded.timer.statements[sent[0]].max_ms < 250
 
 
 async def test_admin_lists_page_through_an_index(seeded: Seeded) -> None:

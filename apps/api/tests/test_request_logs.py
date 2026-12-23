@@ -20,6 +20,8 @@ PASSWORD = "hunter2-Passw0rd!"
 ALLOWED_FIELDS = {
     "ts", "level", "logger", "msg", "event", "request_id", "method", "route", "status",
     "duration_ms", "user_id", "role", "ip_hash",
+    # Where the time went: numbers only.
+    "db_ms", "db_round_trips", "db_statements", "pool_wait_ms", "auth_ms",
 }  # fmt: skip
 
 
@@ -44,6 +46,11 @@ async def test_each_request_writes_one_line_with_the_expected_fields(
     assert line["user_id"] == str(student.id)
     assert line["request_id"] == response.headers["x-request-id"]
     assert isinstance(line["duration_ms"], float) and 0 <= line["duration_ms"] < 60_000
+    # BEGIN, who is calling, the account, COMMIT: four statements, and the
+    # connection's reset rides with the COMMIT.
+    assert line["db_statements"] == 4 and line["db_round_trips"] >= 4
+    for field in ("db_ms", "pool_wait_ms", "auth_ms"):
+        assert isinstance(line[field], float) and 0 <= line[field] <= line["duration_ms"]
     assert line["ts"].endswith("+00:00") and "T" in line["ts"]
     # The caller's address is logged only as a keyed hash.
     assert len(line["ip_hash"]) == 16 and "127.0.0.1" not in json.dumps(line)

@@ -14,7 +14,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Header
 
-from app.auth.context import BaseCtxDep, hash_device_id
+from app.auth.context import BaseCtxDep, device_is_current, hash_device_id
 from app.core.errors import error_responses
 from app.core.schemas import ResponseModel
 
@@ -45,16 +45,15 @@ DeviceId = Annotated[str | None, Header(min_length=16, max_length=128)]
     summary="Is this still the device my account is active on?",
 )
 async def check_my_device(ctx: BaseCtxDep, x_device_id: DeviceId = None) -> DeviceCheck:
-    """One indexed lookup, the same rule that guards paid content (`DeviceDep`).
+    """The same rule that guards paid content (`DeviceDep`), with no query of its own.
 
-    Only students are bound to a device: everyone else is always current. A
-    signed-out or blocked account gets 401 or 403 from the shared sign-in check
-    before this runs, so the web app can treat those the same way.
+    The answer comes from the database in the statement that loads the caller
+    at the start of every request (`app.request_context`). Only students are
+    bound to a device: everyone else is always current. A signed-out or
+    blocked account gets 401 or 403 from the shared sign-in check before this
+    runs, so the web app can treat those the same way.
     """
-    current: bool = await ctx.db.fetchval(
-        "select app.device_is_current($1)", hash_device_id(x_device_id) if x_device_id else None
-    )
-    return DeviceCheck(current=bool(current))
+    return DeviceCheck(current=device_is_current(ctx, x_device_id))
 
 
 @router.get(

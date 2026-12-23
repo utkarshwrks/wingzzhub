@@ -25,6 +25,7 @@ from scripts import seed_demo
 from scripts.migrate import TargetRefusedError
 from scripts.seed_demo import (
     EMPTIED_TABLES,
+    INDIA,
     KEPT_TABLES,
     SEEDED_MODULES,
     TRIMMED_TABLES,
@@ -789,14 +790,88 @@ async def test_nothing_is_dated_in_the_future_except_what_is_scheduled(
         ("lessons", "created_at"), ("lesson_progress", "updated_at"), ("quizzes", "created_at"),
         ("quiz_attempts", "submitted_at"), ("quiz_attempt_answers", "saved_at"),
         ("library_items", "created_at"), ("bookings", "created_at"), ("audit_log", "at"),
-        ("trainer_profiles", "created_at"),
+        ("trainer_profiles", "created_at"), ("access_log", "at"),
     ]:  # fmt: skip
         late = await demo_db.fetchval(f"select count(*) from app.{table} where {column} > $1", NOW)
         assert late == 0, table
     oldest = await demo_db.fetchval(
         "select min(created_at) from app.profiles where role <> 'admin'"
     )
-    assert NOW - timedelta(days=50) < oldest < NOW - timedelta(days=35)
+    assert NOW - timedelta(days=80) < oldest < NOW - timedelta(days=60)
+    # No lesson was read before it was written, or before its reader joined.
+    assert await demo_db.fetchval(
+        "select count(*) from app.lesson_progress lp join app.lessons l on l.id = lp.lesson_id "
+        "where lp.updated_at < l.created_at"
+    ) == 0  # fmt: skip
+    assert await demo_db.fetchval(
+        "select count(*) from app.access_log a join app.profiles p on p.id = a.user_id "
+        "where a.at < p.created_at"
+    ) == 0  # fmt: skip
+
+
+async def test_the_activity_log_gives_the_dashboard_a_believable_shape(
+    demo_db: asyncpg.Connection[Any],
+    seeded: dict[str, Any],
+    after_reset: dict[str, Any],
+    content: Content,
+) -> None:
+    """Lesson opens spread over about ten weeks, with rest days, and a run of
+    days in a row for a few students: what the heatmap and the streak show."""
+    days = await demo_db.fetch(
+        """
+        select p.email::text as email, (a.at at time zone 'Asia/Kolkata')::date as day,
+               count(*) as opens
+        from app.access_log a join app.profiles p on p.id = a.user_id
+        where a.resource_type = 'lesson'
+        group by 1, 2 order by 1, 2
+        """
+    )
+    by_student: dict[str, list[Any]] = {}
+    for row in days:
+        by_student.setdefault(row["email"], []).append(row["day"])
+    today = NOW.astimezone(INDIA).date()
+
+    idle = {s["email"] for s in content.students if s.get("never_signed_in")}
+    active = {s["email"] for s in content.students} - idle
+    assert set(by_student) == active
+
+    def run_to_today(dates: list[Any]) -> int:
+        have, length = set(dates), 0
+        while today - timedelta(days=length) in have:
+            length += 1
+        return length
+
+    showcase = by_student[STUDENT]
+    assert (today - min(showcase)).days >= 63  # nine weeks and more
+    assert 30 <= len(showcase) <= 62  # most days, not every day
+    assert run_to_today(showcase) == 12
+    signed_in = [s["email"] for s in content.students if s["email"] in active]
+    assert [run_to_today(by_student[email]) for email in signed_in[:4]] == [12, 9, 6, 5]
+    for email, dates in by_student.items():
+        span = (max(dates) - min(dates)).days + 1
+        # Everyone has days off: nobody studied every day they could.
+        assert len(dates) < span, email
+        assert len(dates) >= 12, email
+    # Every open is of a lesson the student has reached, at a waking hour.
+    assert await demo_db.fetchval(
+        "select count(*) from app.access_log a where not exists (select 1 from "
+        "app.lesson_progress lp where lp.user_id = a.user_id and lp.lesson_id = a.resource_id)"
+    ) == 0  # fmt: skip
+    hours = await demo_db.fetch(
+        "select distinct extract(hour from at at time zone 'Asia/Kolkata')::int as h "
+        "from app.access_log"
+    )
+    assert all(8 <= r["h"] < 22 for r in hours)
+    # A course whose access has ended is not opened after that day.
+    assert await demo_db.fetchval(
+        """
+        select count(*) from app.access_log a
+        join app.lessons l on l.id = a.resource_id
+        join app.course_modules m on m.id = l.module_id
+        join app.enrollments e on e.user_id = a.user_id and e.course_id = m.course_id
+        where (a.at at time zone 'Asia/Kolkata')::date > e.access_until
+        """
+    ) == 0  # fmt: skip
 
 
 async def test_passwords_go_to_the_accounts_file_and_nowhere_else(

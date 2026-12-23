@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Header, Request
@@ -79,18 +79,12 @@ async def _load_me(ctx: Ctx, request: Request) -> Me:
     # AI practice reads as "Coming soon" until a provider key is configured,
     # whatever the feature switch says.
     ai_ready = ai_configured(request.app.state)
-    features = await ctx.db.fetch("select * from app.my_features()")
-    enrollments = await ctx.db.fetch(
-        """
-        select e.course_id, c.slug as course_slug, c.title as course_title, c.icon as course_icon,
-               e.access_until, app.has_course_access(e.course_id) as has_access
-        from app.enrollments e
-        join app.courses c on c.id = e.course_id
-        where e.user_id = $1 and e.status <> 'cancelled'
-        order by c.sort_order
-        """,
-        p.user_id,
-    )
+    # One statement for both lists: every statement is a round trip to a
+    # database in another country, and this route is called on every page.
+    row = await ctx.db.fetchrow("select features, enrollments from app.my_account()")
+    assert row is not None
+    features: list[dict[str, Any]] = row["features"]
+    enrollments: list[dict[str, Any]] = row["enrollments"]
     return Me(
         id=p.user_id,
         role=p.role,
@@ -108,7 +102,7 @@ async def _load_me(ctx: Ctx, request: Request) -> Me:
             for f in features
             for hidden in [f["feature_key"] == "ai_practice" and not ai_ready]
         ],
-        enrollments=[MyEnrollment(**dict(e)) for e in enrollments],
+        enrollments=[MyEnrollment(**e) for e in enrollments],
     )
 
 

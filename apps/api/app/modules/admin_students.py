@@ -30,9 +30,6 @@ from app.modules.admin_fees import (
     ExpiringAccess,
     PendingDue,
     like_pattern,
-    load_access_expiring,
-    load_course_fees,
-    load_top_dues,
 )
 
 router = APIRouter(prefix="/admin", tags=["admin: students"])
@@ -282,18 +279,43 @@ async def overview(request: Request, ctx: AdminDep) -> Overview:
           (select count(*) from app.submissions where status = 'pending') as submissions_pending,
           (select count(*) from app.submissions where status = 'in_review')
             as submissions_in_review,
-          (select count(*) from app.security_flags where resolved_at is null) as security_flags_open
-        """
+          (select count(*) from app.security_flags where resolved_at is null)
+            as security_flags_open,
+          -- The three lists come in the same statement: each statement is a
+          -- round trip to the database. Money is passed as text so that no
+          -- digit is lost on the way.
+          (select coalesce(jsonb_agg(jsonb_build_object(
+                    'enrollment_id', t.enrollment_id, 'student_id', t.user_id,
+                    'full_name', t.full_name, 'email', t.email, 'phone', t.phone,
+                    'course_id', t.course_id, 'course_title', t.course_title,
+                    'access_until', t.access_until, 'days_left', t.days_left)
+                  order by t.ordinality), '[]'::jsonb)
+           from app.access_expiring($1) with ordinality t) as access_expiring,
+          (select coalesce(jsonb_agg(jsonb_build_object(
+                    'student_id', t.user_id, 'full_name', t.full_name, 'email', t.email,
+                    'phone', t.phone, 'total_fee', t.total_fee::text,
+                    'total_paid', t.total_paid::text, 'total_due', t.total_due::text,
+                    'next_due_on', t.next_due_on)
+                  order by t.ordinality), '[]'::jsonb)
+           from app.top_pending_dues($2) with ordinality t) as top_pending_dues,
+          (select coalesce(jsonb_agg(jsonb_build_object(
+                    'course_id', t.course_id, 'course_title', t.course_title,
+                    'enrollments', t.enrollments, 'fee_total', t.fee_total::text,
+                    'paid_total', t.paid_total::text, 'due_total', t.due_total::text)
+                  order by t.ordinality), '[]'::jsonb)
+           from app.course_fee_report() with ordinality t) as course_fees
+        """,
+        OVERVIEW_EXPIRY_DAYS,
+        OVERVIEW_LIST_SIZE,
     )
     assert row is not None
-    expiring = await load_access_expiring(ctx, OVERVIEW_EXPIRY_DAYS)
+    numbers = dict(row)
+    expiring = [ExpiringAccess(**e) for e in numbers.pop("access_expiring")]
     return Overview(
-        **dict(row),
+        **numbers,
         access_expiring_days=OVERVIEW_EXPIRY_DAYS,
         access_expiring_count=len(expiring),
         access_expiring=expiring[:OVERVIEW_LIST_SIZE],
-        top_pending_dues=await load_top_dues(ctx, OVERVIEW_LIST_SIZE),
-        course_fees=await load_course_fees(ctx),
     )
 
 

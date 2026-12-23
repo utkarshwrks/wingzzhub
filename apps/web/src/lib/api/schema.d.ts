@@ -1916,6 +1916,34 @@ export interface paths {
     patch: operations["update_me"];
     trace?: never;
   };
+  "/api/v1/me/dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * My progress: activity by day, streak, totals, courses, quizzes, what is next
+     * @description Everything the student dashboard shows, for the signed-in user only.
+     *
+     *     It takes no parameters and always answers about the caller. A general user
+     *     or a member of staff gets the same shape, mostly empty. A student whose
+     *     enrolment has ended or is paused gets no courses, quizzes or next lesson.
+     *     Like the quiz and counselling routes, a student is answered only on their
+     *     current device (403 `device_not_current`).
+     *
+     *     Days and weeks are India time (Asia/Kolkata); weeks start on Monday.
+     */
+    get: operations["my_dashboard"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/device": {
     parameters: {
       query?: never;
@@ -1925,11 +1953,13 @@ export interface paths {
     };
     /**
      * Is this still the device my account is active on?
-     * @description One indexed lookup, the same rule that guards paid content (`DeviceDep`).
+     * @description The same rule that guards paid content (`DeviceDep`), with no query of its own.
      *
-     *     Only students are bound to a device: everyone else is always current. A
-     *     signed-out or blocked account gets 401 or 403 from the shared sign-in check
-     *     before this runs, so the web app can treat those the same way.
+     *     The answer comes from the database in the statement that loads the caller
+     *     at the start of every request (`app.request_context`). Only students are
+     *     bound to a device: everyone else is always current. A signed-out or
+     *     blocked account gets 401 or 403 from the shared sign-in check before this
+     *     runs, so the web app can treat those the same way.
      */
     get: operations["check_my_device"];
     put?: never;
@@ -3057,6 +3087,42 @@ export interface components {
       status: "active" | "finished" | "abandoned";
     };
     /**
+     * ActivityDay
+     * @description One India calendar day on which the caller did something.
+     */
+    ActivityDay: {
+      /**
+       * Counselling
+       * @description Counselling sessions attended that day
+       */
+      counselling: number;
+      /**
+       * Date
+       * Format: date
+       */
+      date: string;
+      /**
+       * Lessons
+       * @description Lessons opened, continued or completed that day; each lesson once a day
+       */
+      lessons: number;
+      /**
+       * Practice
+       * @description Question-bank questions revealed or marked as known that day, plus AI practice sessions finished
+       */
+      practice: number;
+      /**
+       * Quizzes
+       * @description Quiz attempts submitted that day
+       */
+      quizzes: number;
+      /**
+       * Total
+       * @description The four numbers added up; use it to shade the heatmap
+       */
+      total: number;
+    };
+    /**
      * AdminAsset
      * @description Never includes where the file is stored.
      */
@@ -3989,6 +4055,43 @@ export interface components {
       /** Title */
       title?: string | null;
     };
+    /** CourseProgress */
+    CourseProgress: {
+      /**
+       * Access Until
+       * @description Last day of access; null when it has no end
+       */
+      access_until: string | null;
+      /**
+       * Course Id
+       * Format: uuid
+       */
+      course_id: string;
+      /**
+       * Days Left
+       * @description Days until access_until; 0 on the last day
+       */
+      days_left: number | null;
+      /** Icon */
+      icon: string | null;
+      /** Last Activity At */
+      last_activity_at: string | null;
+      /** Lessons Completed */
+      lessons_completed: number;
+      /** Lessons Total */
+      lessons_total: number;
+      /** @description The first published lesson not yet completed; null when all are done */
+      next_lesson: components["schemas"]["NextLesson"] | null;
+      /**
+       * Percent
+       * @description Rounded down: 100 means every lesson is completed
+       */
+      percent: number;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+    };
     /** CreateLibraryItem */
     CreateLibraryItem: {
       /** Author */
@@ -4105,6 +4208,44 @@ export interface components {
        * @enum {string}
        */
       role: "trainer" | "admin";
+    };
+    /** Dashboard */
+    Dashboard: {
+      /**
+       * Activity
+       * @description Only days with activity, oldest first, from activity_from to today. Fill the other days with zero
+       */
+      activity: components["schemas"]["ActivityDay"][];
+      /**
+       * Activity From
+       * Format: date
+       * @description The Monday 25 weeks before this week: the first day of the heatmap
+       */
+      activity_from: string;
+      /**
+       * Courses
+       * @description Active enrolments the caller can open today; ended or paused ones are left out
+       */
+      courses: components["schemas"]["CourseProgress"][];
+      /**
+       * Recent Quizzes
+       * @description The last 5 submitted, newest first
+       */
+      recent_quizzes: components["schemas"]["RecentQuiz"][];
+      streak: components["schemas"]["Streak"];
+      /**
+       * Today
+       * Format: date
+       * @description Today in India
+       */
+      today: string;
+      totals: components["schemas"]["Totals"];
+      upcoming: components["schemas"]["Upcoming"];
+      /**
+       * Weekly
+       * @description The last 8 weeks, oldest first, this week last; always 8 entries
+       */
+      weekly: components["schemas"]["WeekActivity"][];
     };
     /** DeviceCheck */
     DeviceCheck: {
@@ -5130,6 +5271,40 @@ export interface components {
       /** Url */
       url: string | null;
     };
+    /** NextLesson */
+    NextLesson: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Module Id
+       * Format: uuid
+       */
+      module_id: string;
+      /** Module Title */
+      module_title: string;
+      /** Title */
+      title: string;
+    };
+    /** OpenQuiz */
+    OpenQuiz: {
+      /**
+       * Closes At
+       * Format: date-time
+       */
+      closes_at: string;
+      /** Course Title */
+      course_title: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+    };
     /** OutboxCounts */
     OutboxCounts: {
       /**
@@ -5933,6 +6108,37 @@ export interface components {
       quiz_title: string;
       /** Toppers */
       toppers: components["schemas"]["Topper"][];
+    };
+    /** RecentQuiz */
+    RecentQuiz: {
+      /** Course Title */
+      course_title: string;
+      /** Percent */
+      percent: number | null;
+      /**
+       * Quiz Id
+       * Format: uuid
+       */
+      quiz_id: string;
+      /**
+       * Rank
+       * @description The caller's place on that quiz's leaderboard, where the leaderboard is open to them; otherwise null. It can still change while the quiz is open
+       */
+      rank: number | null;
+      /** Score */
+      score: number;
+      /**
+       * Submitted At
+       * Format: date-time
+       */
+      submitted_at: string;
+      /** Title */
+      title: string;
+      /**
+       * Total
+       * @description The most that could be scored
+       */
+      total: number;
     };
     /** RecordPayment */
     RecordPayment: {
@@ -6829,6 +7035,21 @@ export interface components {
       /** Size Bytes */
       size_bytes: number;
     };
+    /** Streak */
+    Streak: {
+      /** Active Today */
+      active_today: boolean;
+      /**
+       * Current
+       * @description Days in a row with activity, ending today; or ending yesterday when today has none yet, so a streak is not lost until a whole day is missed
+       */
+      current: number;
+      /**
+       * Longest
+       * @description The longest run of days ever, not only in the window
+       */
+      longest: number;
+    };
     /** StructureScore */
     StructureScore: {
       /** Comment */
@@ -7084,6 +7305,43 @@ export interface components {
       /** Total */
       total: number;
     };
+    /** Totals */
+    Totals: {
+      /**
+       * Ai Sessions
+       * @description AI practice sessions finished
+       */
+      ai_sessions: number;
+      /**
+       * Average Score Percent
+       * @description Mean of the caller's own scores, 0 to 100; null with no attempts
+       */
+      average_score_percent: number | null;
+      /** Best Score Percent */
+      best_score_percent: number | null;
+      /** Counselling Attended */
+      counselling_attended: number;
+      /**
+       * Lessons Available
+       * @description Published lessons in those courses
+       */
+      lessons_available: number;
+      /**
+       * Lessons Completed
+       * @description In the courses the caller can open now
+       */
+      lessons_completed: number;
+      /**
+       * Practice Questions
+       * @description Questions revealed or marked as known
+       */
+      practice_questions: number;
+      /**
+       * Quizzes Taken
+       * @description The caller's submitted attempts
+       */
+      quizzes_taken: number;
+    };
     /** Trainer */
     Trainer: {
       /** Bio */
@@ -7222,6 +7480,37 @@ export interface components {
       speaker: "interviewer" | "student";
       /** Word Count */
       word_count: number | null;
+    };
+    /** Upcoming */
+    Upcoming: {
+      /** @description The caller's next booked session. The meeting link is not here */
+      counselling: components["schemas"]["UpcomingSession"] | null;
+      /**
+       * Quizzes
+       * @description Open now, in the caller's courses, not started by them; at most 3
+       */
+      quizzes: components["schemas"]["OpenQuiz"][];
+    };
+    /** UpcomingSession */
+    UpcomingSession: {
+      /**
+       * Booking Id
+       * Format: uuid
+       */
+      booking_id: string;
+      /**
+       * Ends At
+       * Format: date-time
+       */
+      ends_at: string;
+      /**
+       * Starts At
+       * Format: date-time
+       * @description UTC
+       */
+      starts_at: string;
+      /** Trainer Name */
+      trainer_name: string;
     };
     /**
      * UpdateCompany
@@ -7499,6 +7788,23 @@ export interface components {
     VoidPayment: {
       /** Reason */
       reason: string;
+    };
+    /** WeekActivity */
+    WeekActivity: {
+      /** Counselling */
+      counselling: number;
+      /** Lessons */
+      lessons: number;
+      /** Practice */
+      practice: number;
+      /** Quizzes */
+      quizzes: number;
+      /**
+       * Week Start
+       * Format: date
+       * @description The Monday the week starts on, India time
+       */
+      week_start: string;
     };
     /** Window */
     Window: {
@@ -14650,6 +14956,55 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["Me"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  my_dashboard: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Dashboard"];
         };
       };
       /** @description Unauthorized */

@@ -180,6 +180,27 @@ An independent review of Phase 3 found no Critical or High issues, 8 Medium and 
 
 Student AI sessions are not written to the audit log: the database lets students write only sign-in and profile entries there. The session rows are the record.
 
+### 9. The student dashboard and the request speed changes (24 Dec 2026)
+
+`GET /api/v1/me/dashboard` returns the signed-in user's own progress. The speed work is described in [PERFORMANCE_API.md](PERFORMANCE_API.md); the rows below are what it must not have changed.
+
+| Control | Where | Status |
+| --- | --- | --- |
+| The dashboard answers only about the caller | The route has no path, query or body parameter and refuses any query string (422). `app.my_dashboard()` takes no argument and reads only rows of `app.current_user_id()` | **Tested**: `test_there_is_no_way_to_ask_about_someone_else`, `test_another_students_activity_never_appears`, `test_the_function_answers_only_for_the_caller_of_the_transaction` |
+| It carries no answer keys, no other person's details, no meeting link | Explicit response models; the function returns titles, counts, the caller's own scores and a trainer's display name. Every key in a full response is on an allow-list in the test | **Tested**: `test_the_response_holds_no_answer_keys_and_no_one_elses_details`, `test_upcoming_shows_my_next_session_without_its_link` |
+| Course content follows enrolment and feature access | Courses, the next lesson and quiz titles appear only while `app.has_course_access` and `app.feature_allowed` say so. An ended, paused or cancelled enrolment shows none; the student's own counts and active days remain | **Tested**: `test_an_ended_or_paused_enrolment_shows_no_course_content`, `test_the_next_lesson_skips_what_is_done_and_what_is_not_published`, `test_no_rank_where_the_leaderboard_is_not_open_to_me` |
+| A rank is shown only where the leaderboard already shows it | `app.can_see_quiz_results`; counted as `app.quiz_leaderboard` counts it (staff and blocked accounts are not ranked) | **Tested**: `test_recent_quizzes_are_my_last_five_with_my_rank` compares it with the leaderboard route |
+| Blocked, signed-out and unfinished accounts are refused; students are bound to their current device | The shared sign-in check, then `DeviceDep`: the stricter of the two sibling rules, because the dashboard shows quiz results and sessions, which are device-bound elsewhere (`/me` and the course list are not) | **Tested**: `test_blocked_signed_out_and_unfinished_accounts_are_refused`, `test_a_student_is_answered_only_on_their_current_device` |
+| The dashboard function is for the API role only and changes nothing | `SECURITY DEFINER` with an empty search path, `STABLE`, execute granted to `wingz_api` only, like `app.course_progress` | **Tested**: `test_the_function_is_for_the_api_role_only_and_changes_nothing` |
+| The caller, their features and their device are read in one statement, on every request | `app.request_context` (replaces three statements). It answers only for the caller the transaction is bound to; the feature and device answers come from `app.feature_allowed` and `app.device_is_current` themselves. A feature the route did not declare is asked of the database when it is checked | **Tested**: `test_the_folded_feature_answer_is_the_databases_answer`, `test_the_folded_device_answer_is_the_databases_answer`, `test_request_context_answers_only_for_the_bound_caller`, `test_a_feature_the_route_did_not_declare_is_still_asked_of_the_database`; the existing blocking, sign-out, feature and device tests run unchanged |
+| A verified token is remembered, and nothing else is | `TokenVerifier` keeps the SHA-256 of a token that passed, until it expires, at most 5,000. Expiry is checked on every request. Role, status and whether the session exists are still read from the database on every request, so signing out and blocking take effect on the next one. A token that failed is never kept | **Tested**: `test_a_token_is_verified_once_and_the_account_is_still_checked_every_time`, `test_a_remembered_token_still_expires_and_bad_tokens_are_never_remembered`, `test_the_memory_of_tokens_is_bounded` |
+| A connection returns to the pool clean | The reset asyncpg sends after each request now travels with the COMMIT or ROLLBACK. It is skipped only when that message succeeded and nothing ran afterwards | **Tested**: `test_a_commit_carries_the_reset_and_nothing_survives_it`, `test_a_rollback_carries_the_reset_too`, `test_a_savepoint_does_not_reset_and_the_outer_commit_does`, `test_any_other_path_gets_the_pools_ordinary_reset`, `test_the_callers_identity_never_reaches_the_next_request` |
+| The timing header and log fields hold numbers only | `Server-Timing` (durations and a round-trip count) on every response; the same numbers in the request log. No route, id, SQL or address | **Tested**: `test_every_response_says_where_the_time_went_and_nothing_else`, `tests/test_request_logs.py` |
+
+Considered and not done, because each would have traded a control for speed: writing the caller's ids into SQL text so BEGIN could share a message with the first statement; remembering the caller's role, status or session between requests; binding the caller to the database session instead of the transaction; dropping the pool's reset.
+
+The `Server-Timing` header lets whoever can read the API's response headers see how long the database and the sign-in check took. Total time was always visible to them. Whether the web gateway passes the header on to browsers is the gateway's choice.
+
 ## Attack tests
 
 `apps/api/tests/test_attacks.py` calls the API the way an attacker would, with real signed tokens, against a real Postgres with the real migrations.
@@ -208,8 +229,11 @@ Student AI sessions are not written to the audit log: the database lets students
 | Removed admin keeps student access | `test_removed_admin_becomes_a_plain_user_at_once_and_is_not_a_student` | Becomes a general user on the next request |
 | Forging audit entries | `test_audit_log_accepts_only_the_entries_a_caller_may_write`, `test_audit_log_cannot_be_written_or_altered_through_the_api` | Refused |
 | Beating the "3 waiting submissions" limit with parallel requests | `test_pending_limit_holds_under_concurrent_submissions` | Exactly 3 accepted |
+| Asking the dashboard about another student (`?user_id=`, a path id, a body, a header) | `test_there_is_no_way_to_ask_about_someone_else` | 422 / 404 / 405 / ignored |
+| Reusing a token after sign-out or a block, once the API has already verified it | `test_a_token_is_verified_once_and_the_account_is_still_checked_every_time` | 401 / 403 |
+| Leaving a setting on a pooled connection for the next caller | `test_a_commit_carries_the_reset_and_nothing_survives_it`, `test_the_callers_identity_never_reaches_the_next_request` | Cleared |
 
-Totals at the time of writing: API 1038 tests, web 1106 unit tests, 9 end-to-end checks.
+Totals at the time of writing: API 1126 tests, web 1106 unit tests, 9 end-to-end checks.
 
 ### The five risks of the old app
 

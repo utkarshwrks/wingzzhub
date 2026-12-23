@@ -7,6 +7,7 @@ import contextlib
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,7 +15,7 @@ from fastapi.routing import APIRoute
 
 from app.core import outbox
 from app.core.config import Settings, get_settings
-from app.core.db import create_pool
+from app.core.db import create_pool, keep_warm
 from app.core.error_tracking import ErrorTrackingMiddleware, init_error_tracking
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
@@ -40,6 +41,7 @@ from app.modules import (
     catalog,
     companies,
     counselling,
+    dashboard,
     devices,
     fees,
     health,
@@ -70,6 +72,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.pool = await create_pool(settings)
         if not hasattr(app.state, "auth_admin"):
             app.state.auth_admin = SupabaseAuthAdmin(settings)
+        # Open a few connections and fetch the signing keys in the background:
+        # the health check answers at once, and the first sign-in after a start
+        # does not pay for either.
+        warm_connections = min(settings.db_pool_warm, settings.db_pool_max)
+        background: list[asyncio.Task[Any]] = [asyncio.create_task(app.state.verifier.warm())]
+        if warm_connections > 0:
+            background.append(
+                asyncio.create_task(
+                    keep_warm(
+                        app.state.pool, warm_connections, settings.db_pool_warm_interval_seconds
+                    )
+                )
+            )
         try:
             outbox_task: asyncio.Task[None] | None = None
             worker_key = (
@@ -96,6 +111,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     with contextlib.suppress(asyncio.CancelledError):
                         await outbox_task
         finally:
+            for task in background:
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await task
             if app.state.email_sender is not None:
                 await app.state.email_sender.aclose()
             ai_chain = getattr(app.state, "ai_chain", None)
@@ -147,6 +166,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for module in (
         health,
         me,
+        dashboard,
         devices,
         catalog,
         uploads,

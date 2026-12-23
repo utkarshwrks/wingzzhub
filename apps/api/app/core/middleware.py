@@ -15,6 +15,7 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.config import Settings
+from app.core.db import RequestTimings, request_timings
 from app.core.errors import BodyTooLargeError, error_json
 from app.core.ratelimit import RateLimiter
 
@@ -46,6 +47,21 @@ def resolve_client_ip(scope: Scope, headers: Headers, settings: Settings) -> str
         return str(ipaddress.ip_address(forwarded))
     except ValueError:
         return direct
+
+
+def server_timing(timings: RequestTimings, elapsed_seconds: float) -> str:
+    """The Server-Timing header: where one request's time went, in milliseconds.
+
+    `auth` is the token check plus loading the caller (it is part of `db`
+    too), `pool` is waiting for a connection, `db` is every statement and its
+    description is the number of round trips. Durations and a count only.
+    """
+    return (
+        f"auth;dur={timings.auth_ms:.1f}, "
+        f"pool;dur={timings.pool_wait_ms:.1f}, "
+        f'db;dur={timings.db_ms:.1f};desc="{timings.db_round_trips} round trips", '
+        f"total;dur={elapsed_seconds * 1000:.1f}"
+    )
 
 
 class RequestMiddleware:
@@ -81,6 +97,8 @@ class RequestMiddleware:
 
         started = time.perf_counter()
         status_holder = {"status": 500}
+        timings = RequestTimings()
+        timings_token = request_timings.set(timings)
 
         async def send_wrapper(message: Message) -> None:
             if message["type"] == "http.response.start":
@@ -92,6 +110,9 @@ class RequestMiddleware:
                 out["Referrer-Policy"] = "no-referrer"
                 out["Cross-Origin-Resource-Policy"] = "same-site"
                 out["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+                # Where the time went: durations and one count, nothing about
+                # the caller or the data. By now the transaction is committed.
+                out["Server-Timing"] = server_timing(timings, time.perf_counter() - started)
                 if "cache-control" not in out:
                     out["Cache-Control"] = "no-store"
                 if settings.is_production:
@@ -146,6 +167,7 @@ class RequestMiddleware:
 
             await self.app(scope, receive_wrapper, send_wrapper)
         finally:
+            request_timings.reset(timings_token)
             route = scope.get("route")
             logger.info(
                 "request",
@@ -158,6 +180,13 @@ class RequestMiddleware:
                     "route": getattr(route, "path", None) or "unmatched",
                     "status": status_holder["status"],
                     "duration_ms": round((time.perf_counter() - started) * 1000, 1),
+                    # Numbers only. Round trips to the database decide how long
+                    # a request takes when the database is far away.
+                    "db_ms": round(timings.db_ms, 1),
+                    "db_round_trips": timings.db_round_trips,
+                    "db_statements": timings.db_statements,
+                    "pool_wait_ms": round(timings.pool_wait_ms, 1),
+                    "auth_ms": round(timings.auth_ms, 1),
                     "user_id": state.get("user_id"),
                     "role": state.get("role"),
                     "ip_hash": self._ip_hash(client_ip),

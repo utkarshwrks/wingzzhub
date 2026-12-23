@@ -30,6 +30,51 @@
         "title": "Abandoned",
         "type": "object"
       },
+      "ActivityDay": {
+        "description": "One India calendar day on which the caller did something.",
+        "properties": {
+          "counselling": {
+            "description": "Counselling sessions attended that day",
+            "title": "Counselling",
+            "type": "integer"
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "lessons": {
+            "description": "Lessons opened, continued or completed that day; each lesson once a day",
+            "title": "Lessons",
+            "type": "integer"
+          },
+          "practice": {
+            "description": "Question-bank questions revealed or marked as known that day, plus AI practice sessions finished",
+            "title": "Practice",
+            "type": "integer"
+          },
+          "quizzes": {
+            "description": "Quiz attempts submitted that day",
+            "title": "Quizzes",
+            "type": "integer"
+          },
+          "total": {
+            "description": "The four numbers added up; use it to shade the heatmap",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "date",
+          "lessons",
+          "quizzes",
+          "practice",
+          "counselling",
+          "total"
+        ],
+        "title": "ActivityDay",
+        "type": "object"
+      },
       "AdminAsset": {
         "description": "Never includes where the file is stored.",
         "properties": {
@@ -2507,6 +2552,110 @@
         "title": "CoursePatch",
         "type": "object"
       },
+      "CourseProgress": {
+        "properties": {
+          "access_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Last day of access; null when it has no end",
+            "title": "Access Until"
+          },
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Days until access_until; 0 on the last day",
+            "title": "Days Left"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "last_activity_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity At"
+          },
+          "lessons_completed": {
+            "title": "Lessons Completed",
+            "type": "integer"
+          },
+          "lessons_total": {
+            "title": "Lessons Total",
+            "type": "integer"
+          },
+          "next_lesson": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextLesson"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The first published lesson not yet completed; null when all are done"
+          },
+          "percent": {
+            "description": "Rounded down: 100 means every lesson is completed",
+            "title": "Percent",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "course_id",
+          "slug",
+          "title",
+          "icon",
+          "lessons_total",
+          "lessons_completed",
+          "percent",
+          "access_until",
+          "days_left",
+          "last_activity_at",
+          "next_lesson"
+        ],
+        "title": "CourseProgress",
+        "type": "object"
+      },
       "CreateLibraryItem": {
         "additionalProperties": false,
         "properties": {
@@ -2796,6 +2945,76 @@
           "role"
         ],
         "title": "CreateTeamMember",
+        "type": "object"
+      },
+      "Dashboard": {
+        "properties": {
+          "activity": {
+            "description": "Only days with activity, oldest first, from activity_from to today. Fill the other days with zero",
+            "items": {
+              "$ref": "#/components/schemas/ActivityDay"
+            },
+            "title": "Activity",
+            "type": "array"
+          },
+          "activity_from": {
+            "description": "The Monday 25 weeks before this week: the first day of the heatmap",
+            "format": "date",
+            "title": "Activity From",
+            "type": "string"
+          },
+          "courses": {
+            "description": "Active enrolments the caller can open today; ended or paused ones are left out",
+            "items": {
+              "$ref": "#/components/schemas/CourseProgress"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "recent_quizzes": {
+            "description": "The last 5 submitted, newest first",
+            "items": {
+              "$ref": "#/components/schemas/RecentQuiz"
+            },
+            "title": "Recent Quizzes",
+            "type": "array"
+          },
+          "streak": {
+            "$ref": "#/components/schemas/Streak"
+          },
+          "today": {
+            "description": "Today in India",
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
+          },
+          "upcoming": {
+            "$ref": "#/components/schemas/Upcoming"
+          },
+          "weekly": {
+            "description": "The last 8 weeks, oldest first, this week last; always 8 entries",
+            "items": {
+              "$ref": "#/components/schemas/WeekActivity"
+            },
+            "title": "Weekly",
+            "type": "array"
+          }
+        },
+        "required": [
+          "today",
+          "activity_from",
+          "activity",
+          "streak",
+          "totals",
+          "courses",
+          "recent_quizzes",
+          "upcoming",
+          "weekly"
+        ],
+        "title": "Dashboard",
         "type": "object"
       },
       "DeviceCheck": {
@@ -5518,6 +5737,66 @@
         "title": "MySubmission",
         "type": "object"
       },
+      "NextLesson": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "module_id": {
+            "format": "uuid",
+            "title": "Module Id",
+            "type": "string"
+          },
+          "module_title": {
+            "title": "Module Title",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "module_id",
+          "module_title"
+        ],
+        "title": "NextLesson",
+        "type": "object"
+      },
+      "OpenQuiz": {
+        "properties": {
+          "closes_at": {
+            "format": "date-time",
+            "title": "Closes At",
+            "type": "string"
+          },
+          "course_title": {
+            "title": "Course Title",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "course_title",
+          "closes_at"
+        ],
+        "title": "OpenQuiz",
+        "type": "object"
+      },
       "OutboxCounts": {
         "properties": {
           "failed": {
@@ -7744,6 +8023,72 @@
           "toppers"
         ],
         "title": "QuizToppers",
+        "type": "object"
+      },
+      "RecentQuiz": {
+        "properties": {
+          "course_title": {
+            "title": "Course Title",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "quiz_id": {
+            "format": "uuid",
+            "title": "Quiz Id",
+            "type": "string"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The caller's place on that quiz's leaderboard, where the leaderboard is open to them; otherwise null. It can still change while the quiz is open",
+            "title": "Rank"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total": {
+            "description": "The most that could be scored",
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "quiz_id",
+          "title",
+          "course_title",
+          "score",
+          "total",
+          "percent",
+          "submitted_at",
+          "rank"
+        ],
+        "title": "RecentQuiz",
         "type": "object"
       },
       "RecordPayment": {
@@ -10391,6 +10736,31 @@
         "title": "StoredPart",
         "type": "object"
       },
+      "Streak": {
+        "properties": {
+          "active_today": {
+            "title": "Active Today",
+            "type": "boolean"
+          },
+          "current": {
+            "description": "Days in a row with activity, ending today; or ending yesterday when today has none yet, so a streak is not lost until a whole day is missed",
+            "title": "Current",
+            "type": "integer"
+          },
+          "longest": {
+            "description": "The longest run of days ever, not only in the window",
+            "title": "Longest",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current",
+          "longest",
+          "active_today"
+        ],
+        "title": "Streak",
+        "type": "object"
+      },
       "StructureScore": {
         "properties": {
           "comment": {
@@ -10990,6 +11360,74 @@
         "title": "Topper",
         "type": "object"
       },
+      "Totals": {
+        "properties": {
+          "ai_sessions": {
+            "description": "AI practice sessions finished",
+            "title": "Ai Sessions",
+            "type": "integer"
+          },
+          "average_score_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Mean of the caller's own scores, 0 to 100; null with no attempts",
+            "title": "Average Score Percent"
+          },
+          "best_score_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Score Percent"
+          },
+          "counselling_attended": {
+            "title": "Counselling Attended",
+            "type": "integer"
+          },
+          "lessons_available": {
+            "description": "Published lessons in those courses",
+            "title": "Lessons Available",
+            "type": "integer"
+          },
+          "lessons_completed": {
+            "description": "In the courses the caller can open now",
+            "title": "Lessons Completed",
+            "type": "integer"
+          },
+          "practice_questions": {
+            "description": "Questions revealed or marked as known",
+            "title": "Practice Questions",
+            "type": "integer"
+          },
+          "quizzes_taken": {
+            "description": "The caller's submitted attempts",
+            "title": "Quizzes Taken",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lessons_completed",
+          "lessons_available",
+          "quizzes_taken",
+          "average_score_percent",
+          "best_score_percent",
+          "practice_questions",
+          "ai_sessions",
+          "counselling_attended"
+        ],
+        "title": "Totals",
+        "type": "object"
+      },
       "Trainer": {
         "properties": {
           "bio": {
@@ -11341,6 +11779,67 @@
           "word_count"
         ],
         "title": "Turn",
+        "type": "object"
+      },
+      "Upcoming": {
+        "properties": {
+          "counselling": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UpcomingSession"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The caller's next booked session. The meeting link is not here"
+          },
+          "quizzes": {
+            "description": "Open now, in the caller's courses, not started by them; at most 3",
+            "items": {
+              "$ref": "#/components/schemas/OpenQuiz"
+            },
+            "title": "Quizzes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "counselling",
+          "quizzes"
+        ],
+        "title": "Upcoming",
+        "type": "object"
+      },
+      "UpcomingSession": {
+        "properties": {
+          "booking_id": {
+            "format": "uuid",
+            "title": "Booking Id",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "starts_at": {
+            "description": "UTC",
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "trainer_name": {
+            "title": "Trainer Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "booking_id",
+          "starts_at",
+          "ends_at",
+          "trainer_name"
+        ],
+        "title": "UpcomingSession",
         "type": "object"
       },
       "UpdateCompany": {
@@ -12233,6 +12732,41 @@
           "reason"
         ],
         "title": "VoidPayment",
+        "type": "object"
+      },
+      "WeekActivity": {
+        "properties": {
+          "counselling": {
+            "title": "Counselling",
+            "type": "integer"
+          },
+          "lessons": {
+            "title": "Lessons",
+            "type": "integer"
+          },
+          "practice": {
+            "title": "Practice",
+            "type": "integer"
+          },
+          "quizzes": {
+            "title": "Quizzes",
+            "type": "integer"
+          },
+          "week_start": {
+            "description": "The Monday the week starts on, India time",
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "week_start",
+          "lessons",
+          "quizzes",
+          "practice",
+          "counselling"
+        ],
+        "title": "WeekActivity",
         "type": "object"
       },
       "Window": {
@@ -23285,9 +23819,86 @@
         ]
       }
     },
+    "/api/v1/me/dashboard": {
+      "get": {
+        "description": "Everything the student dashboard shows, for the signed-in user only.\n\nIt takes no parameters and always answers about the caller. A general user\nor a member of staff gets the same shape, mostly empty. A student whose\nenrolment has ended or is paused gets no courses, quizzes or next lesson.\nLike the quiz and counselling routes, a student is answered only on their\ncurrent device (403 `device_not_current`).\n\nDays and weeks are India time (Asia/Kolkata); weeks start on Monday.",
+        "operationId": "my_dashboard",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Dashboard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "My progress: activity by day, streak, totals, courses, quizzes, what is next",
+        "tags": [
+          "me"
+        ]
+      }
+    },
     "/api/v1/me/device": {
       "get": {
-        "description": "One indexed lookup, the same rule that guards paid content (`DeviceDep`).\n\nOnly students are bound to a device: everyone else is always current. A\nsigned-out or blocked account gets 401 or 403 from the shared sign-in check\nbefore this runs, so the web app can treat those the same way.",
+        "description": "The same rule that guards paid content (`DeviceDep`), with no query of its own.\n\nThe answer comes from the database in the statement that loads the caller\nat the start of every request (`app.request_context`). Only students are\nbound to a device: everyone else is always current. A signed-out or\nblocked account gets 401 or 403 from the shared sign-in check before this\nruns, so the web app can treat those the same way.",
         "operationId": "check_my_device",
         "parameters": [
           {

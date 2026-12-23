@@ -23,9 +23,14 @@ class Settings(BaseSettings):
     db_pool_max: int = Field(default=10, ge=1, le=50)
     # A request that cannot get a connection in this time is told to retry.
     db_acquire_timeout_seconds: float = Field(default=5.0, gt=0, le=60)
-    # 0 is required behind Supabase's transaction pooler (port 6543). With a direct
-    # or session connection, a cache saves one round trip per query.
-    db_statement_cache_size: int = Field(default=0, ge=0, le=1000)
+    # Prepared statements kept per connection; each saves one round trip per
+    # query. Unset: 200, or 0 when DATABASE_URL is Supabase's transaction pooler
+    # (port 6543), which cannot keep them. Set it only to override that.
+    db_statement_cache_size: int | None = Field(default=None, ge=0, le=1000)
+    # Connections kept open and in use, so a page that asks for several things
+    # at once does not wait for new ones. 0 turns it off. Never above DB_POOL_MAX.
+    db_pool_warm: int = Field(default=3, ge=0, le=20)
+    db_pool_warm_interval_seconds: float = Field(default=120.0, ge=5, le=280)
 
     # Supabase Auth.
     supabase_url: str = Field(pattern=r"^https?://[^\s/]+$")

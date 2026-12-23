@@ -17,6 +17,7 @@ Everything in it is invented. The people do not exist, the emails end in `@wingz
 | Quizzes | 8 | 75 questions, each with one right answer and a one-line explanation. Four are closed with 6 or 7 attempts each, two are open now, one opens next week and one is a draft. |
 | Library | 12 | Links to free public pages: articles, newsletters, videos and novels. |
 | Counselling | 8 sessions | Three upcoming, three completed, two cancelled (one by the student, one by the trainer). Both trainers have weekly hours in the evenings and on Saturday, India time; one has a day off next week. |
+| Lesson opens | about 900 | What the app records each time a student opens a lesson, from the day they joined: a weekly rhythm with days off, and a run of 12, 9, 6 and 5 days in a row ending today for the first four students. This is what the dashboard's heatmap and streak are drawn from. |
 | Activity log | about 100 entries | The entries the app itself would have written for the rows above: accounts created, payments recorded, quizzes created and published, library items added, and one sign-in for each person who has used the site. |
 
 The same people appear everywhere. The student who tops a quiz is also in the fees table and may have a counselling session.
@@ -27,7 +28,7 @@ The same people appear everywhere. The student who tops a quiz is also in the fe
 
 **One sign-in shared by several visitors.** A student may be signed in on two devices. A third browser is refused until an admin removes a device (Admin > Students > the student) or the seed runs again, which forgets the demo accounts' devices. Give each visitor their own demo student where possible.
 
-**Dates** are counted from the day the seed runs and cover about the last six weeks. Nothing is dated in the future except what is meant to be: the open and scheduled quizzes, the upcoming sessions, the trainer's day off, access end dates and fee due dates.
+**Dates** are counted from the day the seed runs and cover about the last ten weeks. Nothing is dated in the future except what is meant to be: the open and scheduled quizzes, the upcoming sessions, the trainer's day off, access end dates and fee due dates.
 
 ## What is deliberately absent
 

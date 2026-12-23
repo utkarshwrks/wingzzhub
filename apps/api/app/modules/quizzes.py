@@ -191,14 +191,24 @@ async def list_quizzes(
     """
     # An attempt whose time ran out is closed first, so the list never shows a
     # running attempt that can no longer be answered.
-    overdue = await ctx.db.fetch(
+    # The overdue attempts, the total and the clock come in one statement:
+    # each statement is a round trip to the database.
+    head = await ctx.db.fetchrow(
         """
-        select id from app.quiz_attempts
-        where user_id = app.current_user_id() and submitted_at is null and deadline_at < now()
+        select array(
+                 select a.id from app.quiz_attempts a
+                 where a.user_id = app.current_user_id()
+                   and a.submitted_at is null and a.deadline_at < now()
+               ) as overdue,
+               (select count(*) from app.quizzes q
+                join app.courses c on c.id = q.course_id
+                where q.is_published) as total,
+               now() as server_time
         """
     )
-    for attempt in overdue:
-        await ctx.db.fetch("select * from app.submit_quiz($1)", attempt["id"])
+    assert head is not None
+    for attempt_id in head["overdue"]:
+        await ctx.db.fetch("select * from app.submit_quiz($1)", attempt_id)
 
     rows = await ctx.db.fetch(
         """
@@ -221,14 +231,8 @@ async def list_quizzes(
         limit,
         offset,
     )
-    total: int = await ctx.db.fetchval(
-        """
-        select count(*) from app.quizzes q
-        join app.courses c on c.id = q.course_id
-        where q.is_published
-        """
-    )
-    server_time: datetime = await ctx.db.fetchval("select now()")
+    total: int = head["total"]
+    server_time: datetime = head["server_time"]
 
     items: list[QuizListItem] = []
     for row in rows:

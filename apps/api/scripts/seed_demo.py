@@ -180,6 +180,11 @@ PAYMENT_MODES = ("cash", "upi", "bank_transfer", "card", "other")
 LIBRARY_KINDS = ("newsletter", "article", "youtube", "novel")
 QUIZ_STATES = ("closed", "open", "scheduled", "draft")
 BOOKING_STATES = ("upcoming", "completed", "cancelled_by_student", "cancelled_by_trainer")
+# Days in a row, ending today, on which the showcase student opened a lesson;
+# and the same for the next few students in the file (0: no run, just their
+# weekly rhythm).
+SHOWCASE_STREAK_DAYS = 12
+STREAK_DAYS = (0, 9, 6, 5) + (0,) * 40
 FILLER = re.compile(r"lorem ipsum|\btest ?\d|\bfoo\b|\btodo\b|\basdf", re.IGNORECASE)
 
 # No look-alike characters, as in app.modules.admin_students.
@@ -838,6 +843,7 @@ SEEDED_TABLES: tuple[str, ...] = (
     "trainer_availability_exceptions",
     "bookings",
     "email_outbox",
+    "access_log",
     "audit_log",
 )
 
@@ -1116,7 +1122,8 @@ async def seed(  # noqa: PLR0912 - one table after another
                     lesson["notes"].strip(),
                     position[key] * 10,
                     admin,
-                    _moment(clock, 45, f"lesson:{lesson_id}"),
+                    # Written before the first student joined.
+                    _moment(clock, max(joined.values()) + 5, f"lesson:{lesson_id}"),
                 )
             )
         await conn.executemany(
@@ -1136,6 +1143,9 @@ async def seed(  # noqa: PLR0912 - one table after another
 
         # --- Lesson progress ---------------------------------------------------
         progress: list[tuple[Any, ...]] = []
+        # (student email, course) -> the lessons they have reached, the first
+        # and the last day (as days ago) they could study it.
+        studied: dict[tuple[str, str], tuple[list[UUID], int, int]] = {}
         for student in students:
             email, user = student["email"], ids[student["email"]]
             rng = random.Random(f"progress:{email}")  # noqa: S311 - not a secret
@@ -1155,6 +1165,11 @@ async def seed(  # noqa: PLR0912 - one table after another
                 span = joined[email] + until
                 share = 0.6 if email == content.showcase else rng.uniform(0.15, 0.7)
                 done = min(len(ordered) - 1, int(len(ordered) * share), max(span - 1, 0))
+                studied[(email, enrollment["course"])] = (
+                    ordered[: done + 1],
+                    joined[email] - 1,
+                    -until,
+                )
                 for index, lesson_id in enumerate(ordered[: done + 1]):
                     days_ago = joined[email] - 1 - (index * max(span - 2, 0)) // max(done, 1)
                     at = min(
@@ -1171,6 +1186,46 @@ async def seed(  # noqa: PLR0912 - one table after another
             "(user_id, lesson_id, status, completed_at, updated_at) "
             "values ($1, $2, $3::app.progress_status, $4, $5)",
             progress,
+        )
+
+        # --- Lesson opens: the days each student studied ---------------------------
+        # What the app writes to the access log each time a lesson is opened.
+        # It gives the dashboard's heatmap a believable shape: a weekly rhythm
+        # with rest days, and a run of days in a row for the first few students.
+        # Days are counted back from today, never by the calendar, so the same
+        # rows come out whichever day the seed runs.
+        opens: list[tuple[Any, ...]] = []
+        signed_in = [s["email"] for s in students if not s.get("never_signed_in")]
+        for email in signed_in:
+            rng = random.Random(f"activity:{email}")  # noqa: S311 - not a secret
+            rest_days = set(rng.sample(range(7), rng.choice((2, 2, 3))))
+            keenness = rng.uniform(0.55, 0.9)
+            streak = STREAK_DAYS[signed_in.index(email)] if email != content.showcase else 0
+            if email == content.showcase:
+                streak = SHOWCASE_STREAK_DAYS
+            for (who, _course), (reached, first_day, last_day) in studied.items():
+                if who != email or first_day < last_day:
+                    continue
+                for days_ago in range(first_day, last_day - 1, -1):
+                    in_streak = days_ago < streak
+                    if streak and days_ago == streak:
+                        continue  # the day off before the run began
+                    if not in_streak and (days_ago % 7 in rest_days or rng.random() > keenness):
+                        continue
+                    if not in_streak and len(reached) > 1 and rng.random() < 0.35:
+                        continue  # the other course's turn
+                    share = (first_day - days_ago) / max(first_day - last_day, 1)
+                    here = min(len(reached) - 1, int(share * len(reached)))
+                    for lesson_id in {reached[here], reached[max(here - rng.randint(0, 2), 0)]}:
+                        at = min(
+                            _moment(clock, days_ago, f"open:{email}:{lesson_id}:{days_ago}"),
+                            clock.now - timedelta(minutes=30),
+                        )
+                        opens.append((ids[email], lesson_id, at))
+        await conn.executemany(
+            "insert into app.access_log (user_id, resource_type, resource_id, at) "
+            "values ($1, 'lesson', $2, $3)",
+            opens,
         )
 
         # --- Quizzes -------------------------------------------------------------
