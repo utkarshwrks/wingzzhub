@@ -42,21 +42,27 @@ function Stat({
 }) {
   const body = (
     <>
-      <span className="flex items-center justify-between gap-2">
-        <span className="text-muted text-sm font-medium">{label}</span>
-        <Icon
-          className={cn("size-5 shrink-0", attention ? "text-danger" : "text-muted")}
-          aria-hidden="true"
-        />
+      <span className="flex items-start justify-between gap-2">
+        <span className="text-muted pt-1 text-sm font-semibold">{label}</span>
+        <span
+          className={cn(
+            "flex size-9 shrink-0 items-center justify-center rounded-full",
+            attention ? "bg-danger-soft text-danger" : "bg-data-soft text-data",
+          )}
+        >
+          <Icon className="size-[1.1rem]" aria-hidden="true" />
+        </span>
       </span>
-      <span className="mt-2 block text-2xl font-bold tabular-nums sm:text-3xl">{value}</span>
-      {note ? <span className="text-muted mt-1 block text-sm">{note}</span> : null}
+      <span className="font-display mt-1 block text-3xl leading-none font-semibold tabular-nums sm:text-4xl">
+        {value}
+      </span>
+      {note ? <span className="text-muted mt-2 block text-sm">{note}</span> : null}
     </>
   );
   const classes =
-    "block h-full min-w-0 rounded-lg border border-border bg-surface p-4 shadow-card break-words";
+    "block h-full min-w-0 rounded-xl border border-border bg-surface p-4 shadow-card break-words transition-[border-color,box-shadow] sm:p-5";
   return href ? (
-    <Link href={href} className={cn(classes, "hover:border-border-strong")}>
+    <Link href={href} className={cn(classes, "hover:border-border-strong hover:shadow-lift")}>
       {body}
     </Link>
   ) : (
@@ -181,14 +187,14 @@ export function AdminDashboard({
         <CardBody>
           <dl className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-3 sm:gap-3">
             <div className={feeFigure}>
-              <dt className="text-muted text-sm">Total</dt>
-              <dd className="shrink-0 text-base font-bold tabular-nums sm:text-xl">
+              <dt className="text-muted text-sm font-semibold">Total</dt>
+              <dd className="font-display shrink-0 text-lg font-semibold tabular-nums sm:mt-1 sm:text-3xl">
                 {formatInr(overview.fees_total)}
               </dd>
             </div>
             <div className={feeFigure}>
-              <dt className="text-muted text-sm">Collected</dt>
-              <dd className="text-success shrink-0 text-base font-bold tabular-nums sm:text-xl">
+              <dt className="text-muted text-sm font-semibold">Collected</dt>
+              <dd className="text-success font-display shrink-0 text-lg font-semibold tabular-nums sm:mt-1 sm:text-3xl">
                 <Link
                   href="/admin/fees?view=payments"
                   className="touch-target inline-flex items-center justify-end underline-offset-4 hover:underline"
@@ -198,8 +204,8 @@ export function AdminDashboard({
               </dd>
             </div>
             <div className={feeFigure}>
-              <dt className="text-muted text-sm">Due</dt>
-              <dd className="shrink-0 text-base font-bold tabular-nums sm:text-xl">
+              <dt className="text-muted text-sm font-semibold">Due</dt>
+              <dd className="font-display shrink-0 text-lg font-semibold tabular-nums sm:mt-1 sm:text-3xl">
                 <Link
                   href="/admin/fees?state=due"
                   className="touch-target inline-flex items-center justify-end underline-offset-4 hover:underline"

@@ -147,7 +147,7 @@ const FEE_COLUMNS: Column<FeeRow>[] = [
     header: "Contact",
     desktopOnly: true,
     cell: (r) => (
-      <span className="break-all">
+      <span className="break-words">
         {r.email}
         {r.phone ? <span className="text-muted block">{r.phone}</span> : null}
       </span>
@@ -474,7 +474,7 @@ const EXPIRING_COLUMNS: Column<Expiring>[] = [
     id: "contact",
     header: "Contact",
     cell: (e) => (
-      <span className="break-all">
+      <span className="break-words">
         {e.phone ?? e.email}
         {e.phone ? <span className="text-muted block">{e.email}</span> : null}
       </span>

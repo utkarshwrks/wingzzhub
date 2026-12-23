@@ -56,12 +56,37 @@ const TEXT_PAIRS: [string, string][] = [
   ["text", "success-soft"],
   ["text", "info-soft"],
   ["surface", "danger"],
+  // Added with the "first light" identity (docs/DESIGN.md).
+  ["accent", "surface-2"],
+  ["text-muted", "accent-soft"],
+  ["on-ink", "ink"],
+  ["data", "bg"],
+  ["data", "surface"],
+  ["data", "data-soft"],
+  ["text", "data-soft"],
+  ["success", "bg"],
+  ["warning", "surface"],
+  ["info", "surface"],
+  ["danger", "bg"],
+];
+
+/** Large text (24 px and up, or 19 px bold) and graphics: 3:1. */
+const LARGE_PAIRS: [string, string][] = [
+  // The sunrise colours on the deep panel (sign-in pane, landing page).
+  ["sun-1", "ink"],
+  ["sun-2", "ink"],
+  // Stars and quote marks on a card; the far end of the progress bar.
+  ["sun-2", "surface"],
+  ["sun-2", "surface-2"],
+  ["sun-3", "surface"],
 ];
 
 const UI_PAIRS: [string, string][] = [
   ["border-strong", "surface"],
   ["border-strong", "bg"],
   ["accent", "surface-2"],
+  ["border-strong", "surface-2"],
+  ["data", "surface-2"],
 ];
 
 describe.each([
@@ -78,6 +103,34 @@ describe.each([
   it.each(UI_PAIRS)("%s against %s is visible (AA 3:1)", (fg, bg) => {
     expect(contrast(t[fg]!, t[bg]!)).toBeGreaterThanOrEqual(3);
   });
+
+  it.each(LARGE_PAIRS)("%s on %s is readable as large text or a graphic (AA 3:1)", (fg, bg) => {
+    expect(contrast(t[fg]!, t[bg]!)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("defines every colour the stylesheet hands to Tailwind", () => {
+    const used = [...css.matchAll(/--color-[a-z0-9-]+:\s*var\(--([a-z0-9-]+)\)/g)].map(
+      (m) => m[1]!,
+    );
+    const hexless = new Set(["overlay"]);
+    expect(used.filter((name) => !hexless.has(name) && !t[name])).toEqual([]);
+  });
+});
+
+it("the warm paper theme is the default, and dark is a choice or the system setting", () => {
+  // Paper is light and ink is dark in the block that applies with no choice made.
+  const light = tokens(":root {");
+  expect(luminance(light.bg!)).toBeGreaterThan(0.85);
+  expect(luminance(light.text!)).toBeLessThan(0.05);
+  expect(css).toMatch(/:root\[data-theme="dark"\]/);
+  expect(css).toMatch(/@media \(prefers-color-scheme: dark\)/);
+});
+
+it("motion stops for people who ask for less of it", () => {
+  const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+  expect(reduced).toMatch(/animation-duration: 0\.01ms !important/);
+  expect(reduced).toMatch(/animation-iteration-count: 1 !important/);
+  expect(reduced).toMatch(/transition-duration: 0\.01ms !important/);
 });
 
 it("both dark blocks define the same colours", () => {

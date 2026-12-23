@@ -185,7 +185,9 @@ export async function openStudent(
 ): Promise<Session> {
   const session = await openSession(browser, stateFile, options);
   const page = session.page;
-  await page.goto("/");
+  // Signed in, the login page sends the browser on to home; signed out, it
+  // stays. ("/" signed out is the public landing page.)
+  await page.goto("/login");
   const home = page.getByRole("heading", { level: 1, name: /^Hi / });
   await expect(home.or(signInHeading(page))).toBeVisible();
   if (await signInHeading(page).isVisible()) {

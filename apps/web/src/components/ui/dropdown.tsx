@@ -182,7 +182,7 @@ export function DropdownContent({
       tabIndex={-1}
       onKeyDown={onKeyDown}
       className={cn(
-        "border-border bg-surface text-text shadow-card absolute top-full right-0 z-50 mt-2 max-w-[calc(100vw-2rem)] min-w-52 rounded-md border p-1 outline-none",
+        "border-border bg-surface text-text shadow-lift absolute top-full right-0 z-50 mt-2 max-w-[calc(100vw-2rem)] min-w-56 rounded-xl border p-1.5 outline-none",
         className,
       )}
     >
@@ -192,7 +192,7 @@ export function DropdownContent({
 }
 
 const itemClass =
-  "focus:bg-surface-2 [&_svg]:text-muted flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-sm px-3 text-left text-sm outline-none [&_svg]:size-4";
+  "focus:bg-surface-2 [&_svg]:text-muted flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md px-3 text-left text-sm font-medium outline-none [&_svg]:size-4";
 
 /**
  * One choice in the menu: a link when it has `href`, otherwise a button that

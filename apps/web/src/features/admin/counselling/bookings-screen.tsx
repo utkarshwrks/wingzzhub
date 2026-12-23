@@ -57,7 +57,7 @@ export const BOOKING_COLUMNS: Column<AdminBooking>[] = [
   {
     id: "email",
     header: "Email",
-    cell: (b) => <span className="break-all">{b.student_email}</span>,
+    cell: (b) => <span className="break-words">{b.student_email}</span>,
   },
   { id: "phone", header: "Phone", cell: (b) => b.student_phone ?? "—" },
   { id: "trainer", header: "Trainer", cell: (b) => b.trainer_name },

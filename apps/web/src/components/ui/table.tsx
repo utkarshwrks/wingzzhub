@@ -67,13 +67,16 @@ export function DataTable<T>({
             key={rowKey(row)}
             data-row-key={rowKey(row)}
             tabIndex={-1}
-            className={cn("border-border bg-surface rounded-lg border p-4", rowClassName?.(row))}
+            className={cn(
+              "border-border bg-surface shadow-card rounded-xl border p-4",
+              rowClassName?.(row),
+            )}
           >
             {/* A link in the card's title is the way into the row: give it a full-height target. */}
             <div className="min-w-0 font-semibold break-words [&_a]:inline-flex [&_a]:min-h-11 [&_a]:min-w-11 [&_a]:items-center">
               {primary?.cell(row)}
             </div>
-            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+            <dl className="border-border mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-t pt-3 text-sm">
               {rest.map((column) => (
                 <div key={column.id} className="contents">
                   <dt className="text-muted">{column.header}</dt>
@@ -86,17 +89,17 @@ export function DataTable<T>({
         ))}
       </ul>
 
-      <div className="border-border bg-surface hidden overflow-x-auto rounded-lg border md:block">
+      <div className="border-border bg-surface shadow-card hidden overflow-x-auto rounded-xl border md:block">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
-            <tr className="border-border text-muted border-b text-left">
+            <tr className="border-border bg-surface-2/60 text-muted border-b text-left text-xs tracking-wider uppercase">
               {columns.map((column) => (
                 <th
                   key={column.id}
                   scope="col"
                   className={cn(
-                    "px-4 py-3 font-medium whitespace-nowrap",
+                    "px-4 py-3 font-semibold whitespace-nowrap",
                     column.align === "right" && "text-right",
                   )}
                 >
@@ -116,7 +119,7 @@ export function DataTable<T>({
                 key={rowKey(row)}
                 data-row-key={rowKey(row)}
                 tabIndex={-1}
-                className={cn("hover:bg-surface-2", rowClassName?.(row))}
+                className={cn("hover:bg-surface-2 transition-colors", rowClassName?.(row))}
               >
                 {columns.map((column) => (
                   <td

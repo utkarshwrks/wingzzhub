@@ -85,13 +85,15 @@ export function DialogContent({
           }
         }}
         className={cn(
-          "safe-bottom border-border bg-surface text-text shadow-card fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-xl border p-5 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl",
+          "safe-bottom border-border bg-surface text-text shadow-lift fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] overflow-y-auto rounded-t-2xl border p-5 sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-full sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:p-6",
           className,
         )}
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <Primitive.Title className="text-lg font-semibold">{title}</Primitive.Title>
+            <Primitive.Title className="font-display text-xl font-semibold">
+              {title}
+            </Primitive.Title>
             {description ? (
               <Primitive.Description className="text-muted mt-1 text-sm">
                 {description}
@@ -100,7 +102,7 @@ export function DialogContent({
           </div>
           <Primitive.Close
             aria-label="Close"
-            className="tap-target text-muted hover:bg-surface-2 -mt-2 -mr-2 inline-flex items-center justify-center rounded-md"
+            className="tap-target text-muted hover:bg-surface-2 hover:text-text -mt-2 -mr-2 inline-flex items-center justify-center rounded-full"
           >
             <X className="size-5" aria-hidden="true" />
           </Primitive.Close>

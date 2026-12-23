@@ -35,13 +35,14 @@ export function LinkTabs({
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "text-muted hover:text-text -mb-px flex min-h-11 items-center gap-2 border-b-2 border-transparent px-3 text-sm font-medium",
-                  active && "border-accent text-text",
+                  "text-muted hover:text-text -mb-px flex min-h-11 items-center gap-2 border-b-2 border-transparent px-3.5 text-sm font-semibold",
+                  active &&
+                    "border-accent text-text [&>span]:bg-accent-soft [&>span]:text-on-accent-soft",
                 )}
               >
                 {tab.label}
                 {tab.count !== undefined ? (
-                  <span className="bg-surface-2 rounded-full px-2 text-xs tabular-nums">
+                  <span className="bg-surface-2 rounded-full px-2 py-0.5 text-xs tabular-nums">
                     {tab.count}
                   </span>
                 ) : null}

@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 
+import { decideRoute } from "@/lib/routing";
 import { buildCsp, parseOrigins } from "@/lib/security";
 
 /**
@@ -8,16 +9,15 @@ import { buildCsp, parseOrigins } from "@/lib/security";
  *
  * 1. Sets a per-request Content Security Policy with a nonce.
  * 2. Refreshes the session and rewrites the httpOnly session cookies.
- * 3. Sends signed-out visitors to the login page.
- * 4. When the login page is opened, nudges the API so that a host which
- *    stops idle services has it running by the time the form is submitted.
+ * 3. Sends signed-out visitors to the login page, except at "/", where they
+ *    are shown the public landing page (the rules are in `lib/routing.ts`).
+ * 4. When the landing or login page is opened, nudges the API so that a host
+ *    which stops idle services has it running by the time the form is
+ *    submitted.
  *
  * This is a convenience gate only. The real permission checks are in the API,
  * which is asked again on every page render and every data request.
  */
-
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/auth/"];
-const SIGNED_OUT_ONLY = ["/login", "/signup", "/forgot-password"];
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -25,11 +25,6 @@ const COOKIE_OPTIONS = {
   sameSite: "lax",
   path: "/",
 } as const;
-
-function isPublic(pathname: string): boolean {
-  if (process.env.DESIGN_PREVIEW === "1" && pathname.startsWith("/design")) return true;
-  return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p));
-}
 
 /** Ask the API's health address, without waiting for or using the answer. */
 function wakeApi(event: NextFetchEvent): void {
@@ -91,20 +86,26 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 
   const { pathname } = request.nextUrl;
   const isApi = pathname.startsWith("/api/");
-  if (pathname === "/login" && request.method === "GET" && !signedIn) wakeApi(event);
-
-  let redirectTo: URL | null = null;
-  if (!signedIn && !isApi && !isPublic(pathname)) {
-    redirectTo = new URL("/login", request.url);
-    if (pathname !== "/") redirectTo.searchParams.set("next", pathname);
-  } else if (signedIn && SIGNED_OUT_ONLY.includes(pathname)) {
-    redirectTo = new URL("/", request.url);
+  if ((pathname === "/login" || pathname === "/") && request.method === "GET" && !signedIn) {
+    wakeApi(event);
   }
 
-  if (redirectTo) {
-    const redirect = NextResponse.redirect(redirectTo);
-    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
-    response = redirect;
+  const route = decideRoute({
+    pathname,
+    signedIn,
+    designPreview: process.env.DESIGN_PREVIEW === "1",
+  });
+  if (route.kind !== "continue") {
+    const target = new URL(route.path, request.url);
+    let replaced: NextResponse;
+    if (route.kind === "redirect") {
+      if (route.next) target.searchParams.set("next", route.next);
+      replaced = NextResponse.redirect(target);
+    } else {
+      replaced = NextResponse.rewrite(target, { request: { headers: requestHeaders } });
+    }
+    for (const cookie of response.cookies.getAll()) replaced.cookies.set(cookie);
+    response = replaced;
   }
 
   response.headers.set("Content-Security-Policy", csp);

@@ -1,15 +1,13 @@
 import { CloudOff, Lock, SearchX } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import type { ApiErrorKind } from "@/lib/api/errors";
 import { cn, pointTo } from "@/lib/utils";
 
 const isMany = (what: string) => pointTo(what).startsWith("these ");
 
-export function Skeleton({ className }: { className?: string }) {
-  return (
-    <div aria-hidden="true" className={cn("bg-surface-2 animate-pulse rounded-md", className)} />
-  );
+export function Skeleton({ className, style }: { className?: string; style?: CSSProperties }) {
+  return <div aria-hidden="true" className={cn("skeleton rounded-md", className)} style={style} />;
 }
 
 interface StateProps {
@@ -36,12 +34,14 @@ export function EmptyState({
   return (
     <div className={cn("flex flex-col items-center gap-2 px-4 py-10 text-center", className)}>
       {icon ? (
-        <div className="bg-surface-2 text-muted mb-1 flex size-12 items-center justify-center rounded-full [&_svg]:size-6">
+        <div className="bg-accent-soft text-on-accent-soft ring-accent/15 mb-2 flex size-14 items-center justify-center rounded-full ring-8 [&_svg]:size-6">
           {icon}
         </div>
       ) : null}
-      <Heading className="text-lg font-semibold">{title}</Heading>
-      {description ? <p className="text-muted max-w-sm text-sm">{description}</p> : null}
+      <Heading className="font-display text-xl font-semibold">{title}</Heading>
+      {description ? (
+        <p className="text-muted max-w-sm text-sm text-pretty">{description}</p>
+      ) : null}
       {action ? <div className="mt-3">{action}</div> : null}
     </div>
   );

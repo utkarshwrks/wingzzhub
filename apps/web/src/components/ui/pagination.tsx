@@ -55,9 +55,9 @@ export function Pagination({ page, pageSize, total, href, onPage }: PaginationPr
   };
 
   return (
-    <nav aria-label="Pages" className="flex items-center justify-between gap-3">
+    <nav aria-label="Pages" className="flex items-center justify-between gap-3 pt-1">
       {control(page - 1, "Previous", "prev")}
-      <p className="text-muted text-sm" aria-live="polite">
+      <p className="text-muted text-sm tabular-nums" aria-live="polite">
         {from}–{to} of {total}
       </p>
       {control(page + 1, "Next", "next")}

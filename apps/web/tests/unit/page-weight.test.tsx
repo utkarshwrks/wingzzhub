@@ -127,15 +127,15 @@ describe("the primitives still take a caller's override", () => {
     const tall = classes(screen.getByRole("button", { name: "Tall small" }));
     expect(tall).toContain("h-11");
     expect(tall).not.toContain("h-9");
-    expect(tall).toEqual(expect.arrayContaining(["touch-target", "px-3", "text-sm"]));
+    expect(tall).toEqual(expect.arrayContaining(["touch-target", "px-3.5", "text-sm"]));
 
     const inline = classes(screen.getByRole("button", { name: "Inline link" }));
     expect(inline).toEqual(expect.arrayContaining(["h-auto", "p-0", "text-base", "text-accent"]));
     expect(inline).not.toContain("h-11");
-    expect(inline).not.toContain("px-4");
+    expect(inline).not.toContain("px-5");
 
     expect(classes(screen.getByRole("button", { name: "Plain" }))).toEqual(
-      expect.arrayContaining(["h-11", "px-4", "text-base", "bg-primary", "text-on-primary"]),
+      expect.arrayContaining(["h-11", "px-5", "text-base", "bg-primary", "text-on-primary"]),
     );
   });
 

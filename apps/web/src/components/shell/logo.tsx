@@ -18,9 +18,15 @@ export function Logo({
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       {/* eslint-disable-next-line @next/next/no-img-element -- see above: fixed small file, no resizing needed */}
-      <img src={logo.src} alt="" width={size} height={size} className="rounded-full" />
+      <img
+        src={logo.src}
+        alt=""
+        width={size}
+        height={size}
+        className="ring-border rounded-full ring-1"
+      />
       {withName ? (
-        <span className="text-lg font-bold tracking-tight">
+        <span className="font-display text-xl leading-none font-semibold">
           WINGZ<span className="text-accent">Hub</span>
         </span>
       ) : null}

@@ -62,8 +62,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={toast.id}
             role={toast.tone === "danger" ? "alert" : "status"}
             className={cn(
-              "bg-surface text-text shadow-card pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-md border p-3 text-sm",
-              toast.tone === "danger" ? "border-danger" : "border-success",
+              "bg-surface text-text shadow-lift motion-safe:animate-rise pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl border py-2.5 pr-2 pl-4 text-sm font-medium",
+              toast.tone === "danger" ? "border-danger/50" : "border-success/50",
             )}
           >
             {toast.tone === "danger" ? (
@@ -76,7 +76,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => dismiss(toast.id)}
               aria-label="Dismiss"
-              className="text-muted hover:bg-surface-2 inline-flex size-9 items-center justify-center rounded-md"
+              className="text-muted hover:bg-surface-2 hover:text-text touch-target inline-flex size-9 shrink-0 items-center justify-center rounded-full"
             >
               <X className="size-4" aria-hidden="true" />
             </button>

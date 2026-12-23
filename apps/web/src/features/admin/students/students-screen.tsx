@@ -52,7 +52,7 @@ const COLUMNS: Column<Student>[] = [
     id: "contact",
     header: "Contact",
     cell: (s) => (
-      <span className="break-all">
+      <span className="break-words">
         {s.email}
         {s.phone ? <span className="text-muted block">{s.phone}</span> : null}
       </span>

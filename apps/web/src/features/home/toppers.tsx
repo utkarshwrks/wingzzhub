@@ -13,14 +13,17 @@ export function Toppers({ quizzes }: { quizzes: QuizToppers[] }) {
   if (withToppers.length === 0) return null;
   return (
     <section aria-labelledby="toppers">
-      <h2 id="toppers" className="mb-3 flex items-center gap-2 text-lg font-semibold">
+      <h2 id="toppers" className="mb-3 flex items-center gap-2 text-xl font-semibold">
         <Trophy className="text-accent size-5" aria-hidden="true" />
         Last week&apos;s toppers
       </h2>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {withToppers.map((quiz) => (
-          <li key={quiz.quiz_id} className="border-border bg-surface rounded-lg border p-4">
-            <h3 className="font-semibold break-words">{quiz.quiz_title}</h3>
+          <li
+            key={quiz.quiz_id}
+            className="border-border bg-surface shadow-card rounded-xl border p-4 sm:p-5"
+          >
+            <h3 className="text-lg leading-snug font-bold break-words">{quiz.quiz_title}</h3>
             <p className="text-muted text-sm">
               {quiz.course_title}
               {quiz.level ? ` · ${LEVEL_LABEL[quiz.level]}` : ""}
@@ -31,7 +34,7 @@ export function Toppers({ quizzes }: { quizzes: QuizToppers[] }) {
                   key={`${topper.rank}-${topper.display_name}-${topper.time_seconds}`}
                   className="flex items-baseline gap-3 text-sm"
                 >
-                  <span className="text-muted w-5 shrink-0 font-semibold tabular-nums">
+                  <span className="bg-accent-soft text-on-accent-soft flex size-6 shrink-0 items-center justify-center self-center rounded-full text-xs font-bold tabular-nums">
                     {topper.rank}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-medium">{topper.display_name}</span>

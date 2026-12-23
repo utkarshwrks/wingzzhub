@@ -314,7 +314,7 @@ const COLUMNS: Column<Member>[] = [
       </span>
     ),
   },
-  { id: "email", header: "Email", cell: (m) => <span className="break-all">{m.email}</span> },
+  { id: "email", header: "Email", cell: (m) => <span className="break-words">{m.email}</span> },
   {
     id: "role",
     header: "Role",

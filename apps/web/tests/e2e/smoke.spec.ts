@@ -3,10 +3,28 @@ import { expect, test } from "@playwright/test";
 
 const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
-test("a signed-out visitor is sent to the login page, which works and is accessible", async ({
+test("a signed-out visitor sees the public landing page, which is accessible", async ({ page }) => {
+  // The entrance animations fade content in; measure contrast on the settled page.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  // The address stays "/": the landing page is shown there, not redirected to.
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Find your voice.");
+  await expect(page.getByRole("heading", { level: 2, name: "What you can learn" })).toBeVisible();
+
+  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
+  expect(results.violations).toEqual([]);
+
+  // Its own file address is never served: it goes back to the front door.
+  await page.goto("/welcome");
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("the landing page leads to the login page, which works and is accessible", async ({
   page,
 }) => {
   await page.goto("/");
+  await page.getByRole("banner").getByRole("link", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
   await expect(page.getByLabel("Email")).toBeVisible();

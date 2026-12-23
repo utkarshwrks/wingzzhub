@@ -23,7 +23,10 @@ test.describe("sign-in", () => {
 
   /** The saved student session may be signed in; these tests start signed out. */
   async function startSignedOut(page: Page): Promise<void> {
-    await page.goto("/");
+    // The login page sends a signed-in browser on to its home; a signed-out
+    // one stays. ("/" no longer tells them apart: signed out, it is the public
+    // landing page.)
+    await page.goto("/login");
     if (!new URL(page.url()).pathname.startsWith("/login")) await signOut(page);
     await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
   }

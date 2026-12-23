@@ -3,7 +3,7 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react
 import { cn } from "@/lib/utils";
 
 const controlClasses =
-  "h-11 w-full rounded-md border border-border-strong bg-surface px-3 text-base text-text placeholder:text-muted disabled:opacity-60 aria-[invalid=true]:border-danger";
+  "h-11 w-full rounded-md border border-border-strong bg-surface px-3 text-base text-text shadow-[inset_0_1px_2px_rgb(0_0_0/0.04)] transition-colors placeholder:text-muted hover:border-text focus:border-accent disabled:cursor-not-allowed disabled:bg-surface-2 disabled:opacity-60 disabled:hover:border-border-strong aria-[invalid=true]:border-danger";
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input className={cn(controlClasses, className)} {...props} />;
@@ -30,7 +30,7 @@ interface FieldProps {
 export function Field({ id, label, hint, error, optional, children, className }: FieldProps) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className="text-text text-sm font-medium">
+      <label htmlFor={id} className="text-text text-sm font-semibold">
         {label}
         {optional ? <span className="text-muted font-normal"> (optional)</span> : null}
       </label>

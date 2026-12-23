@@ -41,7 +41,7 @@ const COLUMNS: Column<GeneralUser>[] = [
       </span>
     ),
   },
-  { id: "email", header: "Email", cell: (u) => <span className="break-all">{u.email}</span> },
+  { id: "email", header: "Email", cell: (u) => <span className="break-words">{u.email}</span> },
   { id: "phone", header: "Phone", cell: (u) => u.phone ?? "—" },
   { id: "joined", header: "Signed up", cell: (u) => formatDate(u.created_at) },
 ];

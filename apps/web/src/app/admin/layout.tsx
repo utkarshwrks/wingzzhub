@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { QueryProvider } from "@/app/providers";
 import { AppShell } from "@/components/shell/app-shell";
 import { ADMIN_NAV, TRAINER_NAV } from "@/components/shell/nav";
+import { ShellSkeleton } from "@/components/shell/shell-skeleton";
 import { requireMe } from "@/lib/auth/guard";
 
 /**
@@ -17,7 +18,7 @@ import { requireMe } from "@/lib/auth/guard";
  * screens are rendered or linked for them. The API enforces the same rules
  * again on every request.
  */
-export default async function AdminLayout({ children }: { children: ReactNode }) {
+async function AdminFrame({ children }: { children: ReactNode }) {
   const me = await requireMe();
   if (me.role !== "admin" && me.role !== "trainer") notFound();
   const admin = me.role === "admin";
@@ -28,8 +29,22 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       homeHref={admin ? "/admin" : "/admin/reviews"}
       area={admin ? "Admin" : "Trainer"}
       navLabel={admin ? "Admin sections" : "Trainer sections"}
+      wide
     >
       <QueryProvider>{children}</QueryProvider>
     </AppShell>
+  );
+}
+
+/**
+ * The outline of the frame is sent at once; the real one, with its menu,
+ * replaces it only after the role check above has passed. The outline holds
+ * no admin link, label or data.
+ */
+export default function AdminLayout({ children }: { children: ReactNode }) {
+  return (
+    <Suspense fallback={<ShellSkeleton />}>
+      <AdminFrame>{children}</AdminFrame>
+    </Suspense>
   );
 }

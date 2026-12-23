@@ -4,11 +4,13 @@ import type { ReactNode } from "react";
 
 import { ToastProvider } from "@/components/ui/toast";
 
+import { display, sans } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "WINGZHub", template: "%s · WINGZHub" },
-  description: "The learning platform of WINGZ Academy.",
+  description:
+    "WINGZ Academy's learning platform: spoken English, communication and placement preparation.",
   icons: { icon: "/favicon.png", apple: "/apple-icon.png" },
   robots: { index: false, follow: false },
 };
@@ -17,8 +19,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#18181b" },
+    { media: "(prefers-color-scheme: light)", color: "#fbf6ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#131120" },
   ],
 };
 
@@ -28,7 +30,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const theme = saved === "dark" || saved === "light" ? saved : undefined;
 
   return (
-    <html lang="en-IN" data-theme={theme} suppressHydrationWarning>
+    <html
+      lang="en-IN"
+      data-theme={theme}
+      className={`${sans.variable} ${display.variable}`}
+      suppressHydrationWarning
+    >
       <body>
         <ToastProvider>{children}</ToastProvider>
       </body>

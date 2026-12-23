@@ -8,7 +8,9 @@ import { pointTo } from "@/lib/utils";
 
 import { Alert } from "./alert";
 import { Button } from "./button";
-import { EmptyState, LoadProblem, Skeleton } from "./state";
+import { CardSkeleton } from "./page-skeleton";
+import { SlowNotice } from "./slow-notice";
+import { EmptyState, LoadProblem } from "./state";
 
 interface QueryStateProps<T> {
   query: UseQueryResult<T>;
@@ -40,11 +42,14 @@ export function QueryState<T>({
   if (query.isPending) {
     return (
       loading ?? (
-        <div role="status" aria-label={`Loading ${what}`} className="flex flex-col gap-3">
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-          <Skeleton className="h-16 w-full" />
-        </div>
+        <>
+          <div role="status" aria-label={`Loading ${what}`} className="flex flex-col gap-3">
+            <CardSkeleton />
+            <CardSkeleton />
+            <CardSkeleton />
+          </div>
+          <SlowNotice className="mt-3" />
+        </>
       )
     );
   }
