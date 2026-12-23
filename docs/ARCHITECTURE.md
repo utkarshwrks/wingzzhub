@@ -62,7 +62,7 @@ Interactive screens (the add-student form, blocking a student) call the same API
 | --- | --- | --- |
 | `user` | Self sign-up (email + password, or Google). Email must be confirmed | Use features open to "all logged-in users" |
 | `student` | Created by an admin with a temporary password, which must be changed at first sign-in | Use their enrolled courses and enrolled-only features, on up to 2 devices |
-| `trainer` | Promoted by an admin | Staff reads (content, submissions). Phase 2 screens |
+| `trainer` | Added by an admin in Team | Reviews resumes and LinkedIn profiles, runs their own counselling sessions, reviews and approves question bank content. Nothing else under `/admin` |
 | `admin` | Promoted in the database | Everything under `/admin` |
 
 A role is a column in `app.profiles`. It is never read from the token or from sign-up metadata, and a database trigger stops anyone but an admin from changing it.
@@ -79,12 +79,29 @@ Migrations, in order:
 | --- | --- |
 | `…000100_foundation.sql` | schema, the `wingz_api` role, `profiles`, role helpers, the trigger that creates a profile for each new auth user |
 | `…000200_catalog.sql` | `courses`, `course_modules`, `lessons`, `lesson_assets`, `lesson_progress`, `enrollments`, `payments`, fee summary views |
-| `…000300_learning_services.sql` | quizzes (answer keys in their own table), submissions, library, counselling slots and bookings, companies, question bank, AI sessions |
+| `…000300_learning_services.sql` | quizzes (answer keys in their own table), submissions, library, and first-draft tables for counselling, companies, the question bank and AI sessions (replaced in Phase 3) |
 | `…000400_access_and_audit.sql` | `feature_access`, devices, `audit_log`, `access_log`, `security_flags`, idempotency keys |
 | `…000500_row_level_security.sql` | RLS switched on for every table, every policy, every grant |
 | `…000600_seed_catalog.sql` | the 5 courses and 30 topics that used to be hard-coded in `src/data/pages.js`, and default feature access |
 
-The schema covers all three phases now, so later phases add screens and endpoints rather than reshaping tables.
+Phase 2 (`20261224000101` to `…111`): direct uploads and their type rules, content publishing and ordering, server-side quiz timing and scoring, leaderboard, student and team management, fees, reviews, library, audit additions, and the fixes from the first security review.
+
+Phase 3 (`20261225000201` to `…206`, then `20261226000302` to `…305`):
+
+| File | Contents |
+| --- | --- |
+| `…201_phase3_settings.sql` | `settings` (bounded numbers admins can change), `service_keys` for the email worker. Drops the seven empty first-draft tables |
+| `…202_email_outbox.sql` | `email_outbox` and the claim / mark functions |
+| `…203_counselling.sql` | `trainer_profiles`, `trainer_availability` and exceptions (India wall-clock), `bookings` (UTC) with exclusion constraints that make double booking impossible, and the booking functions |
+| `…204_question_bank.sql` | `companies`, `company_rounds`, `questions` (draft, approved, rejected), `question_progress`, import and review functions |
+| `…205_ai_practice.sql` | `extempore_topics`, `ai_sessions`, `ai_turns`, `ai_usage` and the daily-limit functions |
+| `…206_phase3_privileges.sql` | grants for the above |
+| `…302_ai_fixes.sql` | database-side caps on model calls and the academy-wide daily count |
+| `…303_counselling_fixes.sql` | daily booking cap, cross-role clash check, release of a blocked student's sessions, the meeting-link rule, outbox retention |
+| `…304_policies_once_per_statement.sql` | policies check the caller's role once per statement instead of once per row (same rules, much faster) |
+| `…305_reschedule_and_limits.sql` | a move does not count against the upcoming limit |
+
+Business rules that must hold under concurrency (one quiz attempt, one booking per slot, daily limits, payment idempotency) live in database functions and constraints, not in the API or the browser. The API maps their error codes (`WZxxx`) to responses in `app/core/errors.py`.
 
 Two things the old app got wrong are fixed in the schema itself:
 
@@ -100,10 +117,19 @@ apps/api/app
   core/          config, errors, logging, token verification, rate limits,
                  database pool, media tokens, request middleware
   auth/          context.py: the shared "who is calling and may they" dependencies
-  integrations/  Supabase Auth admin calls, R2 storage
-  modules/       one file per area: health, me, catalog, quizzes,
-                 admin_students, admin_features
+  integrations/  Supabase Auth admin calls, R2 storage, email senders,
+                 AI providers (Groq, Gemini, a scripted one for tests)
+  modules/       one file per area: health, me, devices, catalog, uploads,
+                 quizzes, leaderboard, fees, reviews, library, counselling,
+                 companies (guides and question bank), ai_practice, and the
+                 admin_* and staff_* files for the screens behind them
+scripts/         migrate, export_openapi, import_question_bank, send_outbox,
+                 backup_db, restore_db, migrate_old_data, load_test
 ```
+
+Route prefixes say who may call: `/admin/*` is admins only, `/staff/*` is admins and trainers, everything else is for the signed-in user and is checked against feature access, enrolment and, for paid content, the student's current device.
+
+Three things run outside a request: the email outbox sender (a loop in the API, or `scripts/send_outbox.py` on a schedule), the daily encrypted backup (`.github/workflows/backup.yml`), and the stale-upload sweep (piggybacks on admin requests).
 
 Each module owns its routes, its request and response models and its SQL. Modules do not import each other. Writes that touch several tables run in the request's single transaction, so they succeed or fail together. Lists are paginated with a capped page size. Creating a student is idempotent (an `Idempotency-Key` header), so a double tap on a slow connection cannot create two accounts.
 
@@ -163,12 +189,13 @@ cd apps/web && pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e
 
 API tests start their own throwaway Postgres and never contact Supabase. The web end-to-end test runs the production build with placeholder settings and needs no backend.
 
-## Not built yet
+## Not connected yet
 
-Phase 1 is the foundation. These are designed (the tables and, where noted, the API exist) but have no screens or are not connected:
+Everything in the three phases is built and tested locally. These wait for accounts, keys or a decision, and are listed with their state in [PROGRESS.md](PROGRESS.md):
 
-- **Lessons, quizzes, library, reviews, fees for students.** Tables exist; the student pages show an honest "coming soon".
-- **File storage.** The API can issue signed media links and has tests for them against a fake store, but no R2 bucket is connected and there is no upload endpoint yet.
-- **Recording payments, editing content.** Tables and policies exist; admin screens come in Phase 2.
-- **Trainer screens.**
-- **CAPTCHA and Google sign-in** are coded but switched off until their keys are set (see DECISIONS.md, "To switch on").
+- **Cloudflare R2.** Uploads, playback and backups are tested against an in-memory store and a local S3-compatible server only.
+- **Email.** Sign-up and reset emails need a provider on the Supabase project; booking emails wait in the outbox until `RESEND_API_KEY` or SMTP is set.
+- **AI practice.** Shows "Coming soon" until `GROQ_API_KEY` is set. Never run against a real provider.
+- **CAPTCHA, Google sign-in, error tracking.** Coded, off until their keys are set (see DECISIONS.md, "To switch on").
+- **Hosting.** Nothing is deployed. See [DEPLOYMENT.md](DEPLOYMENT.md).
+- **The old data.** The migration script is tested on a copy rebuilt from the old code; the real dump has not been seen.
