@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
-import { LibraryScreen, isLibraryKind } from "@/features/admin/library/library-screen";
+import { isLibraryKind } from "@/features/admin/library/kinds";
+import { LibraryScreen } from "@/features/admin/library/library-screen";
 import { requireAdmin } from "@/features/admin/require-role";
 
 export const metadata: Metadata = { title: "Library" };

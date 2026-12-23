@@ -17,7 +17,6 @@ import { EmptyState } from "@/components/ui/state";
 import { LinkTabs } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import { api, unwrap } from "@/lib/api/client";
-import type { components } from "@/lib/api/schema";
 
 import { applyFieldErrors, messageOf } from "../content/shared/api-errors";
 import { TextField, TextareaField } from "../content/shared/fields";
@@ -27,22 +26,12 @@ import { ReorderList } from "../content/shared/reorder-list";
 import { hostOf, isHttpsUrl, safeExternalHref } from "../content/shared/url";
 import { useOptimistic } from "../content/shared/use-optimistic";
 
-export type LibraryItem = components["schemas"]["AdminLibraryItem"];
-export type LibraryKind = LibraryItem["kind"];
+import { LIBRARY_KINDS, libraryHref, type LibraryItem, type LibraryKind } from "./kinds";
 
-export const LIBRARY_KINDS: { value: LibraryKind; label: string; one: string }[] = [
-  { value: "newsletter", label: "Newsletters", one: "newsletter" },
-  { value: "article", label: "Articles", one: "article" },
-  { value: "youtube", label: "YouTube", one: "YouTube channel" },
-  { value: "novel", label: "Novels", one: "novel" },
-];
-
-export function isLibraryKind(value: string | undefined): value is LibraryKind {
-  return LIBRARY_KINDS.some((kind) => kind.value === value);
-}
-
-export const libraryHref = (kind: LibraryKind) =>
-  kind === "newsletter" ? "/admin/library" : `/admin/library?kind=${kind}`;
+// Kept here for the client code that already imports them from this file.
+// Server files must import them from "./kinds".
+export { LIBRARY_KINDS, isLibraryKind, libraryHref } from "./kinds";
+export type { LibraryItem, LibraryKind } from "./kinds";
 
 const libraryKey = ["admin", "library"] as const;
 
@@ -185,7 +174,7 @@ export function LibraryScreen({ kind }: { kind: LibraryKind }) {
         empty={
           <EmptyState
             icon={<Library aria-hidden="true" />}
-            title={`No ${meta.label.toLowerCase()} yet`}
+            title={`No ${meta.value === "youtube" ? "YouTube channels" : meta.label.toLowerCase()} yet`}
             description="Add a title and an https link. It appears in the students' library at once."
             action={<Button onClick={() => setForm({ item: null })}>Add {meta.one}</Button>}
           />
