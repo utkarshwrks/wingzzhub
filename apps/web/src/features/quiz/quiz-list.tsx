@@ -24,25 +24,31 @@ export const QUIZ_STATUS: Record<Status, { label: string; tone: BadgeProps["tone
 function QuizAction({ quiz }: { quiz: QuizListItem }) {
   const primary = buttonVariants({ variant: "primary", block: true });
   const secondary = buttonVariants({ variant: "secondary", block: true });
-  const name = <span className="sr-only">: {quiz.title}</span>;
+  // One name, written whole ("Start quiz: Grammar"): hidden text beside the
+  // label is read with a gap before the colon.
+  const named = (label: string) => `${label}: ${quiz.title}`;
   switch (quiz.status) {
     case "live":
       return (
-        <Link href={`/quizzes/${quiz.id}`} className={primary}>
-          Start quiz{name}
+        <Link href={`/quizzes/${quiz.id}`} className={primary} aria-label={named("Start quiz")}>
+          Start quiz
         </Link>
       );
     case "in_progress":
       return (
-        <Link href={`/quizzes/${quiz.id}`} className={primary}>
-          Continue quiz{name}
+        <Link href={`/quizzes/${quiz.id}`} className={primary} aria-label={named("Continue quiz")}>
+          Continue quiz
         </Link>
       );
     case "submitted":
     case "time_over":
       return (
-        <Link href={`/quizzes/${quiz.id}/result`} className={secondary}>
-          View result{name}
+        <Link
+          href={`/quizzes/${quiz.id}/result`}
+          className={secondary}
+          aria-label={named("View result")}
+        >
+          View result
         </Link>
       );
     case "upcoming":
@@ -91,7 +97,7 @@ export function QuizList({ quizzes }: { quizzes: QuizListItem[] }) {
     );
   }
   return (
-    <ul className="grid gap-3 sm:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {quizzes.map((quiz) => {
         const status = QUIZ_STATUS[quiz.status];
         return (

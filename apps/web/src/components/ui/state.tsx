@@ -2,7 +2,9 @@ import { CloudOff, Lock, SearchX } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { ApiErrorKind } from "@/lib/api/errors";
-import { cn } from "@/lib/utils";
+import { cn, pointTo } from "@/lib/utils";
+
+const isMany = (what: string) => pointTo(what).startsWith("these ");
 
 export function Skeleton({ className }: { className?: string }) {
   return (
@@ -50,8 +52,8 @@ export function LoadProblem({
     return (
       <EmptyState
         icon={<SearchX aria-hidden="true" />}
-        title={`We could not find that ${what}`}
-        description="It may have been removed, or the link may be wrong."
+        title={`We could not find ${pointTo(what, true)}`}
+        description={`${isMany(what) ? "They" : "It"} may have been removed, or the link may be wrong.`}
         action={action}
       />
     );
@@ -60,7 +62,7 @@ export function LoadProblem({
     return (
       <EmptyState
         icon={<Lock aria-hidden="true" />}
-        title={`You do not have access to this ${what}`}
+        title={`You do not have access to ${pointTo(what)}`}
         description="If you think this is a mistake, please contact WINGZ Academy."
         action={action}
       />
@@ -69,7 +71,7 @@ export function LoadProblem({
   return (
     <EmptyState
       icon={<CloudOff aria-hidden="true" />}
-      title={`We could not load this ${what}`}
+      title={`We could not load ${pointTo(what)}`}
       description="This is a problem on our side or with your connection. Nothing is lost. Please try again."
       action={action}
     />

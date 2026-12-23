@@ -223,6 +223,15 @@
   min-width: 2.75rem;
 }
 
+@utility touch-target {
+  /* On phones (a finger, or a narrow screen) every control is at least 44 by
+     44 px to hit. With a mouse on a wide screen the compact size stays. */
+  @media (pointer: coarse), (width < 40rem) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
 @utility safe-bottom {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }

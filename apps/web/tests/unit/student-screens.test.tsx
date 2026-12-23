@@ -312,7 +312,7 @@ describe("LinkedIn review", () => {
     fireEvent.change(input, { target: { value: "http://example.com/me" } });
     fireEvent.click(screen.getByRole("button", { name: /Send for review/ }));
     await waitFor(() => expect(input).toHaveAttribute("aria-invalid", "true"));
-    expect(screen.getByText(/starting with https:\/\/www.linkedin.com\//)).toBeInTheDocument();
+    expect(screen.getByText(/like https:\/\/www.linkedin.com\/in\/your-name/)).toBeInTheDocument();
     expect(input).toHaveAttribute("aria-describedby", "linkedin-url-error");
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
@@ -321,7 +321,7 @@ describe("LinkedIn review", () => {
   it("explains refusals in plain words", () => {
     expect(
       submissionProblem(new ApiError(409, { code: "too_many_pending", message: "x" })),
-    ).toMatch(/already have a submission waiting/);
+    ).toMatch(/^You already have 3 submissions waiting for review\./);
     expect(submissionProblem(new NetworkError())).toMatch(/Check your connection/);
   });
 });

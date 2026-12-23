@@ -9,6 +9,8 @@ import type { components } from "@/lib/api/schema";
 import type { CourseCard, Me } from "@/lib/api/server";
 import { cn, daysUntil, firstName, formatDate } from "@/lib/utils";
 
+import { lockedCopy } from "./access";
+import { plural } from "./format";
 import { Toppers } from "./toppers";
 
 type QuizToppers = components["schemas"]["QuizToppers"];
@@ -31,7 +33,7 @@ function AccessNote({ until }: { until: string | null }) {
     return (
       <Badge tone="warning">
         <CalendarClock aria-hidden="true" />
-        {days <= 0 ? "Ends today" : `${days} day${days === 1 ? "" : "s"} left`}
+        {days <= 0 ? "Ends today" : `${plural(days, "day")} left`}
       </Badge>
     );
   }
@@ -80,7 +82,7 @@ export function StudentHome({
           <h2 id="my-courses" className="mb-3 text-lg font-semibold">
             Your courses
           </h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {mine.map((e) => (
               <li key={e.course_id}>
                 <Link
@@ -92,7 +94,7 @@ export function StudentHome({
                     <span className="block truncate font-semibold">{e.course_title}</span>
                     <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className="text-muted text-sm">
-                        {bySlug.get(e.course_id)?.module_count ?? 0} topics
+                        {plural(bySlug.get(e.course_id)?.module_count ?? 0, "topic")}
                       </span>
                       <AccessNote until={e.access_until} />
                     </span>
@@ -145,7 +147,9 @@ export function StudentHome({
                     {state === "locked" ? (
                       <Badge>
                         <Lock aria-hidden="true" />
-                        Enrolled only
+                        {lockedCopy(feature, isEnrolled).notInCourse
+                          ? "Not in your course"
+                          : "Enrolled only"}
                       </Badge>
                     ) : null}
                   </span>

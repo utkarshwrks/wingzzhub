@@ -2,6 +2,7 @@ import { ApiError } from "@/lib/api/errors";
 import { UploadCancelled, type UploadOptions, type UploadResult } from "@/lib/uploads/upload";
 
 import type { Asset, FileKind } from "./data";
+import { notRealFileMessage } from "@/lib/uploads/problems";
 
 /**
  * The lesson editor's upload queue: files go up one after another, each one
@@ -102,8 +103,8 @@ export function describeUploadError(error: unknown, kind: FileKind): UploadProbl
     case "file_type_mismatch":
       return {
         code: error.code,
-        message:
-          "The file's content does not match its type, for example a file that was only renamed. Save or export it in the right format and choose it again.",
+        // The server read the file itself: a renamed file is not the real thing.
+        message: notRealFileMessage(kind),
         canRetry: false,
       };
     case "file_size_not_allowed":

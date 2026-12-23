@@ -31,7 +31,11 @@ export interface CountdownOptions {
   remainingSeconds: number;
   /** Called once, when the time reaches zero. */
   onExpire: () => void;
-  /** Called once, when `warnAt` seconds or fewer are left. */
+  /**
+   * Called once, when the time left goes from more than `warnAt` seconds to
+   * `warnAt` or fewer. Not called when the attempt starts (or is reopened)
+   * already at or under it: a one-minute quiz does not open with a warning.
+   */
   onWarn?: () => void;
   warnAt?: number;
   now?: MonotonicNow;
@@ -57,14 +61,16 @@ export function useCountdown({
     deadline.current = deadlineFrom(remainingSeconds, now());
     let warned = false;
     let expired = false;
+    let before = Math.max(0, Math.ceil(remainingSeconds));
     const tick = () => {
       if (deadline.current === null || expired) return;
       const seconds = secondsLeft(deadline.current, now());
       setLeft(seconds);
-      if (seconds <= warnAt && seconds > 0 && !warned) {
+      if (before > warnAt && seconds <= warnAt && seconds > 0 && !warned) {
         warned = true;
         callbacks.current.onWarn?.();
       }
+      before = seconds;
       if (seconds <= 0) {
         expired = true;
         callbacks.current.onExpire();

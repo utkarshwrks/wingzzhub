@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, ListChecks, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +22,8 @@ import { ReorderList } from "../content/shared/reorder-list";
 import { useOptimistic } from "../content/shared/use-optimistic";
 import { letter, quizKeys, type Question, type QuestionBody, type Quiz } from "./data";
 import { QuestionForm } from "./question-form";
+
+export const DISCARD_QUESTION = "Discard what you typed for this question?";
 
 const shorten = (text: string, max = 60) =>
   text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
@@ -62,6 +64,17 @@ export function QuestionsTab({ quiz }: { quiz: Quiz }) {
   const key = quizKeys.questions(quiz.id);
   const path = { quiz_id: quiz.id };
   const [form, setForm] = useState<{ question: Question | null } | null>(null);
+  // Whether the open question form holds text that has not been saved.
+  const typed = useRef(false);
+  const noteTyped = useCallback((dirty: boolean) => {
+    typed.current = dirty;
+  }, []);
+  /** Escape, a tap outside, the X and Cancel all come here: ask before throwing text away. */
+  const closeForm = () => {
+    if (typed.current && !window.confirm(DISCARD_QUESTION)) return;
+    typed.current = false;
+    setForm(null);
+  };
   const [needsRescore, setNeedsRescore] = useState(false);
   const started = quiz.attempt_count + quiz.preview_count > 0;
 
@@ -110,6 +123,7 @@ export function QuestionsTab({ quiz }: { quiz: Quiz }) {
     }
     await Promise.all([client.invalidateQueries({ queryKey: key }), refreshQuiz()]);
     toast.success(editing ? "Question saved." : "Question added.");
+    typed.current = false;
     setForm(null);
   };
 
@@ -210,7 +224,7 @@ export function QuestionsTab({ quiz }: { quiz: Quiz }) {
         )}
       </QueryState>
 
-      <Dialog open={form !== null} onOpenChange={(open) => (open ? undefined : setForm(null))}>
+      <Dialog open={form !== null} onOpenChange={(open) => (open ? undefined : closeForm())}>
         {form ? (
           <DialogContent
             title={form.question ? `Edit question ${form.question.position}` : "New question"}
@@ -220,6 +234,7 @@ export function QuestionsTab({ quiz }: { quiz: Quiz }) {
               question={form.question ?? undefined}
               hasAttempts={quiz.attempt_count > 0}
               onSubmit={save}
+              onDirtyChange={noteTyped}
             />
           </DialogContent>
         ) : null}

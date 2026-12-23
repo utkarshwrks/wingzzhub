@@ -29,6 +29,8 @@ import {
 } from "../format";
 import { adminKeys, type Schemas } from "../queries";
 
+import { MODE_LABEL, RECORDABLE_MODES } from "./filters";
+
 type Enrollment = Schemas["StudentEnrollment"];
 type Payment = Schemas["Payment"];
 
@@ -40,7 +42,7 @@ export function paymentSchema(today: string) {
       .trim()
       .regex(AMOUNT_PATTERN, "Enter the amount in rupees, for example 5000 or 5000.50.")
       .refine(isPositiveAmount, "The amount must be more than zero."),
-    mode: z.enum(["upi", "bank_transfer", "cash", "other"], "Choose how it was paid."),
+    mode: z.enum(RECORDABLE_MODES, "Choose how it was paid."),
     enrollment_id: z.string(),
     paid_on: z
       .string()
@@ -177,7 +179,7 @@ export function PaymentForm({
         </Alert>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Field id="pay-amount" label="Amount (₹)" error={message("amount")}>
           <Input
             id="pay-amount"
@@ -206,10 +208,11 @@ export function PaymentForm({
             aria-describedby={fieldDescribedBy("pay-mode", undefined, message("mode"))}
             {...register("mode")}
           >
-            <option value="upi">UPI</option>
-            <option value="bank_transfer">Bank transfer</option>
-            <option value="cash">Cash</option>
-            <option value="other">Other</option>
+            {RECORDABLE_MODES.map((mode) => (
+              <option key={mode} value={mode}>
+                {MODE_LABEL[mode]}
+              </option>
+            ))}
           </Select>
         </Field>
         <Field id="pay-course" label="For course" optional error={message("enrollment_id")}>

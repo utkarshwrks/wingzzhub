@@ -179,7 +179,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
       ) : null}
       {grant.isError ? <Alert tone="danger">{teamErrorMessage(grant.error)}</Alert> : null}
 
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Field id="invite-name" label="Full name" error={nameError}>
           <Input
             id="invite-name"

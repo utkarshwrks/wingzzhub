@@ -65,11 +65,17 @@ function FileOpenButton({ asset }: { asset: AssetInfo }) {
     }
   }
 
+  const openLabel = asset.kind === "pdf" ? "Open PDF" : "Open file";
   return (
     <div className="flex flex-col items-start gap-1.5 sm:items-end">
-      <Button variant="secondary" loading={busy} onClick={() => void open()}>
-        {asset.kind === "pdf" ? "Open PDF" : "Open file"}
-        <span className="sr-only">: {asset.title} (opens in a new tab)</span>
+      {/* One name, written whole: hidden text beside the label is read with a gap before the colon. */}
+      <Button
+        variant="secondary"
+        loading={busy}
+        aria-label={`${openLabel}: ${asset.title} (opens in a new tab)`}
+        onClick={() => void open()}
+      >
+        {openLabel}
       </Button>
       {problem ? (
         <p role="alert" className="text-danger text-sm font-medium">

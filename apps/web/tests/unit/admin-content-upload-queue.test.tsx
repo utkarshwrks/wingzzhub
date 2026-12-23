@@ -252,7 +252,13 @@ describe("upload helpers", () => {
       canRetry: false,
       message: expect.stringContaining("2 GB"),
     });
-    expect(refusal("file_type_mismatch").message).toMatch(/does not match its type/);
+    expect(refusal("file_type_mismatch").message).toBe(
+      "This file is not a real video. Choose an MP4 or WebM file.",
+    );
+    expect(
+      describeUploadError(new ApiError(422, { code: "file_type_mismatch", message: "x" }), "pdf")
+        .message,
+    ).toBe("This file is not a real PDF. Choose a PDF file.");
     expect(refusal("storage_not_configured", 503)).toMatchObject({
       canRetry: true,
       message: "File storage is not connected yet.",

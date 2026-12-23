@@ -21,6 +21,39 @@ export function isLockedError(error: unknown): boolean {
   );
 }
 
+/** For a section that is open to some courses, said to a student of another course. */
+export const NOT_IN_COURSE = "This is not part of your course. Contact WINGZ Academy to add it.";
+export const ENROL_FIRST = "Contact WINGZ Academy to enrol.";
+
+/**
+ * Why a section is closed to this person, in words that are true for them.
+ * The feature list says how a section is opened (`mode`) but not for which
+ * courses, so the wording names no course.
+ *
+ * - opened per course ("courses"), and the person has a course: it is not part
+ *   of their course. Telling them to "enrol" would be wrong: they are enrolled.
+ * - anything else: it opens when the academy enrols them.
+ */
+export function lockedCopy(
+  feature: { title: string; mode: string } | undefined,
+  enrolled: boolean | undefined,
+  enrolTitle?: string,
+): { title: string; description: string; notInCourse: boolean } {
+  const title = feature?.title ?? "This section";
+  if (feature?.mode === "courses" && enrolled !== false) {
+    return {
+      title: `${title} is not part of your course`,
+      description: NOT_IN_COURSE,
+      notInCourse: true,
+    };
+  }
+  return {
+    title: enrolTitle ?? `${title} is for enrolled students`,
+    description: ENROL_FIRST,
+    notInCourse: false,
+  };
+}
+
 /** A failure that may go away on its own: offline, timeout, server trouble, rate limit. */
 export function isTransientError(error: unknown): boolean {
   return !(error instanceof ApiError) || error.retryable || error.status === 408;

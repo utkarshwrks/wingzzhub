@@ -53,6 +53,7 @@ export function AddStudentForm({ courses }: { courses: { id: string; title: stri
     handleSubmit,
     control,
     reset,
+    trigger,
     formState: { errors },
   } = useForm<Values>({
     resolver: zodResolver(schema),
@@ -91,6 +92,12 @@ export function AddStudentForm({ courses }: { courses: { id: string; title: stri
   });
 
   const selected = useWatch({ control, name: "courses" });
+  // The message under the courses is about the whole list, so it is checked
+  // again whenever any course changes: ticking a course clears "Choose at
+  // least one course." at once instead of leaving it there until the next try.
+  const recheckCourses = () => {
+    if (errors.courses) void trigger("courses");
+  };
   const coursesMessage = errors.courses?.root?.message ?? errors.courses?.message;
   const coursesError = typeof coursesMessage === "string" ? coursesMessage : undefined;
 
@@ -227,18 +234,18 @@ export function AddStudentForm({ courses }: { courses: { id: string; title: stri
                 <input
                   type="checkbox"
                   className="size-5 accent-(--accent)"
-                  {...register(`courses.${course.id}.selected`)}
+                  {...register(`courses.${course.id}.selected`, { onChange: recheckCourses })}
                 />
                 <span className="font-medium">{course.title}</span>
               </label>
               {on ? (
-                <div className="border-border grid gap-3 border-t p-3 sm:grid-cols-2">
+                <div className="border-border grid grid-cols-1 gap-3 border-t p-3 sm:grid-cols-2">
                   <Field id={`fee-${course.id}`} label="Fee (₹)">
                     <Input
                       id={`fee-${course.id}`}
                       inputMode="decimal"
                       placeholder="12000"
-                      {...register(`courses.${course.id}.fee`)}
+                      {...register(`courses.${course.id}.fee`, { onChange: recheckCourses })}
                     />
                   </Field>
                   <Field id={`until-${course.id}`} label="Access until" optional>

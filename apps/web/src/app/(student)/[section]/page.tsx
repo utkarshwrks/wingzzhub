@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 
 import { featureHref, featureNavState } from "@/components/shell/nav";
 import { EmptyState } from "@/components/ui/state";
+import { lockedCopy } from "@/features/home/access";
 import { requireMe } from "@/lib/auth/guard";
 
 /**
@@ -16,11 +17,15 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   if (!feature) notFound();
 
   if (featureNavState(feature) === "locked") {
+    const copy = lockedCopy(
+      feature,
+      me.enrollments.some((e) => e.has_access),
+    );
     return (
       <EmptyState
         icon={<Lock aria-hidden="true" />}
-        title={`${feature.title} is for enrolled students`}
-        description="Contact WINGZ Academy to enrol."
+        title={copy.title}
+        description={copy.description}
       />
     );
   }

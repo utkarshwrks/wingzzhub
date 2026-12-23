@@ -19,6 +19,7 @@ import { api, unwrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 import { isSubmissionFileLink } from "@/lib/security";
 
+import { useUnsavedGuard } from "../content/shared/use-unsaved-guard";
 import { errorMessage, formatDateTime } from "../format";
 import { adminKeys, type Schemas } from "../queries";
 
@@ -122,7 +123,7 @@ export function SubmissionCard({ item }: { item: QueueItem }) {
         <Badge tone={STATUS_TONE[item.status]}>{STATUS_LABEL[item.status]}</Badge>
       </CardHeader>
       <CardBody className="flex flex-col gap-4">
-        <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-muted">Student</dt>
             <dd className="font-medium">{item.student_name}</dd>
@@ -192,6 +193,12 @@ function FeedbackForm({ item, onSaved }: { item: QueueItem; onSaved: (item: Queu
   const trimmed = text.trim();
   const reviewed = item.status === "reviewed";
   const unsent = trimmed !== (item.feedback ?? "").trim();
+  // Leaving (the "Review queue" link, any menu link, closing the tab) with
+  // feedback that was typed and not sent asks first.
+  useUnsavedGuard(
+    unsent && trimmed.length > 0 && !send.isPending,
+    "The feedback you wrote has not been sent. Leave anyway?",
+  );
   const apiField =
     send.error instanceof ApiError
       ? send.error.details.find((d) => d.field === "feedback")?.message

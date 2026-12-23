@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/field";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState, LoadProblem, Skeleton } from "@/components/ui/state";
-import { DataTable, type Column } from "@/components/ui/table";
+import { DataTable, focusTableRow, type Column } from "@/components/ui/table";
 import { api, unwrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 
@@ -24,6 +24,7 @@ import {
   parseAuditFilters,
   serializeAuditFilters,
 } from "./filters";
+import { actionLabel, entityName } from "./labels";
 
 type Entry = Schemas["AuditEntry"];
 
@@ -34,13 +35,21 @@ type Entry = Schemas["AuditEntry"];
  */
 export function AuditDetails({ entry }: { entry: Entry }) {
   const empty = Object.keys(entry.details ?? {}).length === 0;
-  if (empty && !entry.ip) return <span className="text-muted">None</span>;
+  if (empty && !entry.ip && !entry.entity_id) return <span className="text-muted">None</span>;
   return (
     <details className="text-left">
       <summary className="text-accent cursor-pointer font-medium underline underline-offset-4">
         Show details
       </summary>
-      {entry.ip ? <p className="text-muted mt-2 text-xs">From address {entry.ip}</p> : null}
+      <p className="text-muted mt-2 text-xs break-all">
+        Action code <span className="font-mono">{entry.action}</span>
+      </p>
+      {entry.entity_id ? (
+        <p className="text-muted mt-1 text-xs break-all">
+          Id <span className="font-mono">{entry.entity_id}</span>
+        </p>
+      ) : null}
+      {entry.ip ? <p className="text-muted mt-1 text-xs">From address {entry.ip}</p> : null}
       {empty ? null : (
         <pre className="bg-surface-2 mt-2 max-w-full overflow-x-auto rounded-md p-2 text-xs whitespace-pre-wrap">
           {JSON.stringify(entry.details, null, 2)}
@@ -59,7 +68,15 @@ export const AUDIT_COLUMNS: Column<Entry>[] = [
     id: "action",
     header: "Action",
     primary: true,
-    cell: (e) => <span className="font-mono text-sm break-all">{e.action}</span>,
+    // Plain words for known actions; an unknown code is shown as it is.
+    cell: (e) => {
+      const label = actionLabel(e.action);
+      return label === e.action ? (
+        <span className="font-mono text-sm break-all">{e.action}</span>
+      ) : (
+        <span title={e.action}>{label}</span>
+      );
+    },
   },
   {
     id: "when",
@@ -83,8 +100,9 @@ export const AUDIT_COLUMNS: Column<Entry>[] = [
       e.entity_type ? (
         <span>
           {ENTITY_LABEL[e.entity_type] ?? e.entity_type}
-          {e.entity_id ? (
-            <span className="text-muted block font-mono text-xs break-all">{e.entity_id}</span>
+          {/* The full id is under "Show details"; a name is shown when the entry has one. */}
+          {entityName(e.details) ? (
+            <span className="text-muted block text-sm break-words">{entityName(e.details)}</span>
           ) : null}
         </span>
       ) : (
@@ -264,7 +282,15 @@ export function AuditScreen() {
               <Button
                 variant="secondary"
                 loading={log.isFetchingNextPage}
-                onClick={() => void log.fetchNextPage()}
+                onClick={() => {
+                  const before = entries.length;
+                  void log.fetchNextPage().then((result) => {
+                    // Focus the first entry that was added, so reading goes on
+                    // from there instead of from the top of the page.
+                    const first = result.data?.pages.flatMap((page) => page.items)[before];
+                    if (first) window.requestAnimationFrame(() => focusTableRow(first.id));
+                  });
+                }}
               >
                 Load more
               </Button>

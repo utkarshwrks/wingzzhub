@@ -4,6 +4,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { ApiError } from "@/lib/api/errors";
+import { pointTo } from "@/lib/utils";
 
 import { Alert } from "./alert";
 import { Button } from "./button";
@@ -76,6 +77,8 @@ export function QueryState<T>({
   );
 }
 
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 function RefreshProblem<T>({ query, what }: { query: UseQueryResult<T>; what: string }) {
   const kind = query.error instanceof ApiError ? query.error.kind : "unavailable";
   const gone = kind === "not_found" || kind === "forbidden";
@@ -84,8 +87,8 @@ function RefreshProblem<T>({ query, what }: { query: UseQueryResult<T>; what: st
       <span className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <span>
           {gone
-            ? `This ${what} may have been removed, or you may no longer have access to it. You are seeing what was loaded before.`
-            : `We could not refresh this ${what}. You are seeing what was loaded before.`}
+            ? `${sentence(pointTo(what))} may have been removed, or you may no longer have access. You are seeing what was loaded before.`
+            : `We could not refresh ${pointTo(what)}. You are seeing what was loaded before.`}
         </span>
         {gone ? null : (
           <Button

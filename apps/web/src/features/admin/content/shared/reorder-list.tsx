@@ -23,7 +23,7 @@ interface ReorderListProps<T> {
 }
 
 const moveButton =
-  "text-muted hover:bg-surface-2 hover:text-text inline-flex h-8 w-9 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-35";
+  "touch-target text-muted hover:bg-surface-2 hover:text-text inline-flex h-8 w-9 items-center justify-center rounded-md disabled:cursor-not-allowed disabled:opacity-35";
 
 /**
  * A list whose order can be changed with "move up" and "move down" buttons.

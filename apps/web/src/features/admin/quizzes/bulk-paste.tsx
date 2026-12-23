@@ -201,7 +201,7 @@ export function BulkPaste({ existingCount, check, save, onSaved, startedHelp }: 
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 lg:grid-cols-[1fr_20rem]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-text`} className="text-sm font-medium">
             Questions as text

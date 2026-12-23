@@ -60,7 +60,10 @@ function FeatureRow({
         <Select
           id={selectId}
           value={mode}
-          onChange={(e) => setMode(e.target.value as Mode)}
+          onChange={(e) => {
+            setMode(e.target.value as Mode);
+            save.reset();
+          }}
           className="sm:w-72"
         >
           {MODES.map((m) => (
@@ -80,11 +83,12 @@ function FeatureRow({
                   type="checkbox"
                   className="size-5 accent-(--accent)"
                   checked={courseIds.includes(c.id)}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setCourseIds((ids) =>
                       e.target.checked ? [...ids, c.id] : ids.filter((id) => id !== c.id),
-                    )
-                  }
+                    );
+                    save.reset();
+                  }}
                 />
                 {c.title}
               </label>
@@ -93,25 +97,27 @@ function FeatureRow({
         </fieldset>
       ) : null}
       {save.error instanceof ApiError ? <Alert tone="danger">{save.error.message}</Alert> : null}
-      {dirty ? (
-        <div className="flex items-center gap-3">
-          <Button
-            size="sm"
-            loading={save.isPending}
-            disabled={incomplete}
-            onClick={() => save.mutate()}
-          >
-            Save
-          </Button>
-          {incomplete ? (
-            <span className="text-muted text-sm">Choose at least one course.</span>
+      {/* Always there, so it is plain that a change does nothing until Save is pressed. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          size="sm"
+          loading={save.isPending}
+          disabled={!dirty || incomplete}
+          aria-label={`Save ${feature.title}`}
+          onClick={() => save.mutate()}
+        >
+          Save
+        </Button>
+        <span role="status" className="text-sm">
+          {dirty && incomplete ? (
+            <span className="text-muted">Choose at least one course.</span>
+          ) : dirty ? (
+            <span className="text-muted">Changed, not saved yet.</span>
+          ) : save.isSuccess ? (
+            <span className="text-success font-medium">Saved</span>
           ) : null}
-        </div>
-      ) : save.isSuccess ? (
-        <p role="status" className="text-success text-sm font-medium">
-          Saved
-        </p>
-      ) : null}
+        </span>
+      </div>
     </li>
   );
 }

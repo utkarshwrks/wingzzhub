@@ -18,7 +18,8 @@ export const buttonVariants = cva(
         link: "text-accent underline underline-offset-4 hover:no-underline",
       },
       size: {
-        sm: "h-9 px-3 text-sm",
+        // Compact with a mouse; a full 44 px target under a finger (see globals.css).
+        sm: "touch-target h-9 px-3 text-sm",
         md: "h-11 px-4 text-base",
         lg: "h-12 px-5 text-base",
         icon: "size-11",

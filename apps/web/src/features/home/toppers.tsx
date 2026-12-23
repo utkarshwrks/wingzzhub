@@ -17,7 +17,7 @@ export function Toppers({ quizzes }: { quizzes: QuizToppers[] }) {
         <Trophy className="text-accent size-5" aria-hidden="true" />
         Last week&apos;s toppers
       </h2>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {withToppers.map((quiz) => (
           <li key={quiz.quiz_id} className="border-border bg-surface rounded-lg border p-4">
             <h3 className="font-semibold break-words">{quiz.quiz_title}</h3>
@@ -46,9 +46,10 @@ export function Toppers({ quizzes }: { quizzes: QuizToppers[] }) {
             </ol>
             <Link
               href={`/leaderboard?quiz=${quiz.quiz_id}`}
+              aria-label={`Full leaderboard: ${quiz.quiz_title}`}
               className="text-accent mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline-offset-4 hover:underline"
             >
-              Full leaderboard<span className="sr-only">: {quiz.quiz_title}</span>
+              Full leaderboard
             </Link>
           </li>
         ))}

@@ -5,7 +5,16 @@ export const FEES_PAGE_SIZE = 25;
 
 export const FEE_VIEWS = ["students", "payments", "courses", "expiring"] as const;
 const FEE_STATES = ["due", "cleared", "no_fee"] as const;
-export const PAYMENT_MODES = ["upi", "bank_transfer", "cash", "card", "other"] as const;
+/**
+ * The ways a payment can be recorded. ONE list: the "Record payment" form
+ * offers exactly these, and so does the "Paid by" filter on the payments
+ * list, so the filter never offers a method nobody can record.
+ */
+export const RECORDABLE_MODES = ["upi", "bank_transfer", "cash", "other"] as const;
+export type RecordableMode = (typeof RECORDABLE_MODES)[number];
+
+/** Every method a stored payment can carry. "card" exists on old rows only; it has a label, no option. */
+export const PAYMENT_MODES = [...RECORDABLE_MODES, "card"] as const;
 export const EXPIRING_DAYS = [7, 14, 30, 60, 90] as const;
 
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
@@ -27,7 +36,7 @@ export interface FeeFilters {
   state: (typeof FEE_STATES)[number] | null;
   // Payments view
   student: string | null;
-  mode: PaymentMode | null;
+  mode: RecordableMode | null;
   from: string;
   to: string;
   /** Show cancelled payments too. */
@@ -54,7 +63,7 @@ export function parseFeeFilters(params: URLSearchParams): FeeFilters {
     course: readUuid(params, "course"),
     state: readChoice(params, "state", FEE_STATES),
     student: readUuid(params, "student"),
-    mode: readChoice(params, "mode", PAYMENT_MODES),
+    mode: readChoice(params, "mode", RECORDABLE_MODES),
     from: readDate(params, "from"),
     to: readDate(params, "to"),
     cancelled: params.get("cancelled") !== "hide",

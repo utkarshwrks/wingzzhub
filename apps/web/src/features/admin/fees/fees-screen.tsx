@@ -29,7 +29,7 @@ import {
   FEES_EXPORT_PATH,
   FEES_PAGE_SIZE,
   MODE_LABEL,
-  PAYMENT_MODES,
+  RECORDABLE_MODES,
   PAYMENTS_EXPORT_PATH,
   feeTableQuery,
   feesExportHref,
@@ -215,7 +215,7 @@ function StudentsFees({
     <div className="flex flex-col gap-4">
       <section
         aria-label="Filters"
-        className="grid gap-3 md:grid-cols-[1fr_12rem_14rem] md:items-end"
+        className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_12rem_14rem] md:items-end"
       >
         <SearchBox
           id="fee-search"
@@ -345,7 +345,7 @@ function Payments({ filters, setFilters }: { filters: FeeFilters; setFilters: Se
             onChange={(v) => setFilters({ mode: (v || null) as FeeFilters["mode"], page: 1 })}
           >
             <option value="">Any</option>
-            {PAYMENT_MODES.map((mode) => (
+            {RECORDABLE_MODES.map((mode) => (
               <option key={mode} value={mode}>
                 {MODE_LABEL[mode]}
               </option>

@@ -51,3 +51,17 @@ export function initials(name: string): string {
 export function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] || "there";
 }
+
+/**
+ * "this course" but "these courses": the right pointing word for the noun a
+ * message is about. The noun that decides is the first word of "list of
+ * students" and the last word of "course list".
+ */
+export function pointTo(what: string, far = false): string {
+  const words = what.trim().split(/\s+/);
+  const of = words.indexOf("of");
+  const head = (of > 0 ? words[of - 1] : words[words.length - 1]) ?? "";
+  const many = /[^su]s$/i.test(head) && !/(is|ss)$/i.test(head);
+  const word = many ? (far ? "those" : "these") : far ? "that" : "this";
+  return `${word} ${what}`;
+}

@@ -29,6 +29,20 @@ interface DataTableProps<T> {
 }
 
 /**
+ * Moves keyboard focus to a row of a DataTable, e.g. the first row that
+ * "Load more" added. The table is in the page twice (cards for phones, a real
+ * table for wider screens); the copy that is shown gets the focus.
+ */
+export function focusTableRow(key: string, root: ParentNode = document): boolean {
+  const copies = Array.from(root.querySelectorAll<HTMLElement>("[data-row-key]")).filter(
+    (el) => el.dataset.rowKey === key,
+  );
+  const target = copies.find((el) => el.getClientRects().length > 0) ?? copies[0];
+  target?.focus();
+  return Boolean(target);
+}
+
+/**
  * A table that works on a phone. From 768px up it is a real table. Below
  * that, each row becomes a card with label/value pairs, so nothing scrolls
  * sideways and nothing is cut off.
@@ -51,9 +65,14 @@ export function DataTable<T>({
         {rows.map((row) => (
           <li
             key={rowKey(row)}
+            data-row-key={rowKey(row)}
+            tabIndex={-1}
             className={cn("border-border bg-surface rounded-lg border p-4", rowClassName?.(row))}
           >
-            <div className="font-semibold">{primary?.cell(row)}</div>
+            {/* A link in the card's title is the way into the row: give it a full-height target. */}
+            <div className="min-w-0 font-semibold break-words [&_a]:inline-flex [&_a]:min-h-11 [&_a]:min-w-11 [&_a]:items-center">
+              {primary?.cell(row)}
+            </div>
             <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
               {rest.map((column) => (
                 <div key={column.id} className="contents">
@@ -93,7 +112,12 @@ export function DataTable<T>({
           </thead>
           <tbody className="divide-border divide-y">
             {rows.map((row) => (
-              <tr key={rowKey(row)} className={cn("hover:bg-surface-2", rowClassName?.(row))}>
+              <tr
+                key={rowKey(row)}
+                data-row-key={rowKey(row)}
+                tabIndex={-1}
+                className={cn("hover:bg-surface-2", rowClassName?.(row))}
+              >
                 {columns.map((column) => (
                   <td
                     key={column.id}

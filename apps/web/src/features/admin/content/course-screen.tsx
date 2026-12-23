@@ -389,7 +389,7 @@ function ModuleCard({
     >
       <div className="flex flex-col gap-3 p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 id={headingId} className="min-w-0 text-lg font-semibold break-words">
+          <h3 id={headingId} tabIndex={-1} className="min-w-0 text-lg font-semibold break-words">
             {courseModule.icon ? `${courseModule.icon} ` : null}
             {courseModule.title}
           </h3>
@@ -463,6 +463,8 @@ function ModuleCard({
                       modulePublished={courseModule.is_published}
                       onPublish={(next) => onPublishLesson(lesson, next)}
                       onDelete={() => onDeleteLesson(lesson)}
+                      // The row is gone after deleting: focus goes to the module's heading.
+                      focusAfterDelete={() => document.getElementById(headingId)}
                     />
                   )}
                 </ReorderList>
@@ -487,12 +489,14 @@ function LessonRow({
   modulePublished,
   onPublish,
   onDelete,
+  focusAfterDelete,
 }: {
   lesson: Lesson;
   coursePublished: boolean;
   modulePublished: boolean;
   onPublish: (next: boolean) => void;
   onDelete: () => Promise<unknown>;
+  focusAfterDelete: () => HTMLElement | null;
 }) {
   const visibility = lessonVisibility({
     course: coursePublished,
@@ -539,6 +543,7 @@ function LessonRow({
           description={`This deletes the lesson with its notes and its ${plural(lesson.assets.length, "file or link", "files and links")}. Files are removed from storage. This cannot be undone.`}
           confirmLabel="Delete lesson"
           onConfirm={onDelete}
+          returnFocusTo={focusAfterDelete}
         >
           <Trash2 aria-hidden="true" />
           <span className="sr-only sm:not-sr-only">Delete</span>

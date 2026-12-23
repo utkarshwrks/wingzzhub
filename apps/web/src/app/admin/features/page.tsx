@@ -18,7 +18,7 @@ export default async function FeaturesPage() {
       <header>
         <h1 className="text-2xl font-bold sm:text-3xl">Who can use what</h1>
         <p className="text-muted mt-1">
-          Changes apply at once. The server checks these rules on every request.
+          Changes apply as soon as you press Save. The server checks these rules on every request.
         </p>
       </header>
       <FeatureAccessEditor

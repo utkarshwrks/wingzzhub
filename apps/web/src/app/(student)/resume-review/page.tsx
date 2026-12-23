@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { Card, CardBody } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
+import { lockedCopy } from "@/features/home/access";
 import { featureGate, PageProblem } from "@/features/home/locked";
 import { load } from "@/features/home/server-load";
 import { ResumeUploader } from "@/features/reviews/resume-uploader";
@@ -13,17 +14,25 @@ export const metadata: Metadata = { title: "Resume review" };
 
 export default async function ResumeReviewPage() {
   const me = await requireMe();
-  const gate = featureGate(me.features, "resume_review");
+  // Someone with a course is never told to "enrol" for a section their course does not include.
+  const enrolled = me.enrollments.some((e) => e.has_access);
+  const gate = featureGate(me.features, "resume_review", enrolled);
   if (gate) return gate;
 
   const api = await serverApi();
   const loaded = await load(() => call(() => api.GET("/api/v1/reviews/resume")));
   if (!loaded.ok) {
+    const lock = lockedCopy(
+      me.features.find((f) => f.key === "resume_review"),
+      enrolled,
+      "Resume review is for enrolled students",
+    );
     return (
       <PageProblem
         problem={loaded.problem}
         what="resume review"
-        lockedTitle="Resume review is for enrolled students"
+        lockedTitle={lock.title}
+        lockedDescription={lock.description}
       />
     );
   }

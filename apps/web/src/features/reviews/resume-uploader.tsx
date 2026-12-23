@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/components/ui/toast";
 import { api, unwrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { notRealFileMessage } from "@/lib/uploads/problems";
 import { discardUpload } from "@/lib/uploads/upload";
 import { useUpload } from "@/lib/uploads/use-upload";
 
@@ -40,6 +41,7 @@ export function resumeProblem(error: unknown): string {
     if (error.code === "storage_not_configured" || error.code === "storage_unavailable") {
       return "Uploads are not available yet. Please try again later.";
     }
+    if (error.code === "file_type_mismatch") return notRealFileMessage("resume");
     if (error.code === "file_type_not_allowed") {
       return "That type of file is not accepted. Upload a PDF or DOCX file.";
     }
@@ -56,8 +58,9 @@ export function uploadProblem(code: string | null, message: string): string {
     case "storage_not_configured":
     case "storage_unavailable":
       return "Uploads are not available yet. Please try again later.";
-    case "file_type_not_allowed":
     case "file_type_mismatch":
+      return notRealFileMessage("resume");
+    case "file_type_not_allowed":
       return "That type of file is not accepted. Upload a PDF or DOCX file.";
     case "file_size_not_allowed":
       return "That file is too large. The limit is 5 MB.";

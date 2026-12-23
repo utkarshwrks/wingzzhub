@@ -20,6 +20,7 @@ export function ConfirmButton({
   danger = true,
   error,
   onOpenChange,
+  returnFocusTo,
   ...button
 }: Omit<ButtonProps, "onClick" | "title"> & {
   title: string;
@@ -32,6 +33,8 @@ export function ConfirmButton({
   error?: ReactNode;
   /** Told when the dialog opens or closes, e.g. to clear an old error. */
   onOpenChange?: (open: boolean) => void;
+  /** Where focus goes afterwards when the action removed this button (e.g. a deleted row). */
+  returnFocusTo?: () => HTMLElement | null;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -60,7 +63,7 @@ export function ConfirmButton({
           {children}
         </Button>
       </DialogTrigger>
-      <DialogContent title={title} description={description}>
+      <DialogContent title={title} description={description} returnFocusTo={returnFocusTo}>
         {error ? (
           <Alert tone="danger" className="mb-4">
             {error}

@@ -42,6 +42,11 @@ const KIND: Record<AssetKind, { label: string; icon: typeof File }> = {
   link: { label: "Link", icon: Link2 },
 };
 
+/** "video", "link", but "PDF": the kind as it reads inside a sentence. */
+export function kindInSentence(kind: AssetKind): string {
+  return kind === "pdf" ? "PDF" : KIND[kind].label.toLowerCase();
+}
+
 const title = z
   .string()
   .trim()
@@ -168,7 +173,7 @@ export function LessonAssets({ lesson }: { lesson: LessonDetail }) {
         onOpenChange={(open) => (open ? undefined : setEditing(null))}
       >
         {editing ? (
-          <DialogContent title={`Edit ${KIND[editing.kind].label.toLowerCase()}`}>
+          <DialogContent title={`Edit ${kindInSentence(editing.kind)}`}>
             <EditAssetForm
               asset={editing}
               onSaved={(saved) => {
@@ -256,7 +261,7 @@ function AssetRow({
           description={
             asset.kind === "link"
               ? "This removes the link from the lesson. This cannot be undone."
-              : `This removes the ${label.toLowerCase()} from the lesson and deletes the file${asset.filename ? ` “${asset.filename}”` : ""} from storage. This cannot be undone.`
+              : `This removes the ${kindInSentence(asset.kind)} from the lesson and deletes the file${asset.filename ? ` “${asset.filename}”` : ""} from storage. This cannot be undone.`
           }
           confirmLabel={asset.kind === "link" ? "Delete link" : "Delete file"}
           onConfirm={onDelete}

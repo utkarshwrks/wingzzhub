@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
@@ -80,11 +80,14 @@ export function QuestionForm({
   question,
   hasAttempts,
   onSubmit,
+  onDirtyChange,
 }: {
   question?: Question;
   hasAttempts: boolean;
   /** Saves the question. Throw the API's error to have it shown in the form. */
   onSubmit: (body: QuestionBody) => Promise<unknown>;
+  /** Told whenever the form starts or stops holding text that is not saved. */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [unlocked, setUnlocked] = useState(false);
@@ -96,7 +99,7 @@ export function QuestionForm({
     control,
     setValue,
     setError,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<QuestionValues>({
     resolver: zodResolver(questionSchema),
     defaultValues: {
@@ -108,6 +111,9 @@ export function QuestionForm({
   });
   const options = useFieldArray({ control, name: "options" });
   const correct = useWatch({ control, name: "correct" });
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const submit = handleSubmit(async (values) => {
     setProblem(null);

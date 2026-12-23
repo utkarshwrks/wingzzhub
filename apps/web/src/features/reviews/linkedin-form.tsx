@@ -13,20 +13,32 @@ import { useToast } from "@/components/ui/toast";
 import { api, unwrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
 
-import { isLockedError, leaveIfDeviceError } from "../home/access";
+import { isLockedError, leaveIfDeviceError, NOT_IN_COURSE } from "../home/access";
 
 import { linkedInSchema, type LinkedInValues } from "@/lib/linkedin-url";
 
 const HINT = "For example https://www.linkedin.com/in/your-name";
 
+/** How many submissions of one kind may wait for review at a time. The API enforces it. */
+export const PENDING_LIMIT = 3;
+
+/**
+ * The refusal for one submission too many. The API's own text gives no
+ * number; if it ever does, that number is used.
+ */
+export function pendingLimitMessage(apiMessage: string): string {
+  const reported = /\b(\d{1,2})\b/.exec(apiMessage)?.[1];
+  return `You already have ${reported ?? PENDING_LIMIT} submissions waiting for review. You can send another once a trainer has reviewed one.`;
+}
+
 /** What to say when the API refuses a submission. */
 export function submissionProblem(error: unknown): string {
   if (error instanceof ApiError) {
-    if (error.code === "too_many_pending") {
-      return "You already have a submission waiting for review. You can send another once a trainer has reviewed it.";
-    }
+    if (error.code === "too_many_pending") return pendingLimitMessage(error.message);
     if (isLockedError(error)) {
-      return "Reviews are for enrolled students. Contact WINGZ Academy to enrol.";
+      return error.code === "not_enrolled"
+        ? "Reviews are for enrolled students. Contact WINGZ Academy to enrol."
+        : NOT_IN_COURSE;
     }
     if (error.kind === "rate_limited") return "Too many tries. Please wait a minute and try again.";
     if (!error.retryable) return error.message;

@@ -61,7 +61,7 @@ export function AppShell({ nav, user, homeHref, area, navLabel, children }: AppS
                   <span className="flex-1">{item.label}</span>
                   {item.state === "soon" ? <Badge>Soon</Badge> : null}
                   {item.state === "locked" ? (
-                    <Lock className="size-4" aria-label="Needs enrolment" />
+                    <Lock className="size-4" aria-label="Not open to you" />
                   ) : null}
                 </NavLink>
               </li>
@@ -127,7 +127,7 @@ export function AppShell({ nav, user, homeHref, area, navLabel, children }: AppS
                         <span className="flex-1">{item.label}</span>
                         {item.state === "soon" ? <Badge>Soon</Badge> : null}
                         {item.state === "locked" ? (
-                          <Lock className="text-muted size-4" aria-label="Needs enrolment" />
+                          <Lock className="text-muted size-4" aria-label="Not open to you" />
                         ) : null}
                       </NavLink>
                     </li>

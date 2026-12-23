@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, LoadProblem } from "@/components/ui/state";
 import type { components } from "@/lib/api/schema";
 
+import { lockedCopy } from "./access";
+
 type FeatureState = components["schemas"]["FeatureState"];
 
 /** "This opens when the academy enrols you": a normal state, not an error. */
@@ -45,7 +47,12 @@ export function BackButton({ href, label }: { href: string; label: string }) {
  * (from the feature list in `/me`). Presentation only: the API checks the
  * same rule on every call, and pages also handle its refusal.
  */
-export function featureGate(features: FeatureState[], key: string): ReactNode | null {
+export function featureGate(
+  features: FeatureState[],
+  key: string,
+  /** Whether the person has a course they can use now. Leave out when not known. */
+  enrolled?: boolean,
+): ReactNode | null {
   const feature = features.find((f) => f.key === key);
   if (!feature) return null;
   const state = featureNavState(feature);
@@ -59,7 +66,8 @@ export function featureGate(features: FeatureState[], key: string): ReactNode | 
     );
   }
   if (state === "locked") {
-    return <LockedSection title={`${feature.title} is for enrolled students`} />;
+    const copy = lockedCopy(feature, enrolled);
+    return <LockedSection title={copy.title} description={copy.description} />;
   }
   return null;
 }
@@ -69,13 +77,18 @@ export function PageProblem({
   problem,
   what,
   lockedTitle,
+  lockedDescription,
   action,
 }: {
   problem: "locked" | "forbidden" | "not_found";
   what: string;
   lockedTitle: string;
+  /** Defaults to "Contact WINGZ Academy to enrol." */
+  lockedDescription?: string;
   action?: ReactNode;
 }) {
-  if (problem === "locked") return <LockedSection title={lockedTitle} action={action} />;
+  if (problem === "locked") {
+    return <LockedSection title={lockedTitle} description={lockedDescription} action={action} />;
+  }
   return <LoadProblem kind={problem} what={what} action={action} />;
 }
