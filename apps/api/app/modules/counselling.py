@@ -148,6 +148,59 @@ def limit_booking_changes(request: Request, ctx: Ctx) -> None:
         raise rate_limited(retry_after)
 
 
+async def _wait_for_same_key(ctx: Ctx, key: str) -> None:
+    """Requests that carry the same Idempotency-Key take turns. The lock is
+    held until this request's transaction ends, so a second tap that arrives
+    while the first is still being saved waits here and then finds the first
+    one's answer, instead of running into the booking it is a copy of."""
+    await ctx.db.execute(
+        "select pg_advisory_xact_lock(hashtextextended($1, 0))",
+        f"app.idempotency_keys:{ctx.principal.user_id}:{key}",
+    )
+
+
+async def _already_cancelled(ctx: Ctx, booking_id: UUID) -> Booking | None:
+    """The caller's booking if they cancelled it themselves already. A session
+    that was moved is not one of these: its place was taken by a new booking."""
+    found: bool = await ctx.db.fetchval(
+        """
+        select exists (
+          select 1 from app.bookings b
+          where b.id = $1 and b.student_id = $2
+            and b.status = 'cancelled' and b.cancelled_by_kind = 'student'
+            and not exists (select 1 from app.bookings n where n.rescheduled_from = b.id)
+        )
+        """,
+        booking_id,
+        ctx.principal.user_id,
+    )
+    return await _booking(ctx, booking_id) if found else None
+
+
+async def _already_moved(ctx: Ctx, booking_id: UUID, starts_at: datetime) -> Booking | None:
+    """The booking the caller's session was moved to, if it was already moved
+    to exactly this time and that booking still stands."""
+    new_id: UUID | None = await ctx.db.fetchval(
+        """
+        select n.id from app.bookings n
+        where n.rescheduled_from = $1 and n.student_id = $2
+          and n.starts_at = $3 and n.status = 'booked'
+        """,
+        booking_id,
+        ctx.principal.user_id,
+        starts_at,
+    )
+    if new_id is None:
+        return None
+    booking = await _booking(ctx, new_id)
+    booking.replayed = True
+    return booking
+
+
+def _is_booking_state(exc: asyncpg.PostgresError) -> bool:
+    return getattr(exc, "sqlstate", None) == "WZ509"
+
+
 # --- Looking for a slot --------------------------------------------------------
 
 
@@ -192,6 +245,7 @@ async def list_open_slots(
 @router.get(
     "/limits",
     response_model=BookingLimits,
+    dependencies=COUNSELLING,
     responses=error_responses(401, 403),
     summary="The booking rules, and how many sessions I have coming",
 )
@@ -229,6 +283,10 @@ async def book_counselling_slot(
     """
     route = "POST /counselling/bookings"
     digest = idempotency.request_hash(body.model_dump(mode="json"))
+    # Two requests with the same key at the same moment are taken one after
+    # the other, so the second is a replay (200, `replayed: true`) and never
+    # a `booking_clash` with the first.
+    await _wait_for_same_key(ctx, idempotency_key)
     replay = await idempotency.find_replay(ctx, idempotency_key, route, digest)
     if replay is not None:
         response.status_code = 200
@@ -300,8 +358,21 @@ async def cancel_my_booking(
     Works from any signed-in device, and after the caller's access to
     counselling has ended, so a slot can always be given back; the answer then
     carries no meeting link."""
+    # Cancelling a session the caller has already cancelled (a double tap)
+    # answers 200 with the cancelled booking and sends nothing again.
+    done = await _already_cancelled(ctx, booking_id)
+    if done is not None:
+        return done
     limit_booking_changes(request, ctx)
-    await ctx.db.execute("select app.cancel_booking($1, $2)", booking_id, body.reason)
+    try:
+        async with ctx.db.transaction():
+            await ctx.db.execute("select app.cancel_booking($1, $2)", booking_id, body.reason)
+    except asyncpg.PostgresError as exc:
+        # Two taps at the same moment: the second waited for the first.
+        done = await _already_cancelled(ctx, booking_id) if _is_booking_state(exc) else None
+        if done is None:
+            raise
+        return done
     return await _booking(ctx, booking_id)
 
 
@@ -319,10 +390,28 @@ async def reschedule_my_booking(
     slot cannot be had, nothing changes. Returns the new booking, whose
     `rescheduled_from` is the old one. A move counts as a booking made today
     (429 `too_many_bookings_today`)."""
+    # Asking again for the move that was just made (a double tap: the same
+    # booking to the same time) answers with that new booking and
+    # `replayed: true` instead of 409 `booking_state`.
+    done = await _already_moved(ctx, booking_id, body.starts_at)
+    if done is not None:
+        return done
     limit_booking_changes(request, ctx)
-    new_id: UUID = await ctx.db.fetchval(
-        "select app.reschedule_booking($1, $2)", booking_id, body.starts_at
-    )
+    try:
+        async with ctx.db.transaction():
+            new_id: UUID = await ctx.db.fetchval(
+                "select app.reschedule_booking($1, $2)", booking_id, body.starts_at
+            )
+    except asyncpg.PostgresError as exc:
+        # Two taps at the same moment: the second waited for the first.
+        done = (
+            await _already_moved(ctx, booking_id, body.starts_at)
+            if _is_booking_state(exc)
+            else None
+        )
+        if done is None:
+            raise
+        return done
     return await _booking(ctx, new_id)
 
 

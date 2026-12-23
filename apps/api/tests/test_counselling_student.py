@@ -59,7 +59,7 @@ async def test_only_those_the_feature_is_open_to_can_look_or_book(
         (blocked, "account_blocked"),
     ]
     for actor, expected in cases:
-        for path in ("/counselling/trainers", "/counselling/slots"):
+        for path in ("/counselling/trainers", "/counselling/slots", "/counselling/limits"):
             response = await client.get(f"{API}{path}", headers=actor.headers)
             assert response.status_code == 403, path
             assert code(response) == expected
@@ -99,8 +99,10 @@ async def test_only_those_the_feature_is_open_to_can_look_or_book(
         "update app.feature_access set mode = 'coming_soon' where feature_key = 'counselling'"
     )
     (later,) = await slots_after(admin_db, trainer, 3 * DAY)
-    response = await client.get(f"{API}/counselling/slots", headers=student.headers)
-    assert response.status_code == 403 and code(response) == "feature_not_available"
+    for path in ("/counselling/slots", "/counselling/trainers", "/counselling/limits"):
+        response = await client.get(f"{API}{path}", headers=student.headers)
+        assert response.status_code == 403 and code(response) == "feature_not_available", path
+        assert "max_upcoming" not in response.text
     response = await book(client, student, trainer, later)
     assert response.status_code == 403 and code(response) == "feature_not_available"
     # ... but a session already booked can still be seen and cancelled.
@@ -382,6 +384,134 @@ async def test_one_student_tapping_many_times_gets_one_booking(
         )
         == 1
     )
+
+
+async def test_the_same_key_sent_many_times_at_once_is_one_booking_and_replays(
+    client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
+) -> None:
+    """A double click on "Confirm booking": the copies wait for the first and
+    get its answer. None of them is told it clashes with itself."""
+    trainer = await make_trainer(world, admin_db)
+    student = await student_on_device(world, fee=0)
+    slots = await slots_after(admin_db, trainer, DAY, 3)
+    await set_setting(admin_db, "counselling_max_upcoming", 5)
+    await set_setting(admin_db, "counselling_max_per_week", 5)
+    for slot in slots:
+        key = uuid.uuid4().hex
+        responses = await asyncio.gather(
+            *(book(client, student, trainer, slot, key=key) for _ in range(6))
+        )
+        assert sorted(r.status_code for r in responses) == [200] * 5 + [201], [
+            r.text for r in responses
+        ]
+        assert len({r.json()["id"] for r in responses}) == 1
+        assert sorted(r.json()["replayed"] for r in responses) == [False] + [True] * 5
+        assert all(r.json()["meeting_url"] == meeting_link(trainer) for r in responses)
+    assert (
+        await admin_db.fetchval(
+            "select count(*) from app.bookings where student_id = $1", student.id
+        )
+        == 3
+    )
+    # One confirmation each to the student and the trainer per booking.
+    assert (
+        await admin_db.fetchval(
+            "select count(*) from app.email_outbox where to_user_id = $1", trainer.id
+        )
+        == 3
+    )
+
+    # When the first of the copies is refused, so are the rest, for the same reason.
+    other = await student_on_device(world, fee=0)
+    key = uuid.uuid4().hex
+    responses = await asyncio.gather(
+        *(book(client, other, trainer, slots[0], key=key) for _ in range(4))
+    )
+    assert {r.status_code for r in responses} == {409}
+    assert {code(r) for r in responses} == {"slot_taken"}
+
+
+async def test_cancelling_or_moving_twice_answers_the_same_as_once(
+    client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
+) -> None:
+    trainer = await make_trainer(world, admin_db)
+    student = await student_on_device(world, fee=0)
+    other = await student_on_device(world, fee=0)
+    s1, s2, s3, s4 = await slots_after(admin_db, trainer, DAY, 4)
+
+    async def mails() -> int:
+        count: int = await admin_db.fetchval(
+            "select count(*) from app.email_outbox where to_user_id = $1", trainer.id
+        )
+        return count
+
+    def cancel(booking_id: str, actor: Actor = student) -> Any:
+        return client.post(
+            f"{API}/counselling/bookings/{booking_id}/cancel",
+            json={"reason": "Exam that day"},
+            headers=actor.headers,
+        )
+
+    def move(booking_id: str, to: dt.datetime) -> Any:
+        return client.post(
+            f"{API}/counselling/bookings/{booking_id}/reschedule",
+            json={"starts_at": iso(to)},
+            headers=student.headers,
+        )
+
+    # Two taps on "Cancel session" at the same moment, then a third later.
+    first = await booked(client, student, trainer, s1)
+    before = await mails()
+    responses = [*await asyncio.gather(*(cancel(first["id"]) for _ in range(4)))]
+    responses.append(await cancel(first["id"]))
+    assert [r.status_code for r in responses] == [200] * 5, [r.text for r in responses]
+    for response in responses:
+        body = response.json()
+        assert body["id"] == first["id"] and body["status"] == "cancelled"
+        assert body["cancelled_by"] == "student" and body["cancel_reason"] == "Exam that day"
+        assert body["meeting_url"] is None
+    assert await mails() == before + 1
+    # Somebody else's booking is still not found, cancelled or not.
+    assert (await cancel(first["id"], other)).status_code == 404
+
+    # Two taps on "Move session": both get the new booking; the second is a replay.
+    second = await booked(client, student, trainer, s2)
+    before = await mails()
+    responses = [*await asyncio.gather(*(move(second["id"], s3) for _ in range(4)))]
+    responses.append(await move(second["id"], s3))
+    assert [r.status_code for r in responses] == [200] * 5, [r.text for r in responses]
+    assert len({r.json()["id"] for r in responses}) == 1
+    assert sorted(r.json()["replayed"] for r in responses) == [False] + [True] * 4
+    new = responses[0].json()
+    assert new["rescheduled_from"] == second["id"] and new["starts_at"] == iso(s3)
+    assert new["reschedule_count"] == 1
+    assert await mails() == before + 1
+    assert (
+        await admin_db.fetchval(
+            "select count(*) from app.bookings where student_id = $1 and status = 'booked'",
+            student.id,
+        )
+        == 1
+    )
+
+    # What is not a repeat is refused as before: the moved session to another
+    # time, cancelling the moved session, and a session the trainer cancelled.
+    elsewhere = await move(second["id"], s4)
+    assert elsewhere.status_code == 409 and code(elsewhere) == "booking_state"
+    gone = await cancel(second["id"])
+    assert gone.status_code == 409 and code(gone) == "booking_state"
+    await admin_db.execute(
+        "update app.bookings set status = 'cancelled', cancelled_by = $2, "
+        "cancelled_by_kind = 'trainer', cancelled_at = now(), cancel_reason = 'Unwell' "
+        "where id = $1",
+        uuid.UUID(new["id"]),
+        trainer.id,
+    )
+    by_trainer = await cancel(new["id"])
+    assert by_trainer.status_code == 409 and code(by_trainer) == "booking_state"
+    # Once the new booking is cancelled, the old move is no longer replayed.
+    stale = await move(second["id"], s3)
+    assert stale.status_code == 409 and code(stale) == "booking_state"
 
 
 async def test_a_student_cannot_be_in_two_sessions_at_once(
