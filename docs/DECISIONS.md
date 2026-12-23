@@ -179,3 +179,12 @@ Sentry's free Developer plan (5,000 errors, 30 days, one user) for errors from b
 4. **Supabase free plan pauses a project after about a week with no activity**, and has no self-serve backups. Fine for development; for the live academy, decide whether that risk is acceptable or whether the paid plan is worth it.
 5. **Video approach** (decision 28): confirm plain signed files.
 6. **Trainers.** They currently land on the student home and have no screens of their own. What should a trainer be able to do in Phase 2?
+
+**34. The owner chose Railway for the API and Vercel for the web app (23 Dec 2026), over the recommendation in decision 31.**
+Recorded as the owner's decision, with what it costs, checked the same day on each provider's own pages:
+
+- **Railway is not free past the trial.** The trial is a one-time $5 credit that expires after 30 days. After it, the Free plan gives $1 of usage a month and no custom domain, which will not keep an always-on API running; the Hobby plan is $5 a month including $5 of usage, with 2 custom domains.
+- **Vercel Hobby is free but its terms limit it to personal, non-commercial use.** An academy that charges fees is commercial use, so the plan that fits the terms is Pro (paid). Hobby allows one function region and stops serving when its monthly allowance is used up.
+- Neither has a Mumbai region for this setup: the nearest are Singapore (Railway) and Singapore or Mumbai for Vercel functions. The API must sit next to the database first, the web functions next to the API second.
+
+Nothing in the code is tied to either host: the API is the same Docker image and the web app is a standard Next.js build, so moving to the hosts in decision 31 later is a settings change. `apps/api/railway.json` holds the Railway settings; Vercel needs no file.

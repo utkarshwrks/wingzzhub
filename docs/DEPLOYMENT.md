@@ -109,6 +109,36 @@ The web app is a standard Next.js app. Cloudflare runs it through the OpenNext a
 
 Never set `DESIGN_PREVIEW` on a public site.
 
+## 3b and 4b. The owner's choice: API on Railway, web app on Vercel
+
+Chosen by the owner on 23 Dec 2026 instead of sections 3 and 4 (see decision 34 for what it costs). Use either pair, not both.
+
+### The API on Railway
+
+1. New project, "Deploy from GitHub repo", pick this repository.
+2. In the service's Settings: **Root Directory** `apps/api`. Railway then reads `apps/api/railway.json`, which builds the Dockerfile, checks `/api/v1/health` and keeps one replica. Keep it at one: rate limits are held in memory.
+3. **Region**: the one nearest the database, because each request makes several database round trips. For the development project (Ireland) that is EU West; for a production project in Mumbai it is Southeast Asia (Singapore).
+4. Variables: the same table as section 3. Do not set `PORT`; Railway provides it. `WEB_ORIGINS` is the Vercel address, `https://...`, with no trailing slash.
+5. Settings, Networking, "Generate Domain". That address is `API_URL` for the web app. The API only answers requests that carry `PROXY_SHARED_SECRET`, so the address being public is expected.
+6. Email loop: Railway keeps the container running, so `OUTBOX_WORKER_KEY` alone is enough; no scheduler is needed.
+
+### The web app on Vercel
+
+1. "Add New Project", import this repository, **Root Directory** `apps/web`. Framework (Next.js), pnpm and Node 22 are detected from the project.
+2. Settings, Functions, **Function Region**: the one nearest the API (Dublin or Frankfurt for EU West; Singapore for Southeast Asia). The default is in the United States, which would add about half a second to every page.
+3. Environment variables: the same table as section 4, with two differences: `TRUSTED_IP_HEADER` is `x-vercel-forwarded-for`, and `API_URL` is the Railway address. `NEXT_PUBLIC_SITE_URL` must be exactly the address people open (forms from any other address are refused), so set it after the first deploy shows the address, then redeploy.
+4. Never set `DESIGN_PREVIEW`.
+
+### Then, on Supabase
+
+Authentication, URL Configuration: set **Site URL** to the Vercel address and add `https://<vercel address>/**` to the redirect list. Without this, the links in sign-up and reset emails point at localhost.
+
+### Check it
+
+- `https://<railway address>/api/v1/health` answers; `/docs` does not exist.
+- The site's login page loads, sign-in works, and a student page shows data.
+- `curl -I https://<vercel address>/login` shows the security headers (`Content-Security-Policy`, `Strict-Transport-Security`, `X-Frame-Options`).
+
 ## 5. First admin
 
 Sign up on the site with the owner's email, confirm it, then as the migration user:
