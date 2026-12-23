@@ -203,7 +203,7 @@ end
 $$;
 ```
 
-This is an experiment file, not a migration: it is not in `supabase/migrations`. Turning it into one is a change to the security policies and should be written out policy by policy and read by whoever owns them. Two helpers take the row as an argument and cannot be wrapped: `app.can_view_lesson(id)` and `app.has_course_access(course_id)`. They stay per row; the tables they guard are small (180 lessons, 45 quizzes).
+**Adopted.** After this report the same rewrite was added as `supabase/migrations/20261226000304_policies_once_per_statement.sql`, which also fails if any policy is left with a bare call; `apps/api/tests/sql/test_policy_speed.py` guards it. The whole API suite passes with it. The numbers on the experiment line of the results table are therefore the expected numbers for the code as it now stands; they were not re-measured after the migration was written. Two helpers take the row as an argument and cannot be wrapped: `app.can_view_lesson(id)` and `app.has_course_access(course_id)`. They stay per row; the tables they guard are small (180 lessons, 45 quizzes).
 
 ## Finding 2: under row-level security, an index that starts with an enum column is not used
 

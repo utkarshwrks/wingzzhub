@@ -48,7 +48,7 @@ cd apps/web && pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e
 
 ## Operator commands
 
-Run from `apps/api`. Each prints the database it is about to use and refuses the live project unless told explicitly.
+Run from `apps/api`, with `PRODUCTION_SUPABASE_REF` set in `.env`. Each prints the database host and project it is about to use, refuses any remote database while that setting is empty, and needs `--production --confirm-target <project ref>` to write to the live project.
 
 ```bash
 uv run python -m scripts.migrate status                       # which migrations are applied
@@ -56,5 +56,5 @@ uv run python -m scripts.import_question_bank --admin-email <admin> --dry-run
 uv run python -m scripts.send_outbox                          # send waiting emails once
 uv run python -m scripts.backup_db                            # encrypted backup to R2
 uv run python -m scripts.restore_db --from <backup> --verify-only
-uv run python -m scripts.migrate_old_data --source <old database url>   # dry run by default
+OLD_DATABASE_URL=<old database url> uv run python -m scripts.migrate_old_data   # dry run by default
 ```

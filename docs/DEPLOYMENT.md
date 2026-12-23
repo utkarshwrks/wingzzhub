@@ -28,10 +28,10 @@ Do staging first, with its own Supabase project, then repeat for production.
 
    ```bash
    uv run python -m scripts.migrate status --production
-   uv run python -m scripts.migrate apply --production
+   uv run python -m scripts.migrate apply --production --confirm-target <project ref>
    ```
 
-   The script prints the target host first. Read it before you continue.
+   The script prints the target host and project first and refuses to write unless `--confirm-target` matches. It also refuses any remote database while `PRODUCTION_SUPABASE_REF` is unset.
 4. Set a password for the API's database role, as the migration user:
 
    ```sql
@@ -59,7 +59,7 @@ Do staging first, with its own Supabase project, then repeat for production.
    ```
 
 4. Add a lifecycle rule that aborts incomplete multipart uploads after one day.
-5. For backups, create a second bucket and a second token limited to it. See [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md).
+5. For backups, create a second bucket and a second token limited to it (required: backups refuse to share the media bucket). The backup secrets go in a GitHub Environment named `backups`, restricted to `main`. See [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md).
 
 ## 3. The API on Cloud Run
 
@@ -136,4 +136,4 @@ Follow [MIGRATING_OLD_DATA.md](MIGRATING_OLD_DATA.md). The script defaults to a 
 
 ## Updating later
 
-Push to `main`; CI must be green. Apply new migrations with `scripts.migrate apply --production` **before** deploying the API that needs them. Redeploy the API, then the web app.
+Push to `main`; CI must be green. Apply new migrations with `scripts.migrate apply --production --confirm-target <project ref>` **before** deploying the API that needs them. Redeploy the API, then the web app.
