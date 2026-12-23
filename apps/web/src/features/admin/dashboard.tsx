@@ -53,7 +53,8 @@ function Stat({
       {note ? <span className="text-muted mt-1 block text-sm">{note}</span> : null}
     </>
   );
-  const classes = "block h-full rounded-lg border border-border bg-surface p-4 shadow-card";
+  const classes =
+    "block h-full min-w-0 rounded-lg border border-border bg-surface p-4 shadow-card break-words";
   return href ? (
     <Link href={href} className={cn(classes, "hover:border-border-strong")}>
       {body}
@@ -71,6 +72,8 @@ function StatusBadge({ student }: { student: StudentSummary }) {
 
 const seeAll =
   "text-accent inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4";
+// Phones: label and amount on one line each, so a long amount is never cut.
+const feeFigure = "flex min-w-0 items-baseline justify-between gap-3 sm:block";
 const rowLink = "hover:bg-surface-2 flex items-center gap-3 px-4 py-3 sm:px-5";
 
 /**
@@ -92,7 +95,7 @@ export function AdminDashboard({
   const toReview = overview.submissions_pending + overview.submissions_in_review;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold sm:text-3xl">Dashboard</h1>
@@ -176,16 +179,16 @@ export function AdminDashboard({
           </Link>
         </CardHeader>
         <CardBody>
-          <dl className="grid grid-cols-3 gap-3">
-            <div>
+          <dl className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-3 sm:gap-3">
+            <div className={feeFigure}>
               <dt className="text-muted text-sm">Total</dt>
-              <dd className="text-base font-bold tabular-nums sm:text-xl">
+              <dd className="shrink-0 text-base font-bold tabular-nums sm:text-xl">
                 {formatInr(overview.fees_total)}
               </dd>
             </div>
-            <div>
+            <div className={feeFigure}>
               <dt className="text-muted text-sm">Collected</dt>
-              <dd className="text-success text-base font-bold tabular-nums sm:text-xl">
+              <dd className="text-success shrink-0 text-base font-bold tabular-nums sm:text-xl">
                 <Link
                   href="/admin/fees?view=payments"
                   className="underline-offset-4 hover:underline"
@@ -194,9 +197,9 @@ export function AdminDashboard({
                 </Link>
               </dd>
             </div>
-            <div>
+            <div className={feeFigure}>
               <dt className="text-muted text-sm">Due</dt>
-              <dd className="text-base font-bold tabular-nums sm:text-xl">
+              <dd className="shrink-0 text-base font-bold tabular-nums sm:text-xl">
                 <Link href="/admin/fees?state=due" className="underline-offset-4 hover:underline">
                   {formatInr(overview.fees_pending)}
                 </Link>
@@ -214,8 +217,8 @@ export function AdminDashboard({
         </CardBody>
       </Card>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <Card>
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Access ending soon</CardTitle>
             <Link
@@ -252,7 +255,7 @@ export function AdminDashboard({
           )}
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader>
             <CardTitle>Highest dues</CardTitle>
             <Link href="/admin/students?fee=due&sort=due" className={seeAll}>
@@ -360,7 +363,7 @@ export function AdminDashboard({
                 <Link href={`/admin/students/${student.id}`} className={rowLink}>
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
-                      <span className="truncate font-semibold">{student.full_name}</span>
+                      <span className="min-w-0 truncate font-semibold">{student.full_name}</span>
                       <StatusBadge student={student} />
                     </span>
                     <span className="text-muted mt-0.5 block truncate text-sm">
@@ -395,15 +398,15 @@ export function AdminDashboard({
         href="/admin/features"
         className="border-border bg-surface shadow-card hover:border-border-strong flex items-center gap-4 rounded-lg border p-4"
       >
-        <SlidersHorizontal className="text-accent size-6" aria-hidden="true" />
-        <span className="flex-1">
+        <SlidersHorizontal className="text-accent size-6 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 flex-1">
           <span className="block font-semibold">Who can use what</span>
           <span className="text-muted block text-sm">
             Open a feature to everyone, to enrolled students, to certain courses, or mark it coming
             soon.
           </span>
         </span>
-        <ChevronRight className="text-muted size-5" aria-hidden="true" />
+        <ChevronRight className="text-muted size-5 shrink-0" aria-hidden="true" />
       </Link>
     </div>
   );

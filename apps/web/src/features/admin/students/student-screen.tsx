@@ -19,19 +19,11 @@ import { adminKeys, type Schemas } from "../queries";
 import { StudentActions } from "../student-actions";
 
 import { DevicesCard } from "./devices-card";
-import { EnrolmentsEditor } from "./enrolments-editor";
-import { ProfileForm } from "./profile-form";
+import { StudentEditor } from "./student-editor";
 
 type StudentDetail = Schemas["StudentDetail"];
 
 const BACK = { href: "/admin/students", label: "All students" };
-
-/** Changes only when something the courses editor edits has changed on the server. */
-function enrolmentsVersion(student: StudentDetail): string {
-  return student.enrollments
-    .map((e) => [e.course_id, e.fee_amount, e.access_until, e.next_due_on, e.status].join(":"))
-    .join("|");
-}
 
 /** One student: details, courses, fees and payments, sign-in, devices. */
 export function StudentScreen({ id }: { id: string }) {
@@ -84,8 +76,7 @@ export function StudentScreen({ id }: { id: string }) {
             </span>
           </div>
 
-          <ProfileForm student={data} onSaved={saved} />
-          <EnrolmentsEditor key={enrolmentsVersion(data)} student={data} onSaved={saved} />
+          <StudentEditor key={data.id} student={data} onSaved={saved} />
           <StudentPayments student={data} />
           <StudentActions
             id={data.id}
