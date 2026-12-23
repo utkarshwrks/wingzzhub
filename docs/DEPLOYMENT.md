@@ -1,0 +1,139 @@
+# Deployment guide
+
+How to put WINGZHub on the internet for the first time, on free tiers.
+
+**Status: written, not yet carried out.** Nothing has been deployed. The steps for Supabase, the API image and the migrations use commands that run in development every day; the Cloudflare and Cloud Run steps follow each provider's documentation and have not been run for this project. Expect to adjust them the first time.
+
+The hosting choice and its reasons are in [DECISIONS.md](DECISIONS.md), decision 31: the web app on Cloudflare Workers, the API on Google Cloud Run in Mumbai. Cloud Run needs a billing account with a card on file even though the usage is free. If you do not want that, Render's free tier is the runner-up for the API (it sleeps after 15 minutes).
+
+Do staging first, with its own Supabase project, then repeat for production.
+
+## What you need before you start
+
+| Thing | Free? | Used for |
+| --- | --- | --- |
+| A new Supabase project in **Mumbai (ap-south-1)** | Yes | Database and sign-in. Never reuse the old live project |
+| A Cloudflare account | Yes | Web hosting, R2 file storage, Turnstile CAPTCHA |
+| A Google Cloud account with billing enabled | Free tier, card required | The API |
+| A domain name | Paid (the one cost) | The site address and sending email |
+| A Resend account (or any SMTP mailbox) | Yes, 100 emails a day | Sign-up, password reset and booking emails |
+| A Groq API key | Yes | AI practice. Optional: without it the feature shows "Coming soon" |
+| A Sentry account | Yes | Error tracking. Optional, not wired in yet |
+
+## 1. Supabase
+
+1. Create the project in Mumbai. Save the database password in a password manager.
+2. Authentication settings: turn on email confirmation and refresh-token rotation, set the site URL and redirect URLs to your domain, add the Turnstile secret, and set up custom SMTP (Resend) so sign-up emails go to real addresses.
+3. Apply the database. From `apps/api`, with `MIGRATION_DATABASE_URL` pointing at the new project (use the session pooler address) and `PRODUCTION_SUPABASE_REF` set to its reference:
+
+   ```bash
+   uv run python -m scripts.migrate status --production
+   uv run python -m scripts.migrate apply --production
+   ```
+
+   The script prints the target host first. Read it before you continue.
+4. Set a password for the API's database role, as the migration user:
+
+   ```sql
+   alter role wingz_api with login password '<a long random password>';
+   ```
+
+   `DATABASE_URL` for the API uses this role, never the `postgres` user.
+
+## 2. Cloudflare R2
+
+1. Create a private bucket (for example `wingz-files`). Do not enable public access.
+2. Create an API token limited to that bucket with object read and write.
+3. Add a CORS rule so browsers can upload directly:
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://<your domain>"],
+       "AllowedMethods": ["PUT", "GET", "HEAD"],
+       "AllowedHeaders": ["content-type"],
+       "ExposeHeaders": ["ETag"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+
+4. Add a lifecycle rule that aborts incomplete multipart uploads after one day.
+5. For backups, create a second bucket and a second token limited to it. See [BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md).
+
+## 3. The API on Cloud Run
+
+`apps/api/Dockerfile` builds the image. Deploy it to region `asia-south1` with these settings, all as secrets or environment variables on the service. `apps/api/.env.example` describes each one.
+
+| Setting | Value |
+| --- | --- |
+| `ENVIRONMENT` | `production` |
+| `DATABASE_URL` | The `wingz_api` role on the new project (transaction pooler) |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWT_SECRET` | From the new project |
+| `PRODUCTION_SUPABASE_REF` | The new project's reference |
+| `WEB_ORIGINS` | `https://<your domain>` |
+| `PROXY_SHARED_SECRET` | A long random value; the web app gets the same one |
+| `MEDIA_SIGNING_KEY` | A long random value |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | From step 2 |
+| `RESEND_API_KEY`, `EMAIL_FROM` | For booking emails. Optional |
+| `OUTBOX_WORKER_KEY` | 32 or more random characters, if the API should send waiting emails by itself |
+| `GROQ_API_KEY` | Optional |
+
+The API refuses to start in production if the origins are not https, if the shared secret is missing, or if the demo AI provider is selected. API documentation pages are off in production.
+
+If you set `OUTBOX_WORKER_KEY`, store its hash once, as the migration user:
+
+```sql
+insert into app.service_keys (name, key_hash)
+values ('outbox', encode(sha256(convert_to('<the key>', 'UTF8')), 'hex'))
+on conflict (name) do update set key_hash = excluded.key_hash;
+```
+
+Cloud Run stops idle instances, so the background email loop only runs while a request is being served. For reliable sending, add a Cloud Scheduler job (three are free) that runs `python -m scripts.send_outbox` every few minutes.
+
+Set a budget alert of a small amount on the Google Cloud billing account.
+
+## 4. The web app on Cloudflare Workers
+
+The web app is a standard Next.js app. Cloudflare runs it through the OpenNext adapter, which is not added to the project yet: add it when you deploy, following Cloudflare's Next.js guide.
+
+| Setting | Value |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | From the new project. These two are the only public values |
+| `NEXT_PUBLIC_SITE_URL` | `https://<your domain>` |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | From Turnstile |
+| `API_URL` | The Cloud Run service address |
+| `PROXY_SHARED_SECRET` | The same value as the API |
+| `STORAGE_ORIGINS` | `https://<account id>.r2.cloudflarestorage.com` |
+| `TRUSTED_IP_HEADER` | `CF-Connecting-IP` |
+
+Never set `DESIGN_PREVIEW` on a public site.
+
+## 5. First admin
+
+Sign up on the site with the owner's email, confirm it, then as the migration user:
+
+```sql
+update app.profiles set role = 'admin' where email = '<owner email>';
+```
+
+After that, everything is done from the admin screens. See [ADMIN_GUIDE.md](ADMIN_GUIDE.md).
+
+## 6. Checks before real students use it
+
+1. Sign up, sign in, sign out, reset a password, with real email.
+2. As admin: upload a video and a PDF to a lesson, publish, and watch it as an enrolled student on a phone. Confirm a student of another course and a general user cannot.
+3. Upload a 200 MB file on a slow connection, interrupt it, and continue.
+4. Book a counselling session and confirm both emails arrive with a calendar file that opens.
+5. With a Groq key set: run one mock interview and one extempore from start to feedback.
+6. Run a backup, then restore it into a throwaway project ([BACKUP_AND_RESTORE.md](BACKUP_AND_RESTORE.md)).
+7. Run an automated security scan (OWASP ZAP baseline) against the staging address, fix every finding, and rerun the attack tests: `cd apps/api && uv run pytest`.
+8. Go through "Before going live" and "Known gaps" in [SECURITY.md](SECURITY.md).
+
+## 7. Moving the old data
+
+Follow [MIGRATING_OLD_DATA.md](MIGRATING_OLD_DATA.md). The script defaults to a dry run and must never be pointed at the old live project without a deliberate decision.
+
+## Updating later
+
+Push to `main`; CI must be green. Apply new migrations with `scripts.migrate apply --production` **before** deploying the API that needs them. Redeploy the API, then the web app.

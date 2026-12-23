@@ -1,0 +1,122 @@
+# Admin guide
+
+For the people who run WINGZ Academy day to day. No technical knowledge needed.
+
+There are four kinds of account:
+
+| Account | How it is made | What it can do |
+| --- | --- | --- |
+| General user | Signs up on the site | Sees what you open to everyone (by default, the library) |
+| Student | You create it | Courses they are enrolled in, quizzes and the other student features |
+| Trainer | You add them in Team | Reviews resumes and LinkedIn profiles, runs counselling sessions, approves questions |
+| Admin | You add them in Team | Everything |
+
+On a phone, the sections not shown in the bottom bar are under **More**.
+
+## Students
+
+**Add a student.** Students → Add student. Enter name, email, phone, choose courses and fees. You are shown a temporary password **once**: give it to the student. They must choose their own password the first time they sign in. If the person already has a free account, the same form turns it into a student account.
+
+**Edit a student.** Open the student. Change details or courses, then press **Save changes** once; it saves both. The page warns you if you try to leave with unsaved edits.
+
+**Block a student.** Open the student → Block. Access ends at once, including in a tab they already have open. Unblock from the same place.
+
+**Reset a password.** Open the student → Reset password. Again the temporary password is shown once.
+
+**Devices.** A student can use a limited number of devices, and only one at a time. If a student changes phone, open the student → Devices and remove the old one.
+
+## Courses and lessons (Content)
+
+Courses contain modules, modules contain lessons. Lessons have a level (Basic, Intermediate, Advanced) and can hold videos, PDFs, documents and links.
+
+- New courses, modules and lessons start as **drafts**. Students see nothing until you publish.
+- Reorder with the arrow buttons.
+- Uploading a large video: keep the tab open. If the connection drops, choose the same file again and it continues from where it stopped.
+- Only real files are accepted. A file renamed to look like a PDF is refused.
+- Videos play inside the site with the student's name and phone moving across the picture. This does not stop screen recording; it makes a leaked recording traceable.
+
+## Quizzes
+
+Create a quiz, add questions one by one or paste many at once (the screen shows the paste format and points to the line of any mistake). Set the opening and closing time and the duration, then publish.
+
+- Each student gets one attempt. The timer and the scoring are done by the server.
+- Students see their score when they submit. Right and wrong answers and explanations are shown **only after the quiz closes**, so early finishers cannot pass on the answers.
+- Results can be downloaded as a spreadsheet file; times are in India time.
+
+## Fees
+
+Record each payment on the student's page or from Fees → Record payment. A payment cannot be edited or deleted; if it was entered wrongly, cancel it with a reason and record it again. Both stay in the history. The Fees screen shows who owes what and exports to a spreadsheet file.
+
+## Reviews (resume and LinkedIn)
+
+Students upload a resume or submit their LinkedIn profile link; each can have three waiting at a time. Trainers and admins open Reviews, read the submission and send feedback. Only admins can delete a submission.
+
+## Library
+
+Add newsletters, articles, videos and novels as links or files. Draft until published.
+
+## Counselling
+
+**Trainers** open Counselling → My availability and:
+
+1. Paste their own meeting link (Google Meet, Zoom). It must start with `https://`.
+2. Add weekly hours for each day, with a session length. Hours must divide exactly into sessions: 10:00 to 12:00 with 30-minute sessions is fine; 10:00 to 10:50 is not.
+3. Turn on "Accepting bookings".
+4. Add time off or extra hours for particular dates. **Time off does not cancel sessions already booked**: the screen tells you how many there are; cancel each from My sessions.
+
+**Students** see open times in India time, book one, and can add it to their calendar. They can move or cancel a session until the cut-off. The meeting link is shown only to the student who booked.
+
+**After a session**, the trainer marks it Completed or No-show.
+
+**Admins** see every booking under Counselling → All bookings, can cancel any, and can set up hours for any trainer.
+
+The limits (how many sessions a student may hold, how late they may cancel, how far ahead they can book) are in **Settings**.
+
+Booking emails with a calendar file are sent only once email is set up. Until then they wait, and Settings → Email shows how many are waiting.
+
+## Companies and question bank
+
+Company guides and interview questions come from research on the web. They are imported as **drafts**, and **students see nothing until a trainer approves it**.
+
+1. Admin: Question bank → Import, choose the files, press **Check only**, then **Import as drafts**.
+2. Trainer or admin: open a company, read it against its source link, and approve it. A question stays hidden while its company is not approved; the screen says so.
+3. Open each question, check the source and the worked answer, correct anything wrong, then approve or reject. You can approve many at once from the list.
+
+Good to know:
+
+- Every question is shown to students with the label "Reported by candidates and preparation sites — not official". These are not official company questions and must never be described that way.
+- About half of the imported questions come from preparation websites rather than first-hand candidate accounts. The source is shown on each one; reject what you do not trust.
+- A "Checked by calculation" badge means the answer was re-worked by a program. It does not replace your review.
+- To keep a question out for good, **reject** it. A deleted question comes back as a new draft at the next import.
+
+## AI practice
+
+Mock interview and extempore practice. Both show "Coming soon" until an AI key has been added by whoever looks after the hosting, and you have opened the feature in Access.
+
+- The AI coach gives practice feedback; it can be wrong. Tell students to treat it as practice, not assessment.
+- Students' names, emails and phone numbers are never sent to the AI service. Personal details typed into an answer are removed before sending, so a student may see "[name]" or "[number]" in their history.
+- Speaking is turned into text by the student's own browser. Typing is always available.
+- Each student has a daily limit, set in Settings. The free AI service also has a small daily allowance for the whole academy; when it is used up, students see "The AI coach is busy" and can try later.
+
+## Access
+
+Decides who can use each feature: everyone, enrolled students, students of certain courses, or nobody yet ("Coming soon"). Change a row and press **Save**; it applies immediately.
+
+## Team
+
+Add trainers and admins, change a role, or remove someone. You cannot remove yourself or the last admin.
+
+## Settings
+
+Numbers that control booking and AI limits. Each shows its allowed range. Changes are recorded in the audit log.
+
+## Audit log
+
+A record of every sign-in and every change made by staff: who, what and when. It cannot be edited.
+
+## If something goes wrong
+
+- A student cannot sign in: check they are not blocked, then reset their password.
+- A student says "signed in on another device": only one device works at a time. Remove old devices on their page if needed.
+- A video will not upload: check the file is a real video file and try again with the same file.
+- Anything else: note the time and what was on screen, and tell whoever looks after the hosting. Error messages carry a request id that helps them find the cause.
