@@ -185,3 +185,54 @@ describe("gateway: redirects from the API", () => {
     expect(response.headers.get("location")).toBeNull();
   });
 });
+
+describe("gateway: how long it waits for the API", () => {
+  const timeouts = vi.fn<typeof AbortSignal.timeout>();
+  const realTimeout = AbortSignal.timeout.bind(AbortSignal);
+  let spy: { mockRestore: () => void };
+  beforeEach(() => {
+    timeouts.mockReset().mockImplementation(realTimeout);
+    spy = vi.spyOn(AbortSignal, "timeout").mockImplementation(timeouts);
+  });
+  afterEach(() => spy.mockRestore());
+
+  const waited = async (method: "GET" | "POST", path: string) => {
+    await call(method, path, method === "POST" ? { headers: ours, body: "{}" } : {});
+    expect(timeouts).toHaveBeenCalledTimes(1);
+    expect(upstream.mock.calls[0]![1]!.signal).toBe(timeouts.mock.results[0]!.value);
+    return timeouts.mock.calls[0]![0];
+  };
+
+  it.each([
+    ["POST", "ai/interview/sessions"],
+    ["POST", "ai/interview/sessions/s1/answers"],
+    ["POST", "ai/extempore/sessions/e1/speech"],
+    ["GET", "ai/status"],
+  ] as const)("%s /%s: 25 seconds, longer than the API's own AI timeout", async (method, path) => {
+    expect(await waited(method, path)).toBe(25_000);
+  });
+
+  it.each([
+    ["GET", "counselling/slots"],
+    ["POST", "counselling/bookings"],
+    ["GET", "question-bank/questions"],
+    ["GET", "admin/fees/export.csv"],
+    // Only a first segment of exactly "ai" counts.
+    ["GET", "aid/status"],
+    ["GET", "admin/ai/usage"],
+    ["GET", "AI/status"],
+  ] as const)("%s /%s: 15 seconds, as before", async (method, path) => {
+    expect(await waited(method, path)).toBe(15_000);
+  });
+
+  it("answers in our error shape when the API takes longer than that", async () => {
+    upstream.mockRejectedValue(new DOMException("The operation timed out.", "TimeoutError"));
+    const response = await call("POST", "ai/interview/sessions/s1/answers", {
+      headers: ours,
+      body: "{}",
+    });
+    expect(response.status).toBe(503);
+    const body = (await response.json()) as { error: { code: string } };
+    expect(body.error.code).toBe("api_unreachable");
+  });
+});

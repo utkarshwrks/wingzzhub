@@ -4,7 +4,7 @@ import createClient from "openapi-fetch";
 
 import { CSRF_HEADER, CSRF_HEADER_VALUE } from "@/lib/security";
 
-import { ApiError, NetworkError, type ApiErrorBody } from "./errors";
+import { ApiError, NetworkError, parseRetryAfter, type ApiErrorBody } from "./errors";
 import type { paths } from "./schema";
 
 /**
@@ -29,7 +29,9 @@ export async function unwrap<T>(
   }
   if (!result.response.ok) {
     const body = (result.error as { error?: ApiErrorBody } | undefined)?.error ?? null;
-    throw new ApiError(result.response.status, body);
+    // Tests hand in bare responses; a real one always has headers.
+    const wait = result.response.headers?.get("Retry-After");
+    throw new ApiError(result.response.status, body, parseRetryAfter(wait));
   }
   return result.data as T;
 }

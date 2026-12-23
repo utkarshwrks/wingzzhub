@@ -23,14 +23,21 @@ export class ApiError extends Error {
   readonly code: string;
   readonly requestId: string | null;
   readonly details: { field?: string | null; message: string }[];
+  /** Seconds the server asked us to wait (`Retry-After`), when it said. */
+  readonly retryAfter: number | null;
 
-  constructor(status: number, body: Partial<ApiErrorBody> | null) {
+  constructor(
+    status: number,
+    body: Partial<ApiErrorBody> | null,
+    retryAfter: number | null = null,
+  ) {
     super(body?.message ?? "Something went wrong. Please try again.");
     this.name = "ApiError";
     this.status = status;
     this.code = body?.code ?? "unknown";
     this.requestId = body?.request_id ?? null;
     this.details = body?.details ?? [];
+    this.retryAfter = retryAfter;
   }
 
   get kind(): ApiErrorKind {
@@ -60,6 +67,38 @@ export class NetworkError extends ApiError {
   }
 }
 
+const MAX_WAIT_SECONDS = 3600;
+
+/** Reads a `Retry-After` header: a number of seconds, or a date. */
+export function parseRetryAfter(
+  value: string | null | undefined,
+  nowMs = Date.now(),
+): number | null {
+  if (!value) return null;
+  const text = value.trim();
+  let seconds: number;
+  if (/^\d+$/.test(text)) {
+    seconds = Number(text);
+  } else {
+    const at = Date.parse(text);
+    if (Number.isNaN(at)) return null;
+    seconds = Math.ceil((at - nowMs) / 1000);
+  }
+  return Math.min(Math.max(seconds, 1), MAX_WAIT_SECONDS);
+}
+
+/**
+ * The API (or the database behind it) is too busy to answer right now: 503
+ * `service_busy`, with a `Retry-After`. Nothing was changed; the same request
+ * can be sent again after the wait.
+ */
+export function isServiceBusy(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 503 && error.code === "service_busy";
+}
+
+export const SERVICE_BUSY_MESSAGE =
+  "WINGZHub is busy right now. Please wait a moment and try again.";
+
 export async function toApiError(response: Response): Promise<ApiError> {
   let body: Partial<ApiErrorBody> | null = null;
   try {
@@ -68,5 +107,5 @@ export async function toApiError(response: Response): Promise<ApiError> {
   } catch {
     body = null;
   }
-  return new ApiError(response.status, body);
+  return new ApiError(response.status, body, parseRetryAfter(response.headers.get("Retry-After")));
 }

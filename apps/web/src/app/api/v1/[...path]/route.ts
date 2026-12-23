@@ -34,6 +34,18 @@ const FORWARD_RESPONSE_HEADERS = [
   "x-request-id",
 ];
 
+const UPSTREAM_TIMEOUT_MS = 15_000;
+const AI_UPSTREAM_TIMEOUT_MS = 25_000;
+
+/**
+ * How long the API is given to answer. AI practice routes wait on a model
+ * (the API allows one call 12 seconds, plus its own database work), so they
+ * get longer; everything else keeps the short limit.
+ */
+function upstreamTimeoutMs(path: readonly string[]): number {
+  return path[0] === "ai" ? AI_UPSTREAM_TIMEOUT_MS : UPSTREAM_TIMEOUT_MS;
+}
+
 function problem(status: number, code: string, message: string) {
   return NextResponse.json(
     { error: { code, message, request_id: null, details: [] } },
@@ -98,7 +110,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
       body,
       redirect: "manual",
       cache: "no-store",
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(upstreamTimeoutMs(path)),
     });
   } catch {
     return problem(503, "api_unreachable", "We could not reach WINGZHub. Please try again.");
