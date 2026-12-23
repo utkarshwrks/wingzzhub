@@ -1,0 +1,86 @@
+{
+  "slug": "tenses-in-everyday-conversation",
+  "title": "Tenses in everyday conversation",
+  "course": "spoken-english",
+  "level": "basic",
+  "duration_minutes": 15,
+  "state": "closed",
+  "opens_in_days": -30,
+  "closes_in_days": -28,
+  "attempts": [
+    { "student": "karthik.subramanian@wingzhub.dev", "correct": 10, "seconds": 512 },
+    { "student": "student@wingzhub.dev", "correct": 9, "seconds": 468 },
+    { "student": "harpreet.kaur@wingzhub.dev", "correct": 9, "seconds": 655 },
+    { "student": "meenakshi.pillai@wingzhub.dev", "correct": 8, "seconds": 590 },
+    { "student": "rohan.deshmukh@wingzhub.dev", "correct": 7, "seconds": 431 },
+    { "student": "rituparna.bora@wingzhub.dev", "correct": 6, "seconds": 802 },
+    { "student": "manoj.gowda@wingzhub.dev", "correct": 5, "seconds": 874 }
+  ],
+  "questions": [
+    {
+      "prompt": "Riya ___ to college by bus every day.",
+      "options": ["go", "goes", "is going", "gone"],
+      "answer": "goes",
+      "explanation": "Habits and routines take the simple present, and a singular subject (Riya) needs the -s form."
+    },
+    {
+      "prompt": "Please be quiet. The baby ___.",
+      "options": ["sleeps", "slept", "is sleeping", "has slept"],
+      "answer": "is sleeping",
+      "explanation": "An action happening at this moment takes the present continuous (is + verb-ing)."
+    },
+    {
+      "prompt": "I ___ my assignment yesterday evening.",
+      "options": ["finished", "have finished", "finish", "am finishing"],
+      "answer": "finished",
+      "explanation": "A finished time in the past, such as 'yesterday evening', takes the simple past, not the present perfect."
+    },
+    {
+      "prompt": "She ___ in Pune since 2021.",
+      "options": ["lives", "is living", "lived", "has lived"],
+      "answer": "has lived",
+      "explanation": "An action that began in the past and continues now takes the present perfect with 'since' plus the starting point."
+    },
+    {
+      "prompt": "When I reached the station, the train ___.",
+      "options": ["has already left", "had already left", "already leaves", "will already leave"],
+      "answer": "had already left",
+      "explanation": "The past perfect (had + past participle) shows the earlier of two past actions: the train left before I arrived."
+    },
+    {
+      "prompt": "Look at those dark clouds. It ___ rain.",
+      "options": ["is going to", "goes to", "has", "was"],
+      "answer": "is going to",
+      "explanation": "Use 'be going to' for a prediction based on something you can see now."
+    },
+    {
+      "prompt": "I ___ dinner when the phone rang.",
+      "options": ["cook", "am cooking", "was cooking", "have cooked"],
+      "answer": "was cooking",
+      "explanation": "The past continuous describes an action in progress that a shorter past action (the phone rang) interrupted."
+    },
+    {
+      "prompt": "Which sentence is correct?",
+      "options": [
+        "I have seen that film last week.",
+        "I seen that film last week.",
+        "I have saw that film last week.",
+        "I saw that film last week."
+      ],
+      "answer": "I saw that film last week.",
+      "explanation": "'Last week' is a finished time, so the simple past 'saw' is needed; 'have seen' cannot be used with a finished time."
+    },
+    {
+      "prompt": "By the time the placement season starts next July, I ___ my final exams.",
+      "options": ["finished", "will have finished", "have finished", "am finishing"],
+      "answer": "will have finished",
+      "explanation": "The future perfect (will have + past participle) describes an action completed before a point in the future."
+    },
+    {
+      "prompt": "You see a friend at the bus stop and ask: 'How long ___ for the bus?'",
+      "options": ["are you waiting", "do you wait", "have you been waiting", "did you waited"],
+      "answer": "have you been waiting",
+      "explanation": "'How long' about an action that started earlier and is still going on takes the present perfect continuous."
+    }
+  ]
+}

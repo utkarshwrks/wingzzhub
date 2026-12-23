@@ -1,0 +1,493 @@
+{
+  "about": "Demo lessons for development and staging only. Each lesson has a short summary and plain-text notes; no files or videos are attached. 'level' is basic, intermediate or advanced. 'course' and 'module' are the slugs of a course and of one of its topics.",
+  "lessons": [
+    {
+      "course": "spoken-english",
+      "module": "tenses",
+      "level": "basic",
+      "title": "Simple present and present continuous",
+      "summary": "Learn when to say 'I work' and when to say 'I am working'. By the end you will be able to describe your routine and what is happening right now without mixing the two.",
+      "notes": "Simple present: habits, routines and facts. I attend class every day. The sun rises in the east.\nPresent continuous: actions happening now or around now. I am preparing for my interview this week.\nThird person singular takes -s: she speaks, he goes, it works.\nVerbs of state (know, like, want, believe, understand) are not normally used in the continuous: say 'I know', not 'I am knowing'.\nPractice: say five sentences about your daily routine, then five about what the people around you are doing now."
+    },
+    {
+      "course": "spoken-english",
+      "module": "tenses",
+      "level": "basic",
+      "title": "Simple past and present perfect",
+      "summary": "The most common tense mistake in interviews is using 'have done' with a finished time. This lesson shows the difference between 'I did' and 'I have done' with examples from college life.",
+      "notes": "Simple past: a finished action at a finished time. I completed my internship in June.\nPresent perfect: a past action that matters now, with no finished time. I have completed two internships.\nNever use the present perfect with yesterday, last week, in 2024 or ago.\nSince + starting point (since Monday); for + length of time (for three days).\nPractice: describe three things you did last semester and three things you have achieved so far in college."
+    },
+    {
+      "course": "spoken-english",
+      "module": "tenses",
+      "level": "intermediate",
+      "title": "Talking about the future",
+      "summary": "English has several ways to speak about the future. You will learn to choose between 'will', 'going to' and the present continuous for plans, predictions and promises.",
+      "notes": "Will: decisions made at the moment of speaking, promises and offers. I will send it tonight.\nGoing to: plans already made and predictions from evidence. I am going to apply for the analyst role.\nPresent continuous: fixed arrangements. I am meeting the placement officer at four.\nAfter when, if, before, after and until, use the present, not will: 'I will call you when I reach', not 'when I will reach'.\nPractice: explain your plan for the next seven days using all three forms."
+    },
+    {
+      "course": "spoken-english",
+      "module": "prepositions",
+      "level": "basic",
+      "title": "Prepositions of time: at, on, in",
+      "summary": "A simple rule covers most cases: at for a point, on for a day, in for a longer period. You will practise with timetables and dates so the choice becomes automatic.",
+      "notes": "At: clock times and fixed points. At 9 a.m., at noon, at night, at the weekend.\nOn: days and dates. On Monday, on 15 August, on my birthday, on Friday evening.\nIn: months, years, seasons and parts of the day. In March, in 2026, in winter, in the morning.\nNo preposition before last, next, this and every: 'I joined last month', not 'in last month'.\nPractice: read out your weekly timetable, saying the day and time of each class in a full sentence."
+    },
+    {
+      "course": "spoken-english",
+      "module": "prepositions",
+      "level": "basic",
+      "title": "Prepositions of place and movement",
+      "summary": "Learn to describe where things are and how to get somewhere. This is the language you need for giving directions and for describing a picture or a map.",
+      "notes": "At a point (at the gate, at the bus stop), in an enclosed space (in the lab, in Pune), on a surface (on the table, on the second floor).\nMovement: to (go to college), into (walk into the room), from (come from Nagpur), through, across, along.\nArrive at a place, arrive in a city or country. Never 'arrive to'.\nCommon slips: 'discuss about', 'reach to', 'enter into the room', 'return back'. Drop the extra word.\nPractice: give directions from the main gate of your college to the library in six sentences."
+    },
+    {
+      "course": "spoken-english",
+      "module": "pronouns",
+      "level": "basic",
+      "title": "Subject, object and possessive pronouns",
+      "summary": "Choose correctly between I and me, he and him, their and theirs. The lesson covers the errors that are heard most often in introductions and group discussions.",
+      "notes": "Subject pronouns do the action: I, you, he, she, it, we, they. Object pronouns receive it: me, you, him, her, it, us, them.\nAfter a preposition use the object form: between you and me, with him and her.\nPut yourself last: 'My friend and I went', not 'I and my friend went'.\nPossessives: my book, the book is mine. No apostrophe in yours, hers, ours, theirs or its.\nAvoid 'myself Rahul' as an introduction. Say 'I am Rahul' or 'My name is Rahul'."
+    },
+    {
+      "course": "spoken-english",
+      "module": "pronouns",
+      "level": "intermediate",
+      "title": "Relative pronouns: who, which, that, whose",
+      "summary": "Relative pronouns let you join two short sentences into one fluent sentence. You will learn which one to use for people, things and possession.",
+      "notes": "Who for people: the trainer who took our class. Which for things: the report which I submitted.\nThat can replace who or which in defining clauses: the book that I borrowed.\nWhose shows possession: the student whose project won. Whom follows a preposition in formal English: the manager to whom I report.\nDo not repeat the object: 'the film that I saw', not 'the film that I saw it'.\nPractice: join five pairs of short sentences about your classmates using who, which and whose."
+    },
+    {
+      "course": "spoken-english",
+      "module": "conjunctions",
+      "level": "basic",
+      "title": "Joining ideas: and, but, or, so, because",
+      "summary": "Short, broken sentences make a speaker sound unsure. This lesson shows how five small words can connect your ideas so that you speak in complete thoughts.",
+      "notes": "And adds, but contrasts, or gives a choice, so gives a result, because gives a reason.\nDo not use 'because' and 'so' together: 'Because it rained, I was late', not 'Because it rained, so I was late'.\nDo not use 'although' and 'but' together either. Choose one.\nA comma comes before but, so and or when they join two complete sentences.\nPractice: describe your last weekend in eight sentences, using each of the five conjunctions at least once."
+    },
+    {
+      "course": "spoken-english",
+      "module": "conjunctions",
+      "level": "intermediate",
+      "title": "Linking words for fluent speech",
+      "summary": "Linking words tell the listener where your answer is going. You will build a small set of connectors for adding, contrasting, giving examples and concluding.",
+      "notes": "Adding: also, in addition, moreover. Contrasting: however, on the other hand, although.\nGiving examples: for example, for instance, such as. Giving reasons and results: therefore, as a result, that is why.\nOrdering: first, then, after that, finally. Concluding: to sum up, overall.\nDo not overuse them. One connector for each new idea is enough; 'moreover' three times in a minute sounds memorised.\nPractice: speak for one minute on 'online classes or classroom teaching', using at least four different linking words."
+    },
+    {
+      "course": "spoken-english",
+      "module": "modals",
+      "level": "basic",
+      "title": "Can, could, may and might",
+      "summary": "Modal verbs express ability, permission and possibility. You will learn polite ways to ask, offer and request: the phrases used every day in an office.",
+      "notes": "Ability: can (now), could (in the past). I can present in English. I could not speak confidently last year.\nPermission and requests, from casual to formal: Can I, Could I, May I.\nPossibility: may and might. It may rain. I might join the workshop.\nA modal is followed by the base verb, with no 'to' and no -s: she can speak, not 'she cans speak' or 'she can to speak'.\nPractice: write six polite requests you might make to a teacher, a colleague and an interviewer."
+    },
+    {
+      "course": "spoken-english",
+      "module": "modals",
+      "level": "intermediate",
+      "title": "Must, have to, should and ought to",
+      "summary": "Speak about rules, duties and advice with the right strength. The lesson also clears up 'must not' and 'do not have to', which mean very different things.",
+      "notes": "Must and have to express obligation. You must carry your ID card. I have to submit the form by Friday.\nMust not means it is forbidden. Do not have to means it is not necessary.\nShould and ought to give advice: You should revise the job description before the interview.\nFor the past, use had to (obligation) and should have + past participle (regret): I should have started earlier.\nPractice: give five pieces of advice to a junior who is preparing for the first placement drive."
+    },
+    {
+      "course": "communication",
+      "module": "extempore",
+      "level": "basic",
+      "title": "A simple structure for speaking on the spot",
+      "summary": "When a topic is given without notice, structure matters more than vocabulary. Learn a three-part plan that you can apply to any topic in the thirty seconds you get to think.",
+      "notes": "Opening: restate the topic in your own words and say which side or angle you will take.\nBody: two points, each with one example from college, the news or your own experience.\nClose: one sentence that sums up your view. Do not end with 'that's all'.\nUse the thinking time to write four words, not full sentences: angle, point one, point two, closing idea.\nPractice: pick any object in the room and speak about it for one minute using this plan."
+    },
+    {
+      "course": "communication",
+      "module": "extempore",
+      "level": "intermediate",
+      "title": "Handling abstract and opinion topics",
+      "summary": "Topics such as 'Blue' or 'Is failure necessary?' have no fixed content. You will learn three ways to find something sensible to say when the topic gives you very little.",
+      "notes": "Define it: say what the word means to you and build from that meaning.\nDivide it: look at the topic from two sides, such as individual and society, short term and long term, or benefits and risks.\nTell it: a short personal story of thirty seconds that leads to a point is easier to deliver than a list of facts.\nTake a clear position by the end. A balanced answer still needs a conclusion.\nPractice topics: 'Zero', 'Change is the only constant', 'Marks or skills?'."
+    },
+    {
+      "course": "communication",
+      "module": "gd-topics",
+      "level": "basic",
+      "title": "How a group discussion is assessed",
+      "summary": "A group discussion is not a debate to be won. Understand what the panel is marking so that you can show those qualities deliberately.",
+      "notes": "Content: relevant points supported by a fact or an example.\nCommunication: clear, audible, complete sentences at a steady pace.\nGroup behaviour: listening, building on others' points and bringing quiet members in.\nLeadership: giving the discussion a direction, summarising and keeping to time. Speaking first earns nothing if the point is weak.\nAim for three or four meaningful entries of twenty to thirty seconds each rather than one long speech."
+    },
+    {
+      "course": "communication",
+      "module": "gd-topics",
+      "level": "intermediate",
+      "title": "Practice topics for this month",
+      "summary": "A set of current and evergreen topics with the angles a panel expects you to cover. Prepare two points for and two against each before the practice session.",
+      "notes": "Is remote work good for people at the start of their careers?\nShould coding be compulsory for every engineering branch?\nArtificial intelligence: more jobs or fewer jobs?\nSocial media: a source of information or of distraction?\nAre degrees losing value to skills and certifications?\nFor each topic, note one statistic or recent example. Check its source: an invented number is easy for a panel to spot."
+    },
+    {
+      "course": "communication",
+      "module": "gd-bank",
+      "level": "basic",
+      "title": "Building your own bank of facts",
+      "summary": "Strong points need evidence. This lesson shows a ten-minute daily routine for collecting facts and examples that can be reused across many topics.",
+      "notes": "Read one editorial or explainer a day and write down a single fact with its source and date.\nSort your notes under six heads: economy, technology, education, environment, society and sport.\nPrefer round, memorable figures and name the source when you use them: 'according to the latest census'.\nKeep two examples from your own city or college. Local examples sound more convincing than borrowed ones.\nReview the notebook every Sunday. Remove anything older than a year unless it is a historical fact."
+    },
+    {
+      "course": "communication",
+      "module": "gd-bank",
+      "level": "intermediate",
+      "title": "Frameworks for generating points",
+      "summary": "When you know little about a topic, a framework helps you find points quickly. Learn three that cover most social, economic and abstract topics.",
+      "notes": "Stakeholders: how does the issue affect students, employers, the government and society?\nPESTLE: political, economic, social, technological, legal and environmental angles.\nTime: the past, the present situation and the likely future.\nPick two angles and go deep. Listing all six heads without substance sounds mechanical.\nPractice: apply the stakeholder framework to 'Should attendance be compulsory in colleges?'."
+    },
+    {
+      "course": "communication",
+      "module": "guidelines",
+      "level": "basic",
+      "title": "Clarity, pace and volume",
+      "summary": "Being understood the first time is the foundation of good communication. Work on the three things listeners notice before they notice your words.",
+      "notes": "Pace: aim for about 130 to 150 words a minute. If people ask you to repeat yourself, you are probably speaking too fast.\nPause at full stops. A pause sounds confident; a filler such as 'um' or 'basically' does not.\nVolume: speak to the person farthest from you. Finish your sentences at the same volume you started with.\nStress the key word in each sentence: 'I LED the project' and 'I led the PROJECT' answer different questions.\nPractice: record one minute of speech on your phone, listen once and note one thing to change."
+    },
+    {
+      "course": "communication",
+      "module": "guidelines",
+      "level": "intermediate",
+      "title": "Listening and responding",
+      "summary": "Half of communication is listening. Learn to show that you have understood, to ask useful questions and to disagree without creating conflict.",
+      "notes": "Show attention: face the speaker, keep natural eye contact and do not look at your phone.\nReflect before you respond: 'So your concern is the deadline. Is that right?'\nAsk open questions that begin with what, how or why to understand more.\nDisagree with the idea, not the person: 'I see it differently because ...' rather than 'You are wrong'.\nIn a group, refer to the previous speaker by name before adding your point. It shows that you were listening."
+    },
+    {
+      "course": "communication",
+      "module": "tips",
+      "level": "basic",
+      "title": "Managing nervousness before you speak",
+      "summary": "Almost everyone feels nervous before speaking to a group. These are practical steps for the five minutes before and the first thirty seconds of your talk.",
+      "notes": "Breathe out slowly, longer than you breathe in, three or four times.\nKnow your first two sentences by heart. A confident start carries you through the rest.\nStand or sit upright with both feet on the floor. Keep your hands visible and still until you need them.\nLook at one friendly face for a full sentence, then move to another.\nIf you lose your place, pause, look at your notes and continue. The audience rarely notices a pause of two seconds."
+    },
+    {
+      "course": "communication",
+      "module": "tips",
+      "level": "basic",
+      "title": "Daily habits that build fluency",
+      "summary": "Fluency comes from regular short practice rather than long study sessions. Choose two habits from this list and keep them for thirty days.",
+      "notes": "Speak aloud for five minutes a day on any topic: your day, a news item or a film you watched.\nShadowing: play a short English clip, pause after each sentence and repeat it with the same rhythm.\nLearn phrases, not single words: 'take responsibility for', 'run out of time', 'look forward to'.\nThink in English for small daily tasks, such as planning your day or making a list.\nFind a speaking partner in your batch and fix ten minutes of English-only conversation every day."
+    },
+    {
+      "course": "verbal-ability",
+      "module": "vocab",
+      "level": "basic",
+      "title": "Learning words from context",
+      "summary": "Memorised word lists are forgotten within days. Learn a method for working out and remembering a new word from the sentence around it.",
+      "notes": "Read the whole sentence and decide whether the unknown word is positive, negative or neutral.\nLook for clues: a contrast word (but, however), an example (such as) or a restatement after a comma.\nBreak the word up: un-, re-, mis-, -less, -able and -tion often reveal the meaning.\nWrite the word in a sentence about your own life. Personal sentences are remembered longest.\nTarget five words a day. Revise them after one day, one week and one month."
+    },
+    {
+      "course": "verbal-ability",
+      "module": "vocab",
+      "level": "intermediate",
+      "title": "Synonyms, antonyms and commonly confused pairs",
+      "summary": "Aptitude tests often set words that look or sound alike. This lesson covers the pairs that appear most often and a quick way to keep them apart.",
+      "notes": "Affect (verb) and effect (noun). Accept (receive) and except (leaving out).\nPrincipal (head, main) and principle (rule). Stationary (not moving) and stationery (paper and pens).\nComplement (completes) and compliment (praise). Advice (noun) and advise (verb).\nFor synonym questions, first remove the options with the wrong tone: a positive word cannot be the synonym of a negative one.\nFor antonyms, check the part of speech. The opposite of an adjective must also be an adjective."
+    },
+    {
+      "course": "verbal-ability",
+      "module": "para-jumbles",
+      "level": "basic",
+      "title": "Finding the opening and closing sentences",
+      "summary": "Para jumbles become manageable once you can fix the first and last sentences. Learn the signs that mark each of them.",
+      "notes": "An opening sentence introduces a person, an idea or a subject by its full name and can stand alone.\nA sentence that begins with he, she, it, this, these, however or therefore cannot open the paragraph.\nA closing sentence concludes, gives a result or looks ahead. Words such as thus, finally and in short are signals.\nFix the opening and the closing first, then remove the options that do not match.\nPractice with four-sentence sets before you move on to five and six."
+    },
+    {
+      "course": "verbal-ability",
+      "module": "para-jumbles",
+      "level": "intermediate",
+      "title": "Mandatory pairs and connectors",
+      "summary": "Some sentences must sit next to each other. Spotting these pairs quickly removes most of the wrong options in a para jumble.",
+      "notes": "Noun then pronoun: the sentence that names 'the committee' comes before the one that says 'it'.\nGeneral then specific: a claim comes before its example.\nCause then effect: look for because, so, as a result and consequently.\nTime order: first, later, afterwards, by the end; and dates in sequence.\nFind one certain pair, check which options contain it and decide among the rest."
+    },
+    {
+      "course": "verbal-ability",
+      "module": "para-summary",
+      "level": "basic",
+      "title": "What makes a good summary",
+      "summary": "A summary question asks for the option that captures the whole paragraph, not one detail of it. Learn the four tests a correct option must pass.",
+      "notes": "It covers the main idea, not just the first or the last sentence.\nIt adds nothing new: an opinion or a fact that is not in the paragraph makes the option wrong.\nIt keeps the writer's tone. A cautious paragraph cannot have an extreme summary.\nIt is general. Options full of specific examples from the paragraph are usually too narrow.\nMethod: before you look at the options, state the main idea in your own words in one line."
+    },
+    {
+      "course": "verbal-ability",
+      "module": "para-summary",
+      "level": "intermediate",
+      "title": "Eliminating wrong options",
+      "summary": "The four options in a summary question are usually wrong in predictable ways. Recognising the pattern is faster than rereading the paragraph.",
+      "notes": "Too narrow: it covers one part of the paragraph only.\nToo broad: it makes a claim wider than the paragraph supports.\nDistorted: it uses the paragraph's words but changes the relationship, for example turning 'may lead to' into 'causes'.\nOut of scope: it brings in an idea the paragraph never mentions.\nWatch for always, never, all and only. Paragraphs rarely support absolute statements."
+    },
+    {
+      "course": "verbal-ability",
+      "module": "reading-comprehension",
+      "level": "basic",
+      "title": "Skimming, scanning and reading for detail",
+      "summary": "Three reading speeds are needed in every comprehension passage. Learn when to use each so that you finish in time.",
+      "notes": "Skim first: read the first and last sentence of each paragraph to get the subject and the writer's view. One minute is enough.\nScan for facts: move your eyes quickly to find a name, a number or a keyword from the question.\nRead in detail only the two or three lines around the answer.\nRead the questions before the second reading, not before the first.\nPractice: skim a newspaper editorial in one minute and write its main idea in a single line."
+    },
+    {
+      "course": "verbal-ability",
+      "module": "reading-comprehension",
+      "level": "intermediate",
+      "title": "Inference and tone questions",
+      "summary": "Inference questions ask what must be true although it is not stated. Learn to stay close to the passage and avoid the options that go too far.",
+      "notes": "A correct inference follows directly from a line in the passage. If it needs an extra assumption, it is wrong.\nPrefer moderate wording, such as may, often and some, to extreme wording, such as always, never and all.\nTone: look at the adjectives and adverbs the writer chooses. Words like 'unfortunately' and 'remarkably' reveal an attitude.\nCommon tones: critical, appreciative, neutral, cautious and humorous.\nFor 'the writer would agree' questions, find the writer's main claim first and test each option against it."
+    },
+    {
+      "course": "verbal-ability",
+      "module": "idioms",
+      "level": "basic",
+      "title": "Twenty idioms used at work",
+      "summary": "Idioms cannot be understood word by word. These are heard regularly in offices and interviews; learn them with the situations in which they are used.",
+      "notes": "On the same page: in agreement. Touch base: contact briefly. Back to square one: start again.\nAhead of the curve: more advanced than others. Think outside the box: think creatively.\nThe ball is in your court: the next step is yours. Cut corners: do something badly to save time or money.\nGet the ball rolling: begin. Call it a day: stop work. Learn the ropes: learn how a job is done.\nUse an idiom only when you are sure of its meaning and tone. One well-placed idiom is better than three forced ones."
+    },
+    {
+      "course": "verbal-ability",
+      "module": "idioms",
+      "level": "intermediate",
+      "title": "Phrasal verbs for everyday conversation",
+      "summary": "Phrasal verbs make speech sound natural, and they appear in every verbal ability test. This lesson groups the most useful ones by situation.",
+      "notes": "Study and work: hand in, catch up with, fall behind, figure out, look into, carry out.\nMeetings: bring up, put off, call off, run through, sum up.\nPeople: get along with, look up to, let down, count on.\nSome can be separated: 'turn the light off' or 'turn off the light'. With a pronoun they must be: 'turn it off'.\nPractice: write a short paragraph about your week using six phrasal verbs from this lesson."
+    },
+    {
+      "course": "verbal-ability",
+      "module": "spotting-errors",
+      "level": "basic",
+      "title": "Subject-verb agreement",
+      "summary": "The most frequently tested error is a verb that does not agree with its subject. Learn to find the real subject even when extra words stand in between.",
+      "notes": "A singular subject takes a singular verb: The list of items is long (the subject is 'list', not 'items').\nEach, every, either, neither, everyone and nobody take a singular verb.\nTwo subjects joined by 'and' take a plural verb. With 'or' and 'nor', the verb agrees with the nearer subject.\n'One of the' is followed by a plural noun and a singular verb: One of the students has left.\nIgnore phrases that begin with along with, as well as and together with when you look for the subject."
+    },
+    {
+      "course": "verbal-ability",
+      "module": "spotting-errors",
+      "level": "intermediate",
+      "title": "Common errors in tenses, articles and prepositions",
+      "summary": "A checklist for error-spotting questions. Go through the sentence part by part and test each item on the list.",
+      "notes": "Tense: is a finished time used with the present perfect? Does the tense change without a reason?\nArticles: a before a consonant sound, an before a vowel sound (an hour, a university).\nPrepositions: married to, good at, interested in, superior to, prefer one thing to another.\nRedundancy: return back, repeat again, revert back and free gift contain a word too many.\nComparisons: use 'than' with comparatives, and never 'more better'."
+    },
+    {
+      "course": "campus-placement",
+      "module": "questions",
+      "level": "basic",
+      "title": "The ten questions asked in almost every interview",
+      "summary": "Most first interviews draw on the same small set of questions. Know what each one is really asking so that you can prepare an honest answer in advance.",
+      "notes": "Tell me about yourself. Why should we hire you? What are your strengths and weaknesses?\nWhy do you want to join this company? Where do you see yourself in five years?\nDescribe a challenge you faced and how you handled it. Tell me about a time you worked in a team.\nAre you willing to relocate or to work in shifts? Do you have any questions for us?\nFor each, write three bullet points, not a script. Scripts sound recited and fall apart when the question is reworded."
+    },
+    {
+      "course": "campus-placement",
+      "module": "questions",
+      "level": "intermediate",
+      "title": "Answering behavioural questions with STAR",
+      "summary": "Questions that begin with 'Tell me about a time' are best answered as a short story. The STAR method keeps the story clear and under two minutes.",
+      "notes": "Situation: where and when, in one or two sentences.\nTask: what you were responsible for.\nAction: what you personally did. Say 'I', not 'we'. This is the longest part.\nResult: what changed, with a number if you have one, and what you learnt.\nPrepare five stories: teamwork, leadership, failure, conflict and pressure. Most behavioural questions can be answered from these."
+    },
+    {
+      "course": "campus-placement",
+      "module": "preparation",
+      "level": "basic",
+      "title": "Researching the company and the role",
+      "summary": "Interviewers notice at once whether a candidate has prepared. A thirty-minute research routine gives you material for several answers.",
+      "notes": "Read the company's website: what it sells, who its customers are and where it operates.\nRead the job description twice and underline the skills it repeats.\nFind one recent piece of news about the company and form an opinion on it.\nMatch three of your projects or experiences to the underlined skills.\nPrepare two questions to ask the interviewer about the role or the team."
+    },
+    {
+      "course": "campus-placement",
+      "module": "preparation",
+      "level": "basic",
+      "title": "The day before and the day of the interview",
+      "summary": "Small, practical preparation prevents avoidable mistakes. Use this checklist for both in-person and online interviews.",
+      "notes": "Keep ready: two copies of your resume, your ID and college ID, photographs, a pen and the call letter.\nFor online interviews: test the camera, microphone and connection; sit facing the light with a plain background.\nDress formally and simply. Clothes should be clean, ironed and comfortable.\nReach fifteen minutes early, or join the call five minutes early.\nSwitch your phone to silent. Greet the panel, wait to be offered a seat and thank them when you leave."
+    },
+    {
+      "course": "campus-placement",
+      "module": "hr",
+      "level": "basic",
+      "title": "Introducing yourself",
+      "summary": "Your self-introduction sets the tone for the whole interview. Build a ninety-second version that is specific to you and leads naturally to the questions you want.",
+      "notes": "Present: your name, degree, college and year.\nPast: one or two achievements, such as a project, an internship or a position of responsibility, with a result.\nFuture: what you want to do and why this role fits.\nLeave out family details, school marks and anything already obvious from the resume, unless you are asked.\nRecord yourself, time it and remove fillers. Finish with a full stop, not with 'that's it'."
+    },
+    {
+      "course": "campus-placement",
+      "module": "hr",
+      "level": "intermediate",
+      "title": "Strengths, weaknesses and salary questions",
+      "summary": "These questions test self-awareness and maturity. Learn an honest way to answer each without underselling or overselling yourself.",
+      "notes": "Strength: name one, prove it with a short example and link it to the role.\nWeakness: choose a real one that is not central to the job, and explain what you are doing about it.\nAvoid stock answers such as 'I am a perfectionist'. Interviewers hear them every day.\nSalary: as a fresher, say that you are comfortable with the company's standard package for the role.\nRelocation and shifts: answer honestly. A false yes creates trouble after you join."
+    },
+    {
+      "course": "campus-placement",
+      "module": "mr",
+      "level": "intermediate",
+      "title": "What the managerial round looks for",
+      "summary": "The managerial round checks how you think and behave at work rather than what you have memorised. Understand the areas a manager probes.",
+      "notes": "Ownership: do you take responsibility for outcomes, including failures?\nPrioritising: how do you decide what to do first when everything is urgent?\nWorking with people: disagreement with a teammate, a difficult senior, an unresponsive colleague.\nDepth in your project: why you chose the approach, what went wrong and what you would change.\nAnswer with examples. 'I am a team player' means little without a story behind it."
+    },
+    {
+      "course": "campus-placement",
+      "module": "mr",
+      "level": "advanced",
+      "title": "Situational questions and how to reason aloud",
+      "summary": "In situational questions there is seldom one right answer. The manager is listening to your reasoning, so learn to think aloud in an orderly way.",
+      "notes": "Clarify: restate the situation and ask one question if something important is missing.\nOptions: mention two possible courses of action.\nDecide: choose one and give your reason. Name the trade-off you are accepting.\nFollow through: say whom you would inform and how you would stop it happening again.\nPractice: 'Your teammate is not doing their share and the deadline is tomorrow. What do you do?'"
+    },
+    {
+      "course": "campus-placement",
+      "module": "technical",
+      "level": "basic",
+      "title": "Explaining your final-year project",
+      "summary": "The project is the one technical topic you can be sure of being asked about. Prepare to explain it at three levels of detail.",
+      "notes": "Thirty seconds: the problem, your solution and the result.\nTwo minutes: add the tools used, your individual role and one difficulty you solved.\nIn depth: design choices, alternatives you rejected, limitations and future scope.\nBe clear about what you did yourself. Claiming a teammate's part is quickly exposed by follow-up questions.\nKeep one diagram ready that you can draw on paper in under a minute."
+    },
+    {
+      "course": "campus-placement",
+      "module": "technical",
+      "level": "intermediate",
+      "title": "Revising core subjects before a drive",
+      "summary": "You cannot revise four years in four days. This plan helps you cover what interviewers ask most often for your branch.",
+      "notes": "List the subjects named in the job description and the two core subjects of your branch.\nFor each subject, revise definitions, one worked example and one real-world use.\nIf the role involves coding, practise writing short programs by hand and explaining them line by line.\nSay 'I am not sure, but my approach would be ...' rather than guessing confidently.\nRevise your resume too: anything written there can be asked."
+    },
+    {
+      "course": "campus-placement",
+      "module": "resume",
+      "level": "basic",
+      "title": "A one-page resume that gets read",
+      "summary": "Recruiters spend less than a minute on a fresher's resume. Learn a layout and an order of sections that put your strongest points where the eye lands first.",
+      "notes": "Order: contact details, a two-line summary, education, projects, internships, skills, achievements.\nOne page, one font, consistent dates. Save the file as a PDF named with your own name.\nUse a professional email address and include your LinkedIn link.\nLeave out a photograph, your date of birth, your father's name and a declaration, unless the company asks for them.\nProofread twice and ask one more person to read it. A single spelling mistake can lead to rejection."
+    },
+    {
+      "course": "campus-placement",
+      "module": "resume",
+      "level": "intermediate",
+      "title": "Writing bullet points that show results",
+      "summary": "The difference between an average resume and a strong one lies in the bullet points. Turn duties into achievements with a simple formula.",
+      "notes": "Formula: action verb + what you did + the result, with a number where possible.\nWeak: 'Responsible for the college fest.' Strong: 'Led a team of 12 to organise a technical fest attended by 800 students.'\nUse verbs such as built, designed, led, reduced, improved, analysed and organised.\nMatch the words to the job description. If it says 'data analysis', use that phrase where it is true of you.\nNever invent numbers or skills. Everything on the page can be questioned in the interview."
+    },
+    {
+      "course": "campus-placement",
+      "module": "linkedin",
+      "level": "basic",
+      "title": "Setting up a profile recruiters can find",
+      "summary": "A complete LinkedIn profile appears in recruiter searches and supports your resume. Set up the five sections that matter most for a student.",
+      "notes": "Photo: a clear, recent picture of your face against a plain background, in formal or smart clothes.\nHeadline: more than 'Student'. For example: 'Final-year B.Tech (ECE) | Embedded systems | Looking for graduate roles'.\nAbout: four or five lines on what you study, what you have built and what you are looking for.\nEducation, projects and skills: add them all, with a link to your work where you have one.\nCustomise your profile address so that it contains your name, and put it on your resume."
+    },
+    {
+      "course": "campus-placement",
+      "module": "linkedin",
+      "level": "intermediate",
+      "title": "Networking and messaging politely",
+      "summary": "LinkedIn is most useful when you use it to learn from people. This lesson covers how to connect with alumni and what to write in a first message.",
+      "notes": "Send a note with every connection request: who you are, what you have in common and why you are writing.\nAsk for advice, not for a job. 'Could you share how you prepared for the analyst role?' gets more replies than 'Please refer me'.\nKeep the first message under five lines and thank the person whether or not they reply.\nFollow companies you are interested in and comment thoughtfully on posts in your field.\nPost about your own project once it is complete: the problem, what you built and what you learnt."
+    },
+    {
+      "course": "ielts-preparation",
+      "module": "listening",
+      "level": "basic",
+      "title": "Test format and question types",
+      "summary": "Know exactly what to expect in the Listening test: four parts, forty questions and one playing of each recording. Familiarity with the format prevents lost marks.",
+      "notes": "Part 1: an everyday conversation. Part 2: one person speaking on an everyday subject.\nPart 3: a discussion in an education or training setting. Part 4: an academic talk.\nQuestion types: form and note completion, multiple choice, matching, and map or plan labelling.\nEach recording is played once only. Use the time given to read the questions before it begins.\nSpelling counts, and so does the word limit stated in the instructions."
+    },
+    {
+      "course": "ielts-preparation",
+      "module": "listening",
+      "level": "intermediate",
+      "title": "Predicting answers and avoiding traps",
+      "summary": "High scorers listen for something specific. Learn to predict the kind of answer before the recording and to recognise the usual distractors.",
+      "notes": "Before listening, decide what each gap needs: a number, a name, a place, a noun or an adjective.\nUnderline the keywords in the question and expect to hear a paraphrase, not the same words.\nSpeakers often correct themselves: 'on Tuesday ... no, sorry, Thursday'. The later answer is the right one.\nIf you miss an answer, leave it and move on. Losing your place costs more than one mark.\nUse the checking time for spelling, plural endings and the word limit."
+    },
+    {
+      "course": "ielts-preparation",
+      "module": "reading",
+      "level": "basic",
+      "title": "Test format and time management",
+      "summary": "The Reading test gives sixty minutes for three passages and forty questions, with no extra time to transfer answers. Plan your time before you begin.",
+      "notes": "Spend about twenty minutes on each passage. The third is usually the hardest, so do not overspend on the first.\nWrite your answers on the answer sheet as you go.\nSkim the passage for two minutes, then work through the questions one group at a time.\nAnswers to most question types appear in the passage in the same order as the questions.\nDo not leave a blank. There is no negative marking."
+    },
+    {
+      "course": "ielts-preparation",
+      "module": "reading",
+      "level": "intermediate",
+      "title": "True, False, Not Given and matching headings",
+      "summary": "These two question types cost candidates the most marks. Learn a dependable method for each.",
+      "notes": "True: the passage says the same thing. False: the passage says the opposite. Not Given: the passage does not say.\nDo not use your own knowledge. Judge only by what is written in the passage.\nWords such as all, only, always and never in the statement often decide the answer.\nMatching headings: read the first two sentences and the last sentence of a paragraph and choose the heading that covers the whole paragraph.\nStrike out each heading as you use it, and beware of a heading that repeats a word from the paragraph but misses its main idea."
+    },
+    {
+      "course": "ielts-preparation",
+      "module": "writing-task-1",
+      "level": "basic",
+      "title": "Describing a chart: structure of the report",
+      "summary": "Academic Writing Task 1 asks for a report of at least 150 words on a chart, graph, table, map or process. A fixed four-paragraph structure makes it manageable in twenty minutes.",
+      "notes": "Introduction: paraphrase the question in one sentence.\nOverview: two sentences on the main trends or the biggest differences, with no figures.\nBody paragraph 1 and body paragraph 2: details with figures, grouped in a logical way.\nDo not give opinions or reasons. Report only what the data shows.\nSpend about twenty minutes on this task; Task 2 carries twice the marks."
+    },
+    {
+      "course": "ielts-preparation",
+      "module": "writing-task-1",
+      "level": "intermediate",
+      "title": "Language for trends and comparisons",
+      "summary": "A good report uses accurate and varied language for change and comparison. Build a small bank of verbs, adverbs and structures you can rely on.",
+      "notes": "Upward: rose, increased, grew, climbed. Downward: fell, declined, dropped, decreased.\nStability and change: remained stable, levelled off, fluctuated, peaked at, reached a low of.\nDegree: slightly, gradually, steadily, sharply, dramatically.\nComparison: twice as high as, considerably lower than, the largest share, while, whereas.\nCheck your tenses: use the past for past years and 'is predicted to' or 'is expected to' for future figures."
+    },
+    {
+      "course": "ielts-preparation",
+      "module": "writing-task-2",
+      "level": "basic",
+      "title": "Essay types and a four-paragraph plan",
+      "summary": "Task 2 is an essay of at least 250 words. Recognising the type of question tells you how to organise your answer.",
+      "notes": "Types: opinion (agree or disagree), discussion (both views), advantages and disadvantages, problem and solution, and two-part questions.\nIntroduction: paraphrase the question and state your position.\nTwo body paragraphs: one main idea each, with an explanation and an example.\nConclusion: restate your position in different words. Add no new ideas.\nPlan for five minutes, write for thirty and check for five."
+    },
+    {
+      "course": "ielts-preparation",
+      "module": "writing-task-2",
+      "level": "intermediate",
+      "title": "Developing ideas and linking paragraphs",
+      "summary": "Band scores rise when ideas are explained fully and connected clearly. Learn to build a body paragraph and to link it to the next.",
+      "notes": "Paragraph pattern: topic sentence, explanation, example, link back to the question.\nOne well-developed idea is better than three ideas listed without support.\nLinking: furthermore, in contrast, as a result, for instance. Use them where they are needed, not at the start of every sentence.\nRefer back with this, these and such instead of repeating the same noun.\nAvoid memorised phrases. Examiners recognise them and they do not raise your score."
+    },
+    {
+      "course": "ielts-preparation",
+      "module": "speaking",
+      "level": "basic",
+      "title": "The three parts of the Speaking test",
+      "summary": "The Speaking test is a face-to-face interview of eleven to fourteen minutes. Understand what each part asks of you and how long your answers should be.",
+      "notes": "Part 1: familiar topics such as home, studies and hobbies. Answer in two or three sentences.\nPart 2: speak for one to two minutes on a cue card after one minute of preparation.\nPart 3: a discussion of more abstract questions linked to the Part 2 topic. Give reasons and examples.\nYou are assessed on fluency and coherence, vocabulary, grammar and pronunciation.\nAccent is not marked. Clarity is."
+    },
+    {
+      "course": "ielts-preparation",
+      "module": "speaking",
+      "level": "intermediate",
+      "title": "Speaking for two minutes on a cue card",
+      "summary": "Part 2 worries many candidates because of its length. A simple note-making method lets you speak for the full two minutes without running out of ideas.",
+      "notes": "Use the one minute to note a keyword for each bullet point on the card.\nOpen by restating the topic: 'I would like to talk about ...'.\nTell it as a story with a beginning, a middle and an end. Add how you felt and why it mattered.\nIf you finish early, add a comparison ('compared with ...') or a look ahead ('in future I would like to ...').\nKeep speaking until the examiner stops you."
+    },
+    {
+      "course": "ielts-preparation",
+      "module": "vocabulary",
+      "level": "basic",
+      "title": "Topic vocabulary: education and work",
+      "summary": "Education and work appear in every module of the test. Learn these words in phrases so that you can use them accurately in speaking and writing.",
+      "notes": "Education: tuition fees, academic performance, curriculum, vocational training, distance learning, drop out.\nWork: job satisfaction, career prospects, work-life balance, flexible hours, job security, promotion.\nCollocations: gain experience, meet a deadline, pursue a degree, acquire skills.\nWrite two sentences of your own for each phrase you want to keep.\nAvoid rare words you are unsure of. A precise common word scores higher than a misused difficult one."
+    },
+    {
+      "course": "ielts-preparation",
+      "module": "vocabulary",
+      "level": "intermediate",
+      "title": "Paraphrasing: saying the same thing differently",
+      "summary": "Paraphrasing is tested in every module: questions reword the passage, and your writing must reword the question. Practise three techniques.",
+      "notes": "Synonyms: 'children' becomes 'young people'; 'important' becomes 'significant'.\nWord form: 'pollution is increasing' becomes 'there has been an increase in pollution'.\nSentence structure: change active to passive, or change the order of the clauses.\nNot every word has a synonym. Technical and topic words can be repeated.\nPractice: rewrite three Task 2 questions in your own words without changing the meaning."
+    },
+    {
+      "course": "ielts-preparation",
+      "module": "strategies",
+      "level": "basic",
+      "title": "A four-week study plan",
+      "summary": "A realistic plan for a student who can give ninety minutes a day. It balances the four modules and builds up to full timed tests.",
+      "notes": "Week 1: learn the format of all four modules and take one untimed practice test to find your level.\nWeek 2: Listening and Reading question types, one type a day, with a review of mistakes.\nWeek 3: Writing Task 1 and Task 2 structures; write one of each every two days and get feedback.\nWeek 4: two full timed tests, with daily speaking practice with a partner or a trainer.\nKeep an error notebook. Reviewing your mistakes is worth more than attempting new tests."
+    },
+    {
+      "course": "ielts-preparation",
+      "module": "strategies",
+      "level": "intermediate",
+      "title": "Test-day advice",
+      "summary": "Preparation can be wasted by avoidable mistakes on the day. Use this checklist for the night before and for the test itself.",
+      "notes": "Carry the same identity document you used when you registered.\nSleep well and eat before the test. The Listening, Reading and Writing tests run for about two hours and forty minutes without a break.\nRead every instruction, especially the word limits.\nIn Writing, leave three or four minutes to check your verbs, articles and spelling.\nIn Speaking, if you do not understand a question, ask the examiner to repeat it. That is allowed and costs nothing."
+    }
+  ]
+}

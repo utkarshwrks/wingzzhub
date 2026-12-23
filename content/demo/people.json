@@ -1,0 +1,361 @@
+{
+  "about": "Demo people for development and staging only. Every name is invented, every email ends in @wingzhub.dev (which receives no mail) and every phone number is in the unused range +91 90000 0xxxx. Days are counted from the day the seed script runs: 'days_ago' is in the past, 'in_days' is in the future (a negative 'in_days' is in the past). A student marked 'never_signed_in' was enrolled but has not used the site yet.",
+  "showcase_student_email": "student@wingzhub.dev",
+  "fees": {
+    "spoken-english": 6000,
+    "communication": 5000,
+    "verbal-ability": 4500,
+    "campus-placement": 9000,
+    "ielts-preparation": 12000
+  },
+  "trainers": [
+    {
+      "email": "shalini.menon@wingzhub.dev",
+      "full_name": "Shalini Menon",
+      "phone": "+91 90000 02001",
+      "joined_days_ago": 44
+    },
+    {
+      "email": "nikhil.bhatia@wingzhub.dev",
+      "full_name": "Nikhil Bhatia",
+      "phone": "+91 90000 02002",
+      "joined_days_ago": 44
+    }
+  ],
+  "general_users": [
+    {
+      "email": "deepak.nair@wingzhub.dev",
+      "full_name": "Deepak Nair",
+      "phone": "+91 90000 03001",
+      "joined_days_ago": 9
+    },
+    {
+      "email": "pooja.agarwal@wingzhub.dev",
+      "full_name": "Pooja Agarwal",
+      "phone": "+91 90000 03002",
+      "joined_days_ago": 4
+    }
+  ],
+  "students": [
+    {
+      "email": "student@wingzhub.dev",
+      "full_name": "Aditi Sharma",
+      "phone": "+91 90000 01001",
+      "joined_days_ago": 42,
+      "enrollments": [
+        {
+          "course": "spoken-english",
+          "access_until_in_days": 138,
+          "payments": [
+            { "days_ago": 42, "amount": 3000, "mode": "upi", "reference": "UPI ref 418203957716", "note": "First instalment" },
+            { "days_ago": 14, "amount": 3000, "mode": "upi", "reference": "UPI ref 420911386204", "note": "Second instalment, fee cleared" }
+          ]
+        },
+        {
+          "course": "campus-placement",
+          "access_until_in_days": 138,
+          "next_due_in_days": 9,
+          "payments": [
+            { "days_ago": 42, "amount": 4000, "mode": "bank_transfer", "reference": "NEFT 0098214473", "note": "First instalment" }
+          ]
+        }
+      ]
+    },
+    {
+      "email": "karthik.subramanian@wingzhub.dev",
+      "full_name": "Karthik Subramanian",
+      "phone": "+91 90000 01002",
+      "joined_days_ago": 41,
+      "enrollments": [
+        {
+          "course": "spoken-english",
+          "access_until_in_days": 139,
+          "payments": [
+            { "days_ago": 41, "amount": 6000, "mode": "cash", "reference": "Receipt no. 0131", "note": "Full fee paid at the front desk" }
+          ]
+        },
+        {
+          "course": "verbal-ability",
+          "access_until_in_days": 139,
+          "payments": [
+            { "days_ago": 41, "amount": 4500, "mode": "upi", "reference": "UPI ref 418377120945", "note": "Full fee" }
+          ]
+        }
+      ]
+    },
+    {
+      "email": "meenakshi.pillai@wingzhub.dev",
+      "full_name": "Meenakshi Pillai",
+      "phone": "+91 90000 01003",
+      "joined_days_ago": 40,
+      "enrollments": [
+        {
+          "course": "spoken-english",
+          "access_until_in_days": 140,
+          "next_due_in_days": 5,
+          "payments": [
+            { "days_ago": 40, "amount": 3000, "mode": "upi", "reference": "UPI ref 418460772318", "note": "First instalment" }
+          ]
+        },
+        {
+          "course": "communication",
+          "access_until_in_days": 140,
+          "payments": [
+            { "days_ago": 40, "amount": 2500, "mode": "upi", "reference": "UPI ref 418460799102", "note": "First instalment" },
+            { "days_ago": 11, "amount": 2500, "mode": "cash", "reference": "Receipt no. 0158", "note": "Second instalment, fee cleared" }
+          ]
+        }
+      ]
+    },
+    {
+      "email": "saikiran.reddy@wingzhub.dev",
+      "full_name": "Sai Kiran Reddy",
+      "phone": "+91 90000 01004",
+      "joined_days_ago": 40,
+      "enrollments": [
+        {
+          "course": "campus-placement",
+          "access_until_in_days": 140,
+          "payments": [
+            { "days_ago": 40, "amount": 5000, "mode": "bank_transfer", "reference": "IMPS 0098377510", "note": "First instalment" },
+            { "days_ago": 12, "amount": 4000, "mode": "bank_transfer", "reference": "IMPS 0099120846", "note": "Second instalment, fee cleared" }
+          ]
+        },
+        {
+          "course": "verbal-ability",
+          "access_until_in_days": 140,
+          "next_due_in_days": 12,
+          "payments": [
+            { "days_ago": 40, "amount": 2000, "mode": "upi", "reference": "UPI ref 418466203377", "note": "First instalment" }
+          ]
+        }
+      ]
+    },
+    {
+      "email": "priyanka.banerjee@wingzhub.dev",
+      "full_name": "Priyanka Banerjee",
+      "phone": "+91 90000 01005",
+      "joined_days_ago": 39,
+      "enrollments": [
+        {
+          "course": "communication",
+          "access_until_in_days": 141,
+          "payments": [
+            { "days_ago": 39, "amount": 5000, "mode": "card", "reference": "Card slip 772041", "note": "Full fee" }
+          ]
+        },
+        {
+          "course": "ielts-preparation",
+          "access_until_in_days": 141,
+          "next_due_in_days": 3,
+          "payments": [
+            { "days_ago": 39, "amount": 6000, "mode": "bank_transfer", "reference": "NEFT 0098440127", "note": "First instalment" }
+          ]
+        }
+      ]
+    },
+    {
+      "email": "rohan.deshmukh@wingzhub.dev",
+      "full_name": "Rohan Deshmukh",
+      "phone": "+91 90000 01006",
+      "joined_days_ago": 39,
+      "enrollments": [
+        {
+          "course": "spoken-english",
+          "access_until_in_days": 141,
+          "payments": [
+            { "days_ago": 39, "amount": 6000, "mode": "upi", "reference": "UPI ref 418552910463", "note": "Full fee" }
+          ]
+        },
+        {
+          "course": "campus-placement",
+          "access_until_in_days": 141,
+          "next_due_in_days": 7,
+          "payments": [
+            { "days_ago": 39, "amount": 3000, "mode": "upi", "reference": "UPI ref 418552947781", "note": "First instalment" }
+          ]
+        }
+      ]
+    },
+    {
+      "email": "harpreet.kaur@wingzhub.dev",
+      "full_name": "Harpreet Kaur",
+      "phone": "+91 90000 01007",
+      "joined_days_ago": 38,
+      "enrollments": [
+        {
+          "course": "spoken-english",
+          "access_until_in_days": 142,
+          "payments": [
+            { "days_ago": 38, "amount": 6000, "mode": "upi", "reference": "UPI ref 418639204815", "note": "Full fee" }
+          ]
+        },
+        {
+          "course": "communication",
+          "access_until_in_days": 142,
+          "payments": [
+            { "days_ago": 38, "amount": 5000, "mode": "cash", "reference": "Receipt no. 0136", "note": "Full fee paid at the front desk" }
+          ]
+        }
+      ]
+    },
+    {
+      "email": "imran.qureshi@wingzhub.dev",
+      "full_name": "Imran Qureshi",
+      "phone": "+91 90000 01008",
+      "joined_days_ago": 38,
+      "enrollments": [
+        {
+          "course": "campus-placement",
+          "access_until_in_days": 142,
+          "payments": [
+            { "days_ago": 38, "amount": 9000, "mode": "card", "reference": "Card slip 772118", "note": "Full fee" }
+          ]
+        },
+        {
+          "course": "verbal-ability",
+          "access_until_in_days": 6,
+          "payments": [
+            { "days_ago": 38, "amount": 4500, "mode": "upi", "reference": "UPI ref 418640088273", "note": "Full fee, six-week crash batch" }
+          ]
+        }
+      ]
+    },
+    {
+      "email": "sneha.patil@wingzhub.dev",
+      "full_name": "Sneha Patil",
+      "phone": "+91 90000 01009",
+      "joined_days_ago": 37,
+      "enrollments": [
+        {
+          "course": "communication",
+          "access_until_in_days": 143,
+          "next_due_in_days": 2,
+          "payments": [
+            { "days_ago": 37, "amount": 2500, "mode": "cash", "reference": "Receipt no. 0139", "note": "First instalment" }
+          ]
+        },
+        {
+          "course": "verbal-ability",
+          "access_until_in_days": 143,
+          "payments": [
+            { "days_ago": 37, "amount": 4500, "mode": "upi", "reference": "UPI ref 418722650194", "note": "Full fee" }
+          ]
+        }
+      ]
+    },
+    {
+      "email": "rituparna.bora@wingzhub.dev",
+      "full_name": "Rituparna Bora",
+      "phone": "+91 90000 01010",
+      "joined_days_ago": 41,
+      "enrollments": [
+        {
+          "course": "spoken-english",
+          "access_until_in_days": -5,
+          "payments": [
+            { "days_ago": 41, "amount": 6000, "mode": "upi", "reference": "UPI ref 418377561902", "note": "Full fee, five-week fast-track batch" }
+          ]
+        },
+        {
+          "course": "communication",
+          "access_until_in_days": 139,
+          "next_due_in_days": -2,
+          "payments": [
+            { "days_ago": 41, "amount": 2000, "mode": "upi", "reference": "UPI ref 418377588340", "note": "First instalment" }
+          ]
+        }
+      ]
+    },
+    {
+      "email": "vivek.mishra@wingzhub.dev",
+      "full_name": "Vivek Mishra",
+      "phone": "+91 90000 01011",
+      "joined_days_ago": 37,
+      "enrollments": [
+        {
+          "course": "campus-placement",
+          "access_until_in_days": 143,
+          "payments": [
+            { "days_ago": 37, "amount": 4500, "mode": "bank_transfer", "reference": "NEFT 0098561904", "note": "First instalment" },
+            { "days_ago": 9, "amount": 4500, "mode": "bank_transfer", "reference": "NEFT 0099207315", "note": "Second instalment, fee cleared" }
+          ]
+        },
+        {
+          "course": "verbal-ability",
+          "access_until_in_days": 143,
+          "payments": [
+            { "days_ago": 37, "amount": 4500, "mode": "other", "reference": "Cheque 004417", "note": "Full fee by cheque, cleared" }
+          ]
+        }
+      ]
+    },
+    {
+      "email": "nisha.fernandes@wingzhub.dev",
+      "full_name": "Nisha Fernandes",
+      "phone": "+91 90000 01012",
+      "joined_days_ago": 24,
+      "never_signed_in": true,
+      "blocked": {
+        "days_ago": 6,
+        "reason": "Fee not received three weeks after joining. Access is on hold until the first instalment is paid."
+      },
+      "enrollments": [
+        {
+          "course": "ielts-preparation",
+          "access_until_in_days": 156,
+          "next_due_in_days": -10,
+          "payments": []
+        }
+      ]
+    },
+    {
+      "email": "manoj.gowda@wingzhub.dev",
+      "full_name": "Manoj Gowda",
+      "phone": "+91 90000 01013",
+      "joined_days_ago": 36,
+      "enrollments": [
+        {
+          "course": "spoken-english",
+          "access_until_in_days": 144,
+          "payments": [
+            { "days_ago": 36, "amount": 3000, "mode": "cash", "reference": "Receipt no. 0143", "note": "First instalment" },
+            { "days_ago": 8, "amount": 3000, "mode": "cash", "reference": "Receipt no. 0161", "note": "Second instalment, fee cleared" }
+          ]
+        },
+        {
+          "course": "campus-placement",
+          "access_until_in_days": 144,
+          "next_due_in_days": 14,
+          "payments": [
+            { "days_ago": 36, "amount": 3000, "mode": "upi", "reference": "UPI ref 418809337126", "note": "First instalment" },
+            { "days_ago": 8, "amount": 3000, "mode": "upi", "reference": "UPI ref 421460915582", "note": "Second instalment" }
+          ]
+        }
+      ]
+    },
+    {
+      "email": "farah.siddiqui@wingzhub.dev",
+      "full_name": "Farah Siddiqui",
+      "phone": "+91 90000 01014",
+      "joined_days_ago": 36,
+      "enrollments": [
+        {
+          "course": "communication",
+          "access_until_in_days": 144,
+          "payments": [
+            { "days_ago": 36, "amount": 5000, "mode": "upi", "reference": "UPI ref 418809402957", "note": "Full fee" }
+          ]
+        },
+        {
+          "course": "verbal-ability",
+          "access_until_in_days": 144,
+          "payments": [
+            { "days_ago": 36, "amount": 2500, "mode": "card", "reference": "Card slip 772203", "note": "First instalment" },
+            { "days_ago": 15, "amount": 2000, "mode": "card", "reference": "Card slip 772391", "note": "Second instalment, fee cleared" }
+          ]
+        }
+      ]
+    }
+  ]
+}

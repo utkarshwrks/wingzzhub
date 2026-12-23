@@ -1,0 +1,103 @@
+{
+  "about": "Demo counselling set-up for development and staging only. Times are India time. The meeting links are placeholders in the shape of a Google Meet address: they do not open a real meeting. Weekdays: 1 = Monday ... 7 = Sunday. Bookings name a weekday and a start time; the seed script puts 'upcoming' ones on the next such day and the others on an earlier one.",
+  "trainers": [
+    {
+      "email": "shalini.menon@wingzhub.dev",
+      "bio": "Spoken English and IELTS trainer with nine years of classroom experience. Works on pronunciation, sentence stress and fluency, and coaches IELTS Speaking and Writing. Book a session for a speaking assessment, feedback on a recorded answer or an IELTS study plan.",
+      "meeting_url": "https://meet.google.com/demo-placeholder-shalini",
+      "availability": [
+        { "weekday": 1, "start": "18:00", "end": "20:00", "slot_minutes": 30 },
+        { "weekday": 3, "start": "18:00", "end": "20:00", "slot_minutes": 30 },
+        { "weekday": 5, "start": "18:00", "end": "20:00", "slot_minutes": 30 },
+        { "weekday": 6, "start": "10:00", "end": "13:00", "slot_minutes": 30 }
+      ],
+      "exceptions": []
+    },
+    {
+      "email": "nikhil.bhatia@wingzhub.dev",
+      "bio": "Placement and interview coach. Spent six years in campus hiring before moving to training. Runs mock HR and managerial interviews, reviews resumes and LinkedIn profiles, and helps final-year students plan for group discussions and company-specific rounds.",
+      "meeting_url": "https://meet.google.com/demo-placeholder-nikhil",
+      "availability": [
+        { "weekday": 2, "start": "18:30", "end": "20:30", "slot_minutes": 30 },
+        { "weekday": 4, "start": "18:30", "end": "20:30", "slot_minutes": 30 },
+        { "weekday": 6, "start": "15:00", "end": "18:00", "slot_minutes": 30 }
+      ],
+      "exceptions": [
+        { "weekday": 4, "kind": "unavailable", "note": "Guest session at a partner college" }
+      ]
+    }
+  ],
+  "bookings": [
+    {
+      "state": "upcoming",
+      "student": "student@wingzhub.dev",
+      "trainer": "nikhil.bhatia@wingzhub.dev",
+      "weekday": 6,
+      "start": "15:00",
+      "topic": "Mock HR interview before the campus drive. I would like feedback on my self-introduction and on how I explain my final-year project."
+    },
+    {
+      "state": "upcoming",
+      "student": "rohan.deshmukh@wingzhub.dev",
+      "trainer": "shalini.menon@wingzhub.dev",
+      "weekday": 3,
+      "start": "18:30",
+      "topic": "I speak too fast when I am nervous. Need help with pausing and sentence stress."
+    },
+    {
+      "state": "upcoming",
+      "student": "sneha.patil@wingzhub.dev",
+      "trainer": "nikhil.bhatia@wingzhub.dev",
+      "weekday": 2,
+      "start": "19:00",
+      "topic": "How to enter a group discussion when others are speaking continuously."
+    },
+    {
+      "state": "completed",
+      "weeks_ago": 2,
+      "student": "student@wingzhub.dev",
+      "trainer": "shalini.menon@wingzhub.dev",
+      "weekday": 1,
+      "start": "18:00",
+      "topic": "Speaking assessment: tenses in conversation and common pronunciation slips."
+    },
+    {
+      "state": "completed",
+      "weeks_ago": 3,
+      "student": "karthik.subramanian@wingzhub.dev",
+      "trainer": "shalini.menon@wingzhub.dev",
+      "weekday": 5,
+      "start": "19:00",
+      "topic": "Building vocabulary for verbal ability tests without memorising word lists."
+    },
+    {
+      "state": "completed",
+      "weeks_ago": 1,
+      "student": "vivek.mishra@wingzhub.dev",
+      "trainer": "nikhil.bhatia@wingzhub.dev",
+      "weekday": 2,
+      "start": "18:30",
+      "topic": "Resume review for service-company drives and questions to expect in the HR round."
+    },
+    {
+      "state": "cancelled_by_student",
+      "weeks_ago": 1,
+      "student": "harpreet.kaur@wingzhub.dev",
+      "trainer": "shalini.menon@wingzhub.dev",
+      "weekday": 5,
+      "start": "18:00",
+      "topic": "Practice for the extempore round.",
+      "cancel_reason": "My college internal exam was moved to the same evening. I will book another slot next week."
+    },
+    {
+      "state": "cancelled_by_trainer",
+      "weeks_ago": 2,
+      "student": "imran.qureshi@wingzhub.dev",
+      "trainer": "nikhil.bhatia@wingzhub.dev",
+      "weekday": 4,
+      "start": "19:00",
+      "topic": "Mock managerial round.",
+      "cancel_reason": "I have to be at a campus placement drive that evening. Please book any other slot this week and I will give you extra time."
+    }
+  ]
+}

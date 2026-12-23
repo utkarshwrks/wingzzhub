@@ -1,0 +1,114 @@
+{
+  "slug": "workplace-communication-etiquette",
+  "title": "Workplace communication etiquette",
+  "course": "communication",
+  "level": "intermediate",
+  "duration_minutes": 12,
+  "state": "closed",
+  "opens_in_days": -22,
+  "closes_in_days": -20,
+  "attempts": [
+    { "student": "priyanka.banerjee@wingzhub.dev", "correct": 9, "seconds": 401 },
+    { "student": "farah.siddiqui@wingzhub.dev", "correct": 9, "seconds": 455 },
+    { "student": "harpreet.kaur@wingzhub.dev", "correct": 8, "seconds": 388 },
+    { "student": "meenakshi.pillai@wingzhub.dev", "correct": 7, "seconds": 512 },
+    { "student": "sneha.patil@wingzhub.dev", "correct": 7, "seconds": 640 },
+    { "student": "rituparna.bora@wingzhub.dev", "correct": 5, "seconds": 596 }
+  ],
+  "questions": [
+    {
+      "prompt": "You join a video meeting five minutes late. What is the best thing to do?",
+      "options": [
+        "Interrupt the speaker to explain in detail why you are late",
+        "Join quietly on mute and apologise briefly in the chat or at a natural pause",
+        "Ask the host to start the meeting again from the beginning",
+        "Unmute and greet each participant by name"
+      ],
+      "answer": "Join quietly on mute and apologise briefly in the chat or at a natural pause",
+      "explanation": "Joining quietly respects the people already in the meeting; a brief apology is enough."
+    },
+    {
+      "prompt": "A colleague is presenting an idea and you disagree with it. What is the most professional response?",
+      "options": [
+        "Wait until they finish, then say: 'I see it a little differently. May I share another view?'",
+        "Cut in at once so that your point is not lost",
+        "Stay silent in the meeting and complain to other colleagues afterwards",
+        "Shake your head so that everyone knows you disagree"
+      ],
+      "answer": "Wait until they finish, then say: 'I see it a little differently. May I share another view?'",
+      "explanation": "Letting the speaker finish and then disagreeing politely keeps the discussion about the idea, not the person."
+    },
+    {
+      "prompt": "You are writing your first email to Rahul Verma, a senior manager you have never met. Which greeting is the most appropriate?",
+      "options": ["Hey Rahul,", "Yo boss,", "Dear Mr. Verma,", "Respected Sir, myself Ankit,"],
+      "answer": "Dear Mr. Verma,",
+      "explanation": "'Dear' with the title and surname is the standard formal greeting for someone senior you do not know."
+    },
+    {
+      "prompt": "Which behaviour shows active listening?",
+      "options": [
+        "Planning your reply while the other person is still talking",
+        "Finishing the speaker's sentences for them",
+        "Checking your phone while they speak, to save time",
+        "Summarising what you heard and asking a clarifying question"
+      ],
+      "answer": "Summarising what you heard and asking a clarifying question",
+      "explanation": "Summarising and asking questions shows the speaker that you have understood and want to get it right."
+    },
+    {
+      "prompt": "You notice a mistake in a report that has already been sent to a client. What should you do first?",
+      "options": [
+        "Wait and see whether the client notices",
+        "Blame the teammate who reviewed the report",
+        "Tell your manager promptly, explain the error and suggest a correction",
+        "Quietly replace the file in the shared folder"
+      ],
+      "answer": "Tell your manager promptly, explain the error and suggest a correction",
+      "explanation": "Owning a mistake early and coming with a fix protects the client relationship and builds trust."
+    },
+    {
+      "prompt": "Which sentence gives feedback most constructively?",
+      "options": [
+        "Your presentation was terrible.",
+        "The data was strong. A one-slide summary at the start would make the message clearer.",
+        "You never prepare properly.",
+        "Everyone thought it was boring."
+      ],
+      "answer": "The data was strong. A one-slide summary at the start would make the message clearer.",
+      "explanation": "Constructive feedback is specific, names what worked and suggests a concrete improvement."
+    },
+    {
+      "prompt": "In a team discussion, one member has not spoken at all. What would a good team communicator do?",
+      "options": [
+        "Invite them in: 'Sneha, what is your view on this?'",
+        "Ignore it, because speaking up is their responsibility",
+        "Answer on their behalf without asking them",
+        "Point out to the group that they have been silent"
+      ],
+      "answer": "Invite them in: 'Sneha, what is your view on this?'",
+      "explanation": "Inviting a quiet member by name, with an open question, includes them without embarrassing them."
+    },
+    {
+      "prompt": "Which message is the most professional way to ask a colleague for a file?",
+      "options": [
+        "Send me the file ASAP!!!",
+        "Why have you not sent the file yet?",
+        "File?",
+        "Could you please share the sales file by 3 p.m. today? I need it for the client call."
+      ],
+      "answer": "Could you please share the sales file by 3 p.m. today? I need it for the client call.",
+      "explanation": "A good request is polite and says exactly what is needed, by when and why."
+    },
+    {
+      "prompt": "Your phone rings while a teammate is presenting. What should you do?",
+      "options": [
+        "Answer it in a low voice at your seat",
+        "Silence it at once and return the call after the session",
+        "Let it ring until it stops",
+        "Leave the room while talking on the phone"
+      ],
+      "answer": "Silence it at once and return the call after the session",
+      "explanation": "Silencing the phone removes the distraction immediately; phones should be on silent in meetings."
+    }
+  ]
+}

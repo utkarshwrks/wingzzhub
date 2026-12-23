@@ -1,0 +1,80 @@
+{
+  "slug": "vocabulary-commonly-confused-words",
+  "title": "Vocabulary: commonly confused words",
+  "course": "verbal-ability",
+  "level": "basic",
+  "duration_minutes": 12,
+  "state": "closed",
+  "opens_in_days": -13,
+  "closes_in_days": -11,
+  "attempts": [
+    { "student": "vivek.mishra@wingzhub.dev", "correct": 10, "seconds": 372 },
+    { "student": "karthik.subramanian@wingzhub.dev", "correct": 10, "seconds": 418 },
+    { "student": "farah.siddiqui@wingzhub.dev", "correct": 8, "seconds": 365 },
+    { "student": "sneha.patil@wingzhub.dev", "correct": 8, "seconds": 529 },
+    { "student": "imran.qureshi@wingzhub.dev", "correct": 6, "seconds": 477 },
+    { "student": "saikiran.reddy@wingzhub.dev", "correct": 5, "seconds": 688 }
+  ],
+  "questions": [
+    {
+      "prompt": "The new attendance policy will ___ every student in the hostel.",
+      "options": ["effect", "affect", "infect", "perfect"],
+      "answer": "affect",
+      "explanation": "'Affect' is the verb meaning to influence; 'effect' is usually the noun meaning a result."
+    },
+    {
+      "prompt": "Please ___ my apologies for the delay.",
+      "options": ["accept", "except", "expect", "excerpt"],
+      "answer": "accept",
+      "explanation": "'Accept' means to receive or agree to; 'except' means leaving out."
+    },
+    {
+      "prompt": "The ___ of the college welcomed the first-year students.",
+      "options": ["principle", "participle", "principal", "prince"],
+      "answer": "principal",
+      "explanation": "'Principal' is the head of a school or college; a 'principle' is a rule or belief."
+    },
+    {
+      "prompt": "I would ___ you to revise the basics before the test.",
+      "options": ["advice", "advance", "adverse", "advise"],
+      "answer": "advise",
+      "explanation": "'Advise' is the verb; 'advice' is the noun (a piece of advice)."
+    },
+    {
+      "prompt": "Keep the fee receipt safely; do not ___ it.",
+      "options": ["loose", "lose", "loss", "lost"],
+      "answer": "lose",
+      "explanation": "'Lose' is the verb meaning to misplace; 'loose' is an adjective meaning not tight."
+    },
+    {
+      "prompt": "Mumbai is larger ___ Pune.",
+      "options": ["then", "that", "than", "thus"],
+      "answer": "than",
+      "explanation": "'Than' is used in comparisons; 'then' refers to time or sequence."
+    },
+    {
+      "prompt": "The team gave ___ best in the final round.",
+      "options": ["there", "they're", "theirs", "their"],
+      "answer": "their",
+      "explanation": "'Their' shows possession; 'there' is a place and 'they're' is short for 'they are'."
+    },
+    {
+      "prompt": "The shop near the campus sells pens, notebooks and other ___.",
+      "options": ["stationery", "stationary", "station", "statuary"],
+      "answer": "stationery",
+      "explanation": "'Stationery' (with e) means writing materials; 'stationary' (with a) means not moving."
+    },
+    {
+      "prompt": "The panel paid her a ___ on her clear presentation.",
+      "options": ["complement", "complaint", "compliment", "compartment"],
+      "answer": "compliment",
+      "explanation": "A 'compliment' is praise; a 'complement' is something that completes or goes well with another thing."
+    },
+    {
+      "prompt": "He could not ___ the lecture clearly from the last row.",
+      "options": ["here", "heir", "hare", "hear"],
+      "answer": "hear",
+      "explanation": "'Hear' is to perceive sound; 'here' refers to a place."
+    }
+  ]
+}

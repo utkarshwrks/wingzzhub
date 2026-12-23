@@ -1,0 +1,89 @@
+{
+  "about": "Demo library for development and staging only. Every item is a link to a free public page; nothing is stored by WINGZHub. 'kind' is one of: newsletter, article, youtube, novel.",
+  "items": [
+    {
+      "kind": "article",
+      "title": "6 Minute English",
+      "url": "https://www.bbc.co.uk/learningenglish/english/features/6-minute-english",
+      "author": "BBC Learning English",
+      "description": "A short weekly discussion on an everyday topic with six new words explained. Listen once without the transcript, then read along and note the phrases you would like to use."
+    },
+    {
+      "kind": "article",
+      "title": "Activities for learners",
+      "url": "https://www.cambridgeenglish.org/learning-english/",
+      "author": "Cambridge English",
+      "description": "Free reading, listening, grammar and vocabulary exercises sorted by level. Useful for ten minutes of daily practice between classes."
+    },
+    {
+      "kind": "article",
+      "title": "IELTS: the official test site",
+      "url": "https://www.ielts.org/",
+      "author": "IELTS",
+      "description": "Test format, band descriptors and sample questions from the organisations that run the test. Read the band descriptors before your first Writing and Speaking practice."
+    },
+    {
+      "kind": "article",
+      "title": "Prepare for IELTS",
+      "url": "https://ielts.idp.com/prepare",
+      "author": "IDP IELTS",
+      "description": "Practice material and preparation advice for all four modules, including what examiners look for in Speaking."
+    },
+    {
+      "kind": "newsletter",
+      "title": "The Hindu: Editorials",
+      "url": "https://www.thehindu.com/opinion/editorial/",
+      "author": "The Hindu",
+      "description": "Read one editorial a day. Underline five new words, write a three-line summary and say it aloud: this builds reading speed, vocabulary and group discussion content together."
+    },
+    {
+      "kind": "newsletter",
+      "title": "BBC Learning English",
+      "url": "https://www.bbc.co.uk/learningenglish/",
+      "author": "BBC",
+      "description": "New lessons every week on grammar, pronunciation, news vocabulary and business English."
+    },
+    {
+      "kind": "youtube",
+      "title": "How to speak so that people want to listen",
+      "url": "https://www.youtube.com/watch?v=eIho2S0ZahI",
+      "author": "Julian Treasure, TED",
+      "description": "A ten-minute talk on voice, pace, pitch and pausing. Watch it before your first extempore practice and try the warm-up exercises at the end."
+    },
+    {
+      "kind": "youtube",
+      "title": "BBC Learning English on YouTube",
+      "url": "https://www.youtube.com/@bbclearningenglish",
+      "author": "BBC Learning English",
+      "description": "Short videos on pronunciation, everyday phrases and grammar. Good for listening practice in British English."
+    },
+    {
+      "kind": "youtube",
+      "title": "TED talks",
+      "url": "https://www.youtube.com/@TED",
+      "author": "TED",
+      "description": "Pick one talk a week on a subject you enjoy. Notice how the speaker opens, uses examples and closes, then summarise the talk in one minute."
+    },
+    {
+      "kind": "novel",
+      "title": "The Adventures of Sherlock Holmes",
+      "url": "https://www.gutenberg.org/ebooks/1661",
+      "author": "Arthur Conan Doyle",
+      "description": "Twelve short detective stories. Each can be read in one sitting, which makes this a good first book for building a reading habit."
+    },
+    {
+      "kind": "novel",
+      "title": "The Jungle Book",
+      "url": "https://www.gutenberg.org/ebooks/236",
+      "author": "Rudyard Kipling",
+      "description": "Stories set in the forests of central India. The language is simple and descriptive: useful for learning how to narrate."
+    },
+    {
+      "kind": "novel",
+      "title": "Pride and Prejudice",
+      "url": "https://www.gutenberg.org/ebooks/1342",
+      "author": "Jane Austen",
+      "description": "A classic novel known for its conversations. For advanced readers who want to improve vocabulary and formal sentence structure."
+    }
+  ]
+}

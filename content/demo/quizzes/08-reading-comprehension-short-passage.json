@@ -1,0 +1,61 @@
+{
+  "slug": "reading-comprehension-short-passage",
+  "title": "Reading comprehension: short passages",
+  "course": "verbal-ability",
+  "level": "intermediate",
+  "duration_minutes": 20,
+  "state": "draft",
+  "opens_in_days": 13,
+  "closes_in_days": 15,
+  "attempts": [],
+  "questions": [
+    {
+      "prompt": "Read the passage and answer the question.\n\nMany students believe that fluent speakers never pause. In fact, skilled speakers pause often and on purpose. A short pause before an important point tells listeners that something worth hearing is coming, and a pause after it gives them time to absorb the idea. Nervous speakers, by contrast, tend to fill every gap with sounds such as 'um' and 'you know', which weakens their message. Learning to be comfortable with a second or two of silence is therefore one of the quickest ways to sound more confident.\n\nAccording to the passage, how do skilled speakers use pauses?",
+      "options": ["They avoid them completely", "They use them often and deliberately", "They pause only when they forget a point", "They pause only at the end of a speech"],
+      "answer": "They use them often and deliberately",
+      "explanation": "The passage says skilled speakers 'pause often and on purpose'."
+    },
+    {
+      "prompt": "Read the passage and answer the question.\n\nMany students believe that fluent speakers never pause. In fact, skilled speakers pause often and on purpose. A short pause before an important point tells listeners that something worth hearing is coming, and a pause after it gives them time to absorb the idea. Nervous speakers, by contrast, tend to fill every gap with sounds such as 'um' and 'you know', which weakens their message. Learning to be comfortable with a second or two of silence is therefore one of the quickest ways to sound more confident.\n\nWhat does a pause after an important point give the listeners?",
+      "options": ["Time to understand what was said", "A chance to leave the room", "A signal that the speech is over", "Time to prepare questions on another topic"],
+      "answer": "Time to understand what was said",
+      "explanation": "The passage says a pause after the point 'gives them time to absorb the idea'."
+    },
+    {
+      "prompt": "Read the passage and answer the question.\n\nMany students believe that fluent speakers never pause. In fact, skilled speakers pause often and on purpose. A short pause before an important point tells listeners that something worth hearing is coming, and a pause after it gives them time to absorb the idea. Nervous speakers, by contrast, tend to fill every gap with sounds such as 'um' and 'you know', which weakens their message. Learning to be comfortable with a second or two of silence is therefore one of the quickest ways to sound more confident.\n\nIn the passage, the word 'absorb' is closest in meaning to:",
+      "options": ["reject", "repeat", "forget", "take in"],
+      "answer": "take in",
+      "explanation": "To absorb an idea is to take it in and understand it."
+    },
+    {
+      "prompt": "Read the passage and answer the question.\n\nMany students believe that fluent speakers never pause. In fact, skilled speakers pause often and on purpose. A short pause before an important point tells listeners that something worth hearing is coming, and a pause after it gives them time to absorb the idea. Nervous speakers, by contrast, tend to fill every gap with sounds such as 'um' and 'you know', which weakens their message. Learning to be comfortable with a second or two of silence is therefore one of the quickest ways to sound more confident.\n\nWhich sentence best states the main idea of the passage?",
+      "options": ["Fluent speakers never stop talking", "Filler sounds make a message stronger", "Being comfortable with short pauses makes a speaker sound more confident", "Silence shows that a speaker is unprepared"],
+      "answer": "Being comfortable with short pauses makes a speaker sound more confident",
+      "explanation": "The closing sentence sums it up: comfort with a second or two of silence is a quick way to sound more confident."
+    },
+    {
+      "prompt": "Read the passage and answer the question.\n\nA resume is usually read for less than a minute before a recruiter decides whether to continue. For this reason, the top third of the first page matters most. A two-line summary, followed by skills that match the job description, helps the reader see your fit at once. Long paragraphs are rarely read; short bullet points that begin with an action verb and include a number, such as 'Reduced report preparation time by 30 per cent', are far more persuasive. Finally, a single spelling mistake can undo all this effort, so proofreading is not optional.\n\nWhy does the top third of the first page matter most?",
+      "options": ["Because recruiters spend very little time on each resume", "Because resumes may not be longer than one page", "Because the rest of the page is usually left blank", "Because recruiters read from the bottom of the page upwards"],
+      "answer": "Because recruiters spend very little time on each resume",
+      "explanation": "The first sentence says a resume is usually read for less than a minute, so what is seen first counts most."
+    },
+    {
+      "prompt": "Read the passage and answer the question.\n\nA resume is usually read for less than a minute before a recruiter decides whether to continue. For this reason, the top third of the first page matters most. A two-line summary, followed by skills that match the job description, helps the reader see your fit at once. Long paragraphs are rarely read; short bullet points that begin with an action verb and include a number, such as 'Reduced report preparation time by 30 per cent', are far more persuasive. Finally, a single spelling mistake can undo all this effort, so proofreading is not optional.\n\nWhich bullet point best follows the advice in the passage?",
+      "options": ["Responsible for many tasks in the team", "I am a hard-working and sincere person", "Organised a college festival attended by 1,200 students", "Worked on various projects"],
+      "answer": "Organised a college festival attended by 1,200 students",
+      "explanation": "It begins with an action verb (organised) and includes a number, as the passage recommends."
+    },
+    {
+      "prompt": "Read the passage and answer the question.\n\nA resume is usually read for less than a minute before a recruiter decides whether to continue. For this reason, the top third of the first page matters most. A two-line summary, followed by skills that match the job description, helps the reader see your fit at once. Long paragraphs are rarely read; short bullet points that begin with an action verb and include a number, such as 'Reduced report preparation time by 30 per cent', are far more persuasive. Finally, a single spelling mistake can undo all this effort, so proofreading is not optional.\n\nIn the passage, the word 'persuasive' is closest in meaning to:",
+      "options": ["lengthy", "convincing", "polite", "confusing"],
+      "answer": "convincing",
+      "explanation": "Something persuasive convinces the reader."
+    },
+    {
+      "prompt": "Read the passage and answer the question.\n\nA resume is usually read for less than a minute before a recruiter decides whether to continue. For this reason, the top third of the first page matters most. A two-line summary, followed by skills that match the job description, helps the reader see your fit at once. Long paragraphs are rarely read; short bullet points that begin with an action verb and include a number, such as 'Reduced report preparation time by 30 per cent', are far more persuasive. Finally, a single spelling mistake can undo all this effort, so proofreading is not optional.\n\nWhat can be inferred about the writer's view of proofreading?",
+      "options": ["It is useful only for long resumes", "It is the recruiter's job", "It matters less than the design of the resume", "It is essential"],
+      "answer": "It is essential",
+      "explanation": "The writer says proofreading 'is not optional', which means it must be done."
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "slug": "articles-and-prepositions",
+  "title": "Articles and prepositions",
+  "course": "spoken-english",
+  "level": "basic",
+  "duration_minutes": 15,
+  "state": "open",
+  "opens_in_days": -2,
+  "closes_in_days": 2,
+  "attempts": [
+    { "student": "student@wingzhub.dev", "correct": 8, "seconds": 547 },
+    { "student": "karthik.subramanian@wingzhub.dev", "correct": 9, "seconds": 498 },
+    { "student": "rohan.deshmukh@wingzhub.dev", "correct": 7, "seconds": 623 },
+    { "student": "harpreet.kaur@wingzhub.dev", "correct": 10, "seconds": 701 }
+  ],
+  "questions": [
+    {
+      "prompt": "She is ___ honest person.",
+      "options": ["a", "an", "no article needed"],
+      "answer": "an",
+      "explanation": "'Honest' begins with a vowel sound because the h is silent, so it takes 'an'."
+    },
+    {
+      "prompt": "He has enrolled in ___ one-year diploma course.",
+      "options": ["a", "an", "no article needed"],
+      "answer": "a",
+      "explanation": "'One' begins with a consonant sound (w), so it takes 'a' even though it is spelt with a vowel."
+    },
+    {
+      "prompt": "___ Ganga flows into the Bay of Bengal.",
+      "options": ["A", "An", "The", "No article needed"],
+      "answer": "The",
+      "explanation": "Names of rivers, seas and oceans take the definite article 'the'."
+    },
+    {
+      "prompt": "I had ___ breakfast before leaving for class.",
+      "options": ["a", "an", "the", "no article needed"],
+      "answer": "no article needed",
+      "explanation": "Meals (breakfast, lunch, dinner) normally take no article when we speak of them in general."
+    },
+    {
+      "prompt": "The interview is scheduled ___ Monday morning.",
+      "options": ["in", "on", "at", "to"],
+      "answer": "on",
+      "explanation": "Use 'on' with days and with parts of a named day: on Monday, on Monday morning."
+    },
+    {
+      "prompt": "The class starts ___ 9 a.m.",
+      "options": ["at", "in", "on", "to"],
+      "answer": "at",
+      "explanation": "Use 'at' with clock times."
+    },
+    {
+      "prompt": "She was born ___ 2004.",
+      "options": ["on", "at", "in", "by"],
+      "answer": "in",
+      "explanation": "Use 'in' with years, months and seasons."
+    },
+    {
+      "prompt": "He is good ___ mathematics.",
+      "options": ["in", "on", "with", "at"],
+      "answer": "at",
+      "explanation": "The standard pattern is 'good at' a subject or skill."
+    },
+    {
+      "prompt": "Which sentence is correct?",
+      "options": [
+        "We discussed about the project in the meeting.",
+        "We discussed the project in the meeting.",
+        "We discussed on the project in the meeting.",
+        "We discussed for the project in the meeting."
+      ],
+      "answer": "We discussed the project in the meeting.",
+      "explanation": "'Discuss' takes a direct object, so no preposition follows it."
+    },
+    {
+      "prompt": "I have been waiting here ___ two hours.",
+      "options": ["since", "for", "from", "during"],
+      "answer": "for",
+      "explanation": "Use 'for' with a length of time (two hours) and 'since' with a starting point (since 4 p.m.)."
+    }
+  ]
+}

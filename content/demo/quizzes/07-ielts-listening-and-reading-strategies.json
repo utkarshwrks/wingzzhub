@@ -1,0 +1,97 @@
+{
+  "slug": "ielts-listening-and-reading-strategies",
+  "title": "IELTS: listening and reading strategies",
+  "course": "ielts-preparation",
+  "level": "intermediate",
+  "duration_minutes": 12,
+  "state": "scheduled",
+  "opens_in_days": 6,
+  "closes_in_days": 8,
+  "attempts": [],
+  "questions": [
+    {
+      "prompt": "How many times is each recording played in the IELTS Listening test?",
+      "options": ["Once", "Twice", "Three times", "As many times as you ask"],
+      "answer": "Once",
+      "explanation": "Every recording is played once only, so read the questions before it starts."
+    },
+    {
+      "prompt": "How many questions are there in the IELTS Listening test?",
+      "options": ["30", "40", "50", "60"],
+      "answer": "40",
+      "explanation": "The Listening test has four parts with ten questions each: 40 in all."
+    },
+    {
+      "prompt": "In the paper-based IELTS Listening test, how much time is given at the end to transfer answers to the answer sheet?",
+      "options": ["No time", "2 minutes", "10 minutes", "20 minutes"],
+      "answer": "10 minutes",
+      "explanation": "Paper-based candidates get 10 minutes to transfer their answers after the recordings end."
+    },
+    {
+      "prompt": "How long is the IELTS Reading test, and is there extra time to transfer answers?",
+      "options": [
+        "40 minutes, plus 10 minutes to transfer answers",
+        "60 minutes, plus 10 minutes to transfer answers",
+        "90 minutes, with no extra time",
+        "60 minutes, with no extra time to transfer answers"
+      ],
+      "answer": "60 minutes, with no extra time to transfer answers",
+      "explanation": "Reading lasts 60 minutes for 40 questions, and answers must be on the sheet within that time."
+    },
+    {
+      "prompt": "What does 'skimming' a passage mean?",
+      "options": [
+        "Reading every word slowly and carefully",
+        "Reading quickly to get the general idea",
+        "Looking only for one name or number",
+        "Translating the passage into your first language"
+      ],
+      "answer": "Reading quickly to get the general idea",
+      "explanation": "Skimming is fast reading for the gist; searching for a particular detail is called scanning."
+    },
+    {
+      "prompt": "In a True / False / Not Given question, when is the answer 'Not Given'?",
+      "options": [
+        "When the statement contradicts the passage",
+        "When the statement agrees with the passage",
+        "When the passage has no information that confirms or contradicts the statement",
+        "When you do not understand the statement"
+      ],
+      "answer": "When the passage has no information that confirms or contradicts the statement",
+      "explanation": "'Not Given' means the passage does not say; 'False' means the passage says the opposite."
+    },
+    {
+      "prompt": "The instruction says 'NO MORE THAN TWO WORDS'. You write a three-word answer that contains the right information. How is it marked?",
+      "options": [
+        "It is marked wrong",
+        "It gets half a mark",
+        "It is marked right because the meaning is correct",
+        "The examiner counts only the first two words"
+      ],
+      "answer": "It is marked wrong",
+      "explanation": "An answer that goes over the word limit is marked wrong, even if the information is correct."
+    },
+    {
+      "prompt": "Is there negative marking for wrong answers in IELTS Listening and Reading?",
+      "options": [
+        "Yes, one mark is deducted for each wrong answer",
+        "Yes, but only in Reading",
+        "No, so you should attempt every question",
+        "No, but blank answers earn half a mark"
+      ],
+      "answer": "No, so you should attempt every question",
+      "explanation": "Marks are never deducted for a wrong answer, so do not leave any question blank."
+    },
+    {
+      "prompt": "In IELTS Listening, you write the right word but spell it wrongly. What happens?",
+      "options": [
+        "It is accepted if the examiner can guess the word",
+        "The answer is marked wrong",
+        "You lose half a mark",
+        "Spelling is checked only in the Writing test"
+      ],
+      "answer": "The answer is marked wrong",
+      "explanation": "Answers in Listening and Reading must be spelt correctly to earn the mark."
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "slug": "interview-readiness-hr-round-basics",
+  "title": "Interview readiness: HR round basics",
+  "course": "campus-placement",
+  "level": "basic",
+  "duration_minutes": 15,
+  "state": "open",
+  "opens_in_days": -1,
+  "closes_in_days": 4,
+  "attempts": [
+    { "student": "saikiran.reddy@wingzhub.dev", "correct": 8, "seconds": 574 },
+    { "student": "vivek.mishra@wingzhub.dev", "correct": 9, "seconds": 492 }
+  ],
+  "questions": [
+    {
+      "prompt": "What is the best way to answer 'Tell me about yourself'?",
+      "options": [
+        "Narrate your life story from childhood",
+        "Give a 60 to 90 second summary of your education, key skills and what you want to do, linked to the role",
+        "Read out your resume line by line",
+        "Say that everything is already in your resume"
+      ],
+      "answer": "Give a 60 to 90 second summary of your education, key skills and what you want to do, linked to the role",
+      "explanation": "The interviewer wants a short, relevant introduction that shows why you fit the role."
+    },
+    {
+      "prompt": "In the STAR method for answering behavioural questions, what do the letters stand for?",
+      "options": [
+        "Situation, Task, Action, Result",
+        "Skill, Talent, Attitude, Reward",
+        "Study, Test, Answer, Review",
+        "Start, Think, Act, Repeat"
+      ],
+      "answer": "Situation, Task, Action, Result",
+      "explanation": "STAR gives a story a clear shape: the situation, your task, what you did and what came of it."
+    },
+    {
+      "prompt": "How should you answer 'What is your greatest weakness?'",
+      "options": [
+        "Say that you have no weaknesses",
+        "Mention a weakness that would make you unfit for the job",
+        "Name a real weakness that is not central to the job and explain what you are doing to improve",
+        "Refuse to answer because the question is personal"
+      ],
+      "answer": "Name a real weakness that is not central to the job and explain what you are doing to improve",
+      "explanation": "An honest weakness with a plan to improve shows self-awareness, which is what the question tests."
+    },
+    {
+      "prompt": "Which research is the most useful before an interview?",
+      "options": [
+        "The interviewer's personal social media accounts",
+        "Only the salary the company pays",
+        "None; a spontaneous answer sounds more natural",
+        "The company's products, its recent news and the job description"
+      ],
+      "answer": "The company's products, its recent news and the job description",
+      "explanation": "Knowing the company and the role lets you connect your answers to what they actually need."
+    },
+    {
+      "prompt": "You are asked a question and you do not know the answer. What should you do?",
+      "options": [
+        "Give a confident answer even if you are guessing",
+        "Say honestly that you are not sure, then explain how you would work it out",
+        "Stay silent until the interviewer moves on",
+        "Change the subject to your hobbies"
+      ],
+      "answer": "Say honestly that you are not sure, then explain how you would work it out",
+      "explanation": "Honesty with a sensible approach shows integrity and problem-solving; bluffing is easy to spot."
+    },
+    {
+      "prompt": "What should your answer to 'Why should we hire you?' focus on?",
+      "options": [
+        "How your skills and projects match what the role needs",
+        "How much you need a job",
+        "The weaknesses of the other candidates",
+        "Your marks alone"
+      ],
+      "answer": "How your skills and projects match what the role needs",
+      "explanation": "The employer is asking what you will bring, so link your strengths to the role with an example."
+    },
+    {
+      "prompt": "Which question is the most suitable to ask the interviewer at the end of an HR round?",
+      "options": [
+        "What does your company do?",
+        "Can I leave early on Fridays?",
+        "What would a successful first six months in this role look like?",
+        "I have no questions."
+      ],
+      "answer": "What would a successful first six months in this role look like?",
+      "explanation": "A question about succeeding in the role shows interest and preparation."
+    },
+    {
+      "prompt": "Which body language is right for an interview?",
+      "options": [
+        "Lean back with your arms crossed",
+        "Look at the floor throughout to show respect",
+        "Keep checking the time",
+        "Sit upright, keep natural eye contact and listen without interrupting"
+      ],
+      "answer": "Sit upright, keep natural eye contact and listen without interrupting",
+      "explanation": "An upright posture and steady eye contact signal confidence and attention."
+    },
+    {
+      "prompt": "What is a good answer to 'Where do you see yourself in five years?'",
+      "options": [
+        "In your position",
+        "Growing in this field, taking on more responsibility and building the skills this role offers",
+        "I have not thought about it",
+        "Running my own company after leaving this one"
+      ],
+      "answer": "Growing in this field, taking on more responsibility and building the skills this role offers",
+      "explanation": "A good answer shows ambition that fits the role and the company, without sounding unrealistic."
+    },
+    {
+      "prompt": "Which of these is good practice after an interview?",
+      "options": [
+        "Send a short thank-you email within a day",
+        "Call the HR team every day until the result is out",
+        "Post the interview questions on social media",
+        "Message the interviewer on their personal number"
+      ],
+      "answer": "Send a short thank-you email within a day",
+      "explanation": "A brief thank-you note is courteous and keeps you in the interviewer's mind."
+    }
+  ]
+}

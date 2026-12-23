@@ -1,0 +1,114 @@
+{
+  "slug": "email-and-message-writing",
+  "title": "Email and message writing",
+  "course": "campus-placement",
+  "level": "intermediate",
+  "duration_minutes": 12,
+  "state": "closed",
+  "opens_in_days": -5,
+  "closes_in_days": -3,
+  "attempts": [
+    { "student": "student@wingzhub.dev", "correct": 9, "seconds": 398 },
+    { "student": "vivek.mishra@wingzhub.dev", "correct": 9, "seconds": 441 },
+    { "student": "imran.qureshi@wingzhub.dev", "correct": 8, "seconds": 520 },
+    { "student": "saikiran.reddy@wingzhub.dev", "correct": 7, "seconds": 486 },
+    { "student": "rohan.deshmukh@wingzhub.dev", "correct": 6, "seconds": 355 },
+    { "student": "manoj.gowda@wingzhub.dev", "correct": 6, "seconds": 663 }
+  ],
+  "questions": [
+    {
+      "prompt": "Which subject line is the most effective for a job application email?",
+      "options": [
+        "Hi",
+        "Please read urgently!!!",
+        "Application for Graduate Engineer Trainee: Neha Kulkarni, B.Tech 2027",
+        "Regarding job"
+      ],
+      "answer": "Application for Graduate Engineer Trainee: Neha Kulkarni, B.Tech 2027",
+      "explanation": "A good subject line names the purpose, the role and the sender, so the recruiter can find and sort it."
+    },
+    {
+      "prompt": "You are writing to a recruiter whose name is Ms. Anjali Rao. Which greeting is the most suitable?",
+      "options": ["Dear Ms. Rao,", "Hey Anjali!", "To whomsoever it may concern,", "Respected Madam ji,"],
+      "answer": "Dear Ms. Rao,",
+      "explanation": "When you know the person's name, use 'Dear' with their title and surname."
+    },
+    {
+      "prompt": "Which closing is appropriate for a formal email?",
+      "options": [
+        "Luv,",
+        "Bye for now,",
+        "Sent in a hurry, please excuse mistakes",
+        "Kind regards, followed by your full name"
+      ],
+      "answer": "Kind regards, followed by your full name",
+      "explanation": "A polite sign-off with your full name is the standard close; it also tells the reader exactly who wrote."
+    },
+    {
+      "prompt": "You are attaching your resume to an email. Which sentence is the best to include?",
+      "options": [
+        "Resume is there below, see it.",
+        "I have attached my resume for your reference.",
+        "Kindly do the needful and revert back.",
+        "Open the attachment."
+      ],
+      "answer": "I have attached my resume for your reference.",
+      "explanation": "It is clear, complete and polite, and it tells the reader what the attachment is."
+    },
+    {
+      "prompt": "What should you always do before sending an email that mentions an attachment?",
+      "options": [
+        "Check that the file is actually attached and sensibly named",
+        "Mark the email as high priority",
+        "Write the subject line in capital letters",
+        "Send it quickly and check afterwards"
+      ],
+      "answer": "Check that the file is actually attached and sensibly named",
+      "explanation": "A missing or oddly named attachment is one of the most common and most avoidable email mistakes."
+    },
+    {
+      "prompt": "Which sentence suits a formal email asking about a job application?",
+      "options": [
+        "i m writing 2 know abt my application status",
+        "Tell me my application status.",
+        "I am writing to enquire about the status of my application.",
+        "What happened to my application??"
+      ],
+      "answer": "I am writing to enquire about the status of my application.",
+      "explanation": "Formal emails use complete sentences, standard spelling and a polite, neutral tone."
+    },
+    {
+      "prompt": "When should you use 'Reply all'?",
+      "options": [
+        "Every time, to be safe",
+        "Only when everyone on the thread needs to see your reply",
+        "Never",
+        "Only when replying to friends"
+      ],
+      "answer": "Only when everyone on the thread needs to see your reply",
+      "explanation": "'Reply all' sends your message to every recipient, so use it only when the reply concerns all of them."
+    },
+    {
+      "prompt": "What happens when you put someone in BCC?",
+      "options": [
+        "They can edit the email before it is sent",
+        "They receive the email a day later",
+        "They are removed from future replies and cannot read this email",
+        "They receive a copy, and the other recipients cannot see their address"
+      ],
+      "answer": "They receive a copy, and the other recipients cannot see their address",
+      "explanation": "BCC means blind carbon copy: the person gets the email but stays hidden from the other recipients."
+    },
+    {
+      "prompt": "A recruiter messages you to confirm an interview at 11 a.m. on Friday. Which reply is the best?",
+      "options": [
+        "k",
+        "Good morning. I confirm that I will attend the interview at 11 a.m. on Friday. Thank you.",
+        "ok will come",
+        "Sure sure, no issues, see u"
+      ],
+      "answer": "Good morning. I confirm that I will attend the interview at 11 a.m. on Friday. Thank you.",
+      "explanation": "Even on a messaging app, a recruiter should get a complete, polite reply that repeats the day and time."
+    }
+  ]
+}
