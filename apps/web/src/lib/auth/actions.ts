@@ -6,6 +6,7 @@ import { z } from "zod";
 import { publicEnv } from "@/env";
 import { ApiError } from "@/lib/api/errors";
 import { call, serverApi } from "@/lib/api/server";
+import { authFailureLog, signUpProblem } from "@/lib/auth/auth-errors";
 import { clientIp } from "@/lib/auth/device";
 import { parseEmailLink, redeemEmailLink } from "@/lib/auth/email-link";
 import { completeSignIn } from "@/lib/auth/session";
@@ -108,6 +109,11 @@ export async function signInAction(_prev: FormState, formData: FormData): Promis
       return { error: "Please complete the security check and try again.", values: keep(formData) };
     }
     if (error.status === 429) return { error: TOO_MANY, values: keep(formData) };
+    // This includes `user_banned`. Supabase Auth refuses a banned account
+    // BEFORE it checks the password, so saying "on hold" here would tell
+    // anyone who types an address that it has an account and that the account
+    // is blocked. "On hold" is only said below, by the API, once the password
+    // has been accepted.
     return { error: "Incorrect email or password.", values: keep(formData) };
   }
   const outcome = await completeSignIn(parsed.data.next);
@@ -133,28 +139,15 @@ export async function signUpAction(_prev: FormState, formData: FormData): Promis
     },
   });
   if (error) {
-    if (error.code === "weak_password") {
-      return {
-        fields: { password: "Please choose a stronger password." },
-        values: keep(formData),
-      };
+    const problem = signUpProblem(error);
+    if (problem.kind !== "as_success") {
+      // Code and status only: the error's text can contain the address.
+      console.error(authFailureLog("sign_up_failed", error));
+      if (problem.kind === "field") {
+        return { fields: { [problem.field]: problem.message }, values: keep(formData) };
+      }
+      return { error: problem.message, values: keep(formData) };
     }
-    if (error.code === "captcha_failed") {
-      return { error: "Please complete the security check and try again.", values: keep(formData) };
-    }
-    if (error.status === 429) return { error: TOO_MANY, values: keep(formData) };
-    if (
-      error.code === "email_address_not_authorized" ||
-      error.code === "over_email_send_rate_limit"
-    ) {
-      // The project's email sender is not set up for real addresses yet.
-      console.error("sign-up email could not be sent:", error.code);
-      return {
-        error: "We cannot send confirmation emails right now. Please try again later.",
-        values: keep(formData),
-      };
-    }
-    return { error: "We could not create your account. Please try again.", values: keep(formData) };
   }
   // Same message whether or not the email already had an account.
   return {
