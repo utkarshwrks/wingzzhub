@@ -9,6 +9,7 @@ import asyncpg
 import httpx
 from fastapi import FastAPI
 
+from app.modules.reviews import linkedin_url
 from tests.conftest import Actor, World, make_token
 from tests.helpers_people import (
     API,
@@ -84,6 +85,53 @@ async def test_linkedin_link_must_be_an_https_linkedin_address(
             "select count(*) from app.submissions where user_id = $1", student.id
         )
         == 0
+    )
+
+
+async def test_only_a_profile_link_is_accepted(client: httpx.AsyncClient, world: World) -> None:
+    """Company, school, post and feed links are LinkedIn links, but not profiles."""
+    student = await review_student(world)
+    not_profiles = [
+        "https://www.linkedin.com/company/wingz-academy/",
+        "https://www.linkedin.com/school/some-university/",
+        "https://www.linkedin.com/posts/asha-verma_activity-123",
+        "https://www.linkedin.com/feed/",
+        "https://www.linkedin.com/pulse/how-to-interview-asha-verma",
+        "https://www.linkedin.com/jobs/view/123456",
+        "https://www.linkedin.com/in/",
+        "https://www.linkedin.com/in",
+        "https://www.linkedin.com/in//",
+        "https://www.linkedin.com/in/asha/detail/recent-activity/",
+        "https://www.linkedin.com/in/../company/wingz",
+        "https://www.linkedin.com/in/..",
+        "https://www.linkedin.com/in/%2e%2e",
+        "https://www.linkedin.com/in/%2E%2e/",
+        "https://www.linkedin.com/IN/asha",
+        "https://www.linkedin.com/in/asha.verma",
+        "https://www.linkedin.com/company/x?next=/in/asha",
+        "https://www.linkedin.com/company/x#/in/asha",
+    ]
+    for url in not_profiles:
+        response = await submit_linkedin(client, student, url)
+        assert response.status_code == 422, url
+        detail = response.json()["error"]["details"][0]
+        assert detail["field"] == "url"
+        assert "/in/your-name" in detail["message"]
+
+    profiles = [
+        "https://www.linkedin.com/in/asha-verma-123",
+        "https://in.linkedin.com/in/asha_verma/",
+        "https://linkedin.com/in/asha-verma?utm_source=share",
+    ]
+    for url in profiles:
+        response = await submit_linkedin(client, student, url)
+        assert response.status_code == 201, url
+        assert response.json()["url"] == url
+
+
+def test_profile_handles_in_other_alphabets_are_accepted() -> None:
+    assert linkedin_url("https://www.linkedin.com/in/%E0%A4%86%E0%A4%B6%E0%A4%BE-1/").endswith(
+        "/in/%E0%A4%86%E0%A4%B6%E0%A4%BE-1/"
     )
 
 

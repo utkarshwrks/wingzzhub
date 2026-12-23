@@ -5,7 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import uuid
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any
 
 import asyncpg
@@ -586,6 +586,12 @@ async def test_results_are_ranked_and_the_csv_cannot_run_formulas(
     text = export.content.decode("utf-8-sig")
     rows = list(csv.reader(io.StringIO(text)))
     assert rows[0][:6] == ["Rank", "Name", "Email", "Phone", "Score", "Total"]
+    # Times are Indian time, and the heading says so.
+    assert rows[0][7:9] == ["Started (IST)", "Submitted (IST)"]
+    ist = timezone(timedelta(hours=5, minutes=30))
+    started = datetime.strptime(rows[1][7], "%Y-%m-%d %H:%M:%S").replace(tzinfo=ist)
+    assert abs(datetime.now(UTC) - started) < timedelta(minutes=10)
+    assert rows[3][8] == ""  # still running: not submitted
     assert len(rows) == 4
     assert rows[1][:6] == ["1", 'Asha, the "Best"', top.email, "'+919876543210", "3", "3"]
     assert rows[2][1] == '\'=HYPERLINK("http://evil.test","x")'

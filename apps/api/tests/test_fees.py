@@ -506,6 +506,9 @@ async def test_csv_exports_neutralise_formulas_and_are_admin_only(
 
     payment_rows = _parse(payments)
     assert len(payment_rows) == 3
+    # The method is written as people say it, not as the stored code.
+    mode_column = payment_rows[0].index("Mode")
+    assert {row[mode_column] for row in payment_rows[1:]} == {"UPI"}
     cells = {cell for row in payment_rows[1:] for cell in row}
     assert {"'@SUM(A1)", "'-2+3", "'\tcmd", "plain, with comma", "'" + evil_name} <= cells
 
@@ -529,3 +532,19 @@ async def test_general_user_has_no_fees_page(client: httpx.AsyncClient, world: W
         response = await client.get(f"{API}/me/{path}", headers=user.headers)
         assert response.status_code == 403
         assert response.json()["error"]["code"] == "feature_not_available"
+
+
+def test_csv_payment_methods_and_times_are_written_for_people() -> None:
+    from datetime import UTC, datetime
+    from typing import get_args
+
+    from app.modules.admin_fees import PAYMENT_MODE_LABELS, PaymentMode, csv_time_ist
+
+    # Every method a payment can have has a label.
+    assert set(PAYMENT_MODE_LABELS) == set(get_args(PaymentMode))
+    assert PAYMENT_MODE_LABELS["upi"] == "UPI"
+    assert PAYMENT_MODE_LABELS["bank_transfer"] == "Bank transfer"
+    assert PAYMENT_MODE_LABELS["cash"] == "Cash"
+    # 18:45 UTC is 00:15 the next day in India.
+    assert csv_time_ist(datetime(2026, 12, 23, 18, 45, 7, tzinfo=UTC)) == "2026-12-24 00:15:07"
+    assert csv_time_ist(None) is None

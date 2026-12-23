@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import csv
 import io
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import UUID
@@ -58,6 +58,26 @@ def csv_cell(value: Any) -> str:
     """Text for one cell. A cell a spreadsheet would run as a formula is made inert."""
     text = "" if value is None else str(value)
     return "'" + text if text.startswith(_FORMULA_STARTS) else text
+
+
+# India has one time zone and no daylight saving, so a fixed offset is exact
+# and needs no time zone database on the server.
+IST = timezone(timedelta(hours=5, minutes=30))
+
+
+def csv_time_ist(value: datetime | None) -> str | None:
+    """A moment as Indian time, "2026-12-23 17:30:00". Columns that use it say "(IST)"."""
+    return None if value is None else value.astimezone(IST).strftime("%Y-%m-%d %H:%M:%S")
+
+
+# What a person reads in the CSV instead of the stored code.
+PAYMENT_MODE_LABELS: dict[str, str] = {
+    "upi": "UPI",
+    "bank_transfer": "Bank transfer",
+    "cash": "Cash",
+    "card": "Card",
+    "other": "Other",
+}
 
 
 def csv_response(filename: str, header: list[str], rows: list[list[Any]]) -> Response:
@@ -610,7 +630,7 @@ async def admin_export_payments(
                 i.student_name,
                 i.course_title,
                 i.amount,
-                i.mode,
+                PAYMENT_MODE_LABELS.get(i.mode, i.mode),
                 i.reference,
                 i.note,
                 i.recorded_by_name,

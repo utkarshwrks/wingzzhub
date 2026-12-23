@@ -52,11 +52,17 @@ class SubmitLinkedIn(RequestModel):
 
 
 _HOST_RE = re.compile(r"[a-z0-9.-]+")
+# "/in/<handle>" with an optional final slash: a person's profile. A handle is
+# letters, digits, hyphens and underscores; other alphabets arrive percent-encoded. Company,
+# school, post and feed links are not profiles. The web form has the same rule
+# (`isLinkedInProfileUrl` in `apps/web/src/lib/linkedin-url.ts`).
+_PROFILE_PATH_RE = re.compile(r"/in/((?:[A-Za-z0-9_-]|%[0-9A-Fa-f]{2}){1,200})/?")
+_ONLY_ENCODED_DOTS_RE = re.compile(r"(?:%2e)+", re.IGNORECASE)
 
 
 def linkedin_url(value: str) -> str:
-    """An https link on linkedin.com (or a subdomain), and nothing cleverer."""
-    message = "Enter your LinkedIn profile link, starting with https://www.linkedin.com/"
+    """An https link to a profile (/in/<handle>) on linkedin.com, and nothing cleverer."""
+    message = "Enter your LinkedIn profile link, like https://www.linkedin.com/in/your-name"
     # No whitespace, control characters or backslashes anywhere: browsers read
     # "\\" as "/", so "https://evil.example\\.linkedin.com/" is not LinkedIn.
     if any(c.isspace() or ord(c) < 32 or ord(c) == 127 or c == "\\" for c in value):
@@ -77,6 +83,10 @@ def linkedin_url(value: str) -> str:
         or has_port
         or len(parts.path) < 2
     ):
+        raise ValueError(message)
+    profile = _PROFILE_PATH_RE.fullmatch(parts.path)
+    # "%2e%2e" is ".." to a browser, which would open the level above.
+    if profile is None or _ONLY_ENCODED_DOTS_RE.fullmatch(profile.group(1)):
         raise ValueError(message)
     # Stored in one canonical form, which is also what the database check expects.
     rest = value[value.index("://") + 3 :]

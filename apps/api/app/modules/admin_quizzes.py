@@ -36,6 +36,7 @@ from app.core.errors import (
     not_found,
 )
 from app.core.schemas import LimitParam, OffsetParam, PageMeta, RequestModel, ResponseModel
+from app.modules.admin_fees import csv_time_ist
 
 router = APIRouter(tags=["Admin: quizzes"])
 
@@ -1091,8 +1092,8 @@ async def export_results(quiz_id: UUID, ctx: AdminDep) -> Response:
             "Score",
             "Total",
             "Time (seconds)",
-            "Started",
-            "Submitted",
+            "Started (IST)",
+            "Submitted (IST)",
             "Closed by timer",
         ],
         [
@@ -1104,8 +1105,8 @@ async def export_results(quiz_id: UUID, ctx: AdminDep) -> Response:
                 r["score"],
                 r["total"],
                 r["time_seconds"],
-                r["started_at"].isoformat(timespec="seconds"),
-                r["submitted_at"].isoformat(timespec="seconds") if r["submitted_at"] else None,
+                csv_time_ist(r["started_at"]),
+                csv_time_ist(r["submitted_at"]),
                 "yes" if r["auto_submitted"] else "no",
             ]
             for r in rows
