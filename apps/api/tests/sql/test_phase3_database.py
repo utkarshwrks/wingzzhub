@@ -239,6 +239,7 @@ async def test_settings_are_admin_only_and_range_checked(
         "counselling_cancel_cutoff_minutes": 240,
         "counselling_max_reschedules": 2,
         "counselling_horizon_days": 14,
+        "counselling_max_bookings_per_day": 6,
         "ai_daily_mock_interview": 3,
         "ai_daily_extempore": 5,
     }

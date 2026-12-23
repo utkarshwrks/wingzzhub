@@ -36,7 +36,17 @@ MAX_LINE_OCTETS = 75
 REMINDER_MINUTES = 30
 
 _UID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9@._-]{0,199}$")
-_HTTPS_URL = re.compile(r"^https://[^\s\x00-\x1f\x7f\"<>\\]{1,490}$", re.IGNORECASE)
+# https://host[:port][/path...]: the host is dot-separated letters, digits and
+# hyphens, so there is no room for "user@host", and nothing in the link is
+# outside printable ASCII or is a quote, an angle bracket or a backslash. The
+# database applies the same rule (app.meeting_url_is_safe).
+_HTTPS_URL = re.compile(
+    r"https://[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+"
+    r"(?::[0-9]{1,5})?(?:[/?#][\x21-\x7e]*)?",
+    re.IGNORECASE | re.ASCII,
+)
+_URL_FORBIDDEN = re.compile(r"[\"<>\\]")
+MAX_URL_LENGTH = 500
 _EMAIL = re.compile(r"^[^\s\x00-\x1f\x7f\"<>(),;:\\]+@[^\s\x00-\x1f\x7f\"<>(),;:\\@]+$")
 # C0 controls except tab and the line breaks (those become an escaped "\n"),
 # DEL, and the Unicode line and paragraph separators some clients treat as breaks.
@@ -129,8 +139,19 @@ def parse_utc(value: Any) -> datetime:
 
 
 def safe_meeting_url(value: Any) -> str | None:
-    """The link if it is a plain https URL, otherwise nothing."""
-    if isinstance(value, str) and _HTTPS_URL.match(value):
+    """The link if it is a plain https URL, otherwise nothing.
+
+    Plain means the host shown is the host opened: no `user@` part (so not
+    `https://meet.google.com@evil.example/`), no backslash (browsers read it
+    as `/`), no space or control character, and ASCII only (a host name in
+    another script must be given in its `xn--` form).
+    """
+    if (
+        isinstance(value, str)
+        and len(value) <= MAX_URL_LENGTH
+        and not _URL_FORBIDDEN.search(value)
+        and _HTTPS_URL.fullmatch(value)
+    ):
         return value
     return None
 

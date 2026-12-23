@@ -13,6 +13,7 @@ import pytest
 
 from scripts import import_question_bank as cli
 from tests.conftest import Database, World
+from tests.helpers_counselling import student_on_device
 from tests.helpers_people import audit_actions
 from tests.helpers_question_bank import (
     ADMIN,
@@ -114,7 +115,7 @@ async def test_after_the_real_import_students_see_nothing_until_a_trainer_approv
 ) -> None:
     admin = await world.user("admin")
     trainer = await world.user("trainer")
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     await import_real(client, admin)
 
     async def student_view() -> dict[str, Any]:
@@ -221,7 +222,7 @@ async def test_every_approved_question_appears_exactly_once_while_paging(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:
     admin = await world.user("admin")
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     await import_real(client, admin)
     companies = await admin_db.fetch("select id from app.companies where slug <> 'wipro'")
     await review(client, admin, "companies", [c["id"] for c in companies])
@@ -341,7 +342,7 @@ async def test_reimport_never_overwrites_an_edit_or_resurrects_a_rejection(
 ) -> None:
     admin = await world.user("admin")
     trainer = await world.user("trainer")
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     marker = tag()
     await import_small(client, admin, marker)
     ids = await small_ids(admin_db, marker)
@@ -439,7 +440,7 @@ async def test_command_line_import_is_attributed_repeatable_and_dry_run_writes_n
     world: World, database: Database, admin_db: asyncpg.Pool[Any]
 ) -> None:
     admin = await world.user("admin")
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     checked, _ = cli.read_files(content_paths())
     conn = await asyncpg.connect(database.admin_dsn)
     try:

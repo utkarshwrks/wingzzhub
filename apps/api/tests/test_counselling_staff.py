@@ -27,6 +27,7 @@ from tests.helpers_counselling import (
     meeting_link,
     next_weekday,
     slots_after,
+    student_on_device,
 )
 
 pytestmark = pytest.mark.usefixtures("counselling_open")
@@ -85,7 +86,7 @@ async def test_students_reach_no_staff_or_admin_counselling_route(
     assert len(routes) >= 30
     assert any(r.path.startswith(STAFF) for r in routes)
 
-    for actor in (await world.student(fee=0), await world.user("user")):
+    for actor in (await student_on_device(world, fee=0), await world.user("user")):
         for route in routes:
             for method in route.methods:
                 response = await client.request(
@@ -148,6 +149,14 @@ async def test_a_trainer_keeps_their_own_profile(
         "https://user:pass@meet.example.com/x",
         "ftp://meet.example.com",
         "https://meet.example.com/" + "x" * 500,
+        # A link that shows one host and opens another.
+        "https://meet.google.com@evil.example/",
+        "https://meet.google.com:x@evil.example/abc",
+        "https://meet.google.com\\@evil.example/",
+        "https://meet.example.com/a\\b",
+        "https://m\u0435et.example.com/abc",
+        "https://meet.example.com/\u202egpj.exe",
+        "https://localhost/abc",
     ):
         response = await client.put(
             f"{STAFF}/profile",
@@ -214,7 +223,7 @@ async def test_a_trainer_cannot_see_or_change_another_trainers_setup(
     asha = await make_trainer(world, admin_db, weekly=False)
     binod = await make_trainer(world, admin_db, weekly=False, name="Binod Trainer")
     admin = await world.user("admin")
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     added = await window(client, asha, 1, "10:00", "12:00")
     assert added.status_code == 201, added.text
     window_id = added.json()["id"]
@@ -480,7 +489,7 @@ async def test_time_off_and_extra_hours_change_the_slots_students_see(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:
     trainer = await make_trainer(world, admin_db, weekly=False)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     assert (await window(client, trainer, 1, "10:00", "12:00")).status_code == 201
     monday = next_weekday(1)
     tuesday = monday + dt.timedelta(days=1)
@@ -802,7 +811,7 @@ async def test_admins_see_and_export_every_booking(
     ravi = await world.user("student", full_name="=cmd|' /C calc'!A0")
     await world.enroll(ravi, "spoken-english", fee=0)
     await admin_db.execute("update app.profiles set phone = '+919876543210' where id = $1", ravi.id)
-    sita = await world.student(fee=0)
+    sita = await student_on_device(world, fee=0)
     (a1,) = await slots_after(admin_db, asha, DAY)
     (b1,) = await slots_after(admin_db, binod, 2 * DAY)
     one = await booked(client, ravi, asha, a1, topic='@SUM(1+1)*cmd|" /C calc"!A0')
@@ -885,7 +894,7 @@ async def test_a_blocked_trainer_loses_their_routes(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:
     trainer = await make_trainer(world, admin_db)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     (slot,) = await slots_after(admin_db, trainer, DAY)
     await admin_db.execute("update app.profiles set status = 'blocked' where id = $1", trainer.id)
     for path in ("profile", "availability", "exceptions", "bookings"):

@@ -26,6 +26,7 @@ from tests.helpers_counselling import (
     next_weekday,
     set_setting,
     slots_after,
+    student_on_device,
 )
 
 pytestmark = pytest.mark.usefixtures("counselling_open")
@@ -47,8 +48,8 @@ async def test_only_those_the_feature_is_open_to_can_look_or_book(
     (slot,) = await slots_after(admin_db, trainer, DAY)
     general = await world.user("user")
     not_enrolled = await world.user("student")
-    ended = await world.student(access_days=-1, fee=0)
-    blocked = await world.student(fee=0)
+    ended = await student_on_device(world, access_days=-1, fee=0)
+    blocked = await student_on_device(world, fee=0)
     await admin_db.execute("update app.profiles set status = 'blocked' where id = $1", blocked.id)
 
     cases = [
@@ -92,7 +93,7 @@ async def test_only_those_the_feature_is_open_to_can_look_or_book(
     )
 
     # "Coming soon" closes it to enrolled students as well.
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     assert (await book(client, student, trainer, slot)).status_code == 201
     await admin_db.execute(
         "update app.feature_access set mode = 'coming_soon' where feature_key = 'counselling'"
@@ -127,7 +128,7 @@ async def test_ten_in_the_morning_in_india_is_half_past_four_utc(
     )
     assert added.status_code == 201, added.text
     monday = next_weekday(1)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
 
     response = await client.get(
         f"{API}/counselling/slots",
@@ -172,7 +173,7 @@ async def test_ten_in_the_morning_in_india_is_half_past_four_utc(
     assert stored.astimezone(IST) == dt.datetime.combine(monday, dt.time(10, 0), IST)
 
     # A time with no zone is not guessed at.
-    other = await world.student(fee=0)
+    other = await student_on_device(world, fee=0)
     response = await client.post(
         f"{API}/counselling/bookings",
         json={"trainer_id": str(trainer.id), "starts_at": f"{monday.isoformat()}T10:30:00"},
@@ -194,7 +195,7 @@ async def test_ten_in_the_morning_in_india_is_half_past_four_utc(
 
 
 async def test_slot_ranges_are_bounded(client: httpx.AsyncClient, world: World) -> None:
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     today = dt.datetime.now(IST).date()
     for params in (
         {"from": today.isoformat(), "to": (today + dt.timedelta(days=32)).isoformat()},
@@ -222,8 +223,8 @@ async def test_the_meeting_link_and_the_booking_belong_to_the_student_who_booked
 ) -> None:
     trainer = await make_trainer(world, admin_db)
     slot, free = await slots_after(admin_db, trainer, DAY, 2)
-    alice = await world.student(fee=0)
-    bob = await world.student(fee=0)
+    alice = await student_on_device(world, fee=0)
+    bob = await student_on_device(world, fee=0)
     link = meeting_link(trainer)
 
     # Looking around never shows the link, or anything to contact the trainer by.
@@ -300,7 +301,7 @@ async def test_the_link_disappears_an_hour_after_the_session(
 ) -> None:
     trainer = await make_trainer(world, admin_db)
     (slot,) = await slots_after(admin_db, trainer, DAY)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     booking = await booked(client, student, trainer, slot)
     await admin_db.execute(
         "update app.bookings set starts_at = now() - interval '3 hours', "
@@ -320,7 +321,7 @@ async def test_many_students_asking_for_one_slot_make_exactly_one_booking(
 ) -> None:
     trainer = await make_trainer(world, admin_db)
     (slot,) = await slots_after(admin_db, trainer, DAY)
-    students = [await world.student(fee=0) for _ in range(8)]
+    students = [await student_on_device(world, fee=0) for _ in range(8)]
 
     responses = await asyncio.gather(*(book(client, s, trainer, slot) for s in students))
 
@@ -350,7 +351,7 @@ async def test_one_student_tapping_many_times_gets_one_booking(
 ) -> None:
     trainer = await make_trainer(world, admin_db)
     (slot,) = await slots_after(admin_db, trainer, DAY)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
 
     # Different keys (two taps the app did not link): the database refuses the second.
     responses = await asyncio.gather(*(book(client, student, trainer, slot) for _ in range(5)))
@@ -389,7 +390,7 @@ async def test_a_student_cannot_be_in_two_sessions_at_once(
     asha = await make_trainer(world, admin_db)
     binod = await make_trainer(world, admin_db, name="Binod Trainer")
     (slot,) = await slots_after(admin_db, asha, DAY)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     await booked(client, student, asha, slot)
 
     clash = await book(client, student, binod, slot)
@@ -408,7 +409,7 @@ async def test_every_limit_answers_with_its_own_code(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:
     trainer = await make_trainer(world, admin_db)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     s1, s2, s3 = await slots_after(admin_db, trainer, DAY, 3)
 
     limits = await client.get(f"{API}/counselling/limits", headers=student.headers)
@@ -509,8 +510,8 @@ async def test_a_move_that_fails_leaves_the_old_session_booked(
 ) -> None:
     trainer = await make_trainer(world, admin_db)
     s1, s2, s3 = await slots_after(admin_db, trainer, DAY, 3)
-    alice = await world.student(fee=0)
-    bob = await world.student(fee=0)
+    alice = await student_on_device(world, fee=0)
+    bob = await student_on_device(world, fee=0)
     mine = await booked(client, alice, trainer, s1)
     await booked(client, bob, trainer, s2)
     mails_before = await admin_db.fetchval(
@@ -578,7 +579,7 @@ async def test_the_calendar_file_is_the_same_event_before_and_after_a_move(
 ) -> None:
     trainer = await make_trainer(world, admin_db)
     s1, s2 = await slots_after(admin_db, trainer, DAY, 2)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     booking = await booked(client, student, trainer, s1, topic="Offers; and, notice\nperiod")
 
     response = await client.get(
@@ -620,7 +621,7 @@ async def test_bad_input_is_refused_before_the_database(
 ) -> None:
     trainer = await make_trainer(world, admin_db)
     (slot,) = await slots_after(admin_db, trainer, DAY)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     good = {"trainer_id": str(trainer.id), "starts_at": iso(slot)}
     bad_bodies: list[dict[str, Any]] = [
         {},
@@ -670,3 +671,210 @@ async def test_staff_cannot_book_themselves(
         f"{API}/counselling/slots", params={"trainer_id": str(trainer.id)}, headers=trainer.headers
     )
     assert slots.status_code == 200 and slots.json()["slots"] == []
+
+
+# --- After the security review ------------------------------------------------------
+
+
+async def test_booking_and_cancelling_over_and_over_is_stopped_for_the_day(
+    client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
+) -> None:
+    await set_setting(admin_db, "counselling_max_bookings_per_day", 3)
+    trainer = await make_trainer(world, admin_db)
+    student = await student_on_device(world, fee=0)
+    (slot,) = await slots_after(admin_db, trainer, DAY)
+    for _ in range(3):
+        booking = await booked(client, student, trainer, slot)
+        cancelled = await client.post(
+            f"{API}/counselling/bookings/{booking['id']}/cancel", json={}, headers=student.headers
+        )
+        assert cancelled.status_code == 200, cancelled.text
+    refused = await book(client, student, trainer, slot)
+    assert refused.status_code == 429 and code(refused) == "too_many_bookings_today"
+    assert "today" in refused.json()["error"]["message"]
+    # Three rounds, four mails each, and not one more.
+    assert (
+        await admin_db.fetchval(
+            "select count(*) from app.email_outbox where to_user_id = $1", trainer.id
+        )
+        == 6
+    )
+
+
+async def test_booking_changes_are_limited_to_a_few_a_minute_per_person(
+    client: httpx.AsyncClient,
+    world: World,
+    admin_db: asyncpg.Pool[Any],
+    app: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    limit = 4  # the test settings allow 100,000; production allows 10
+    monkeypatch.setattr(app.state.sensitive_limiter, "limit", limit)
+    trainer = await make_trainer(world, admin_db)
+    student = await student_on_device(world, fee=0)
+    other = await student_on_device(world, fee=0)
+    (slot,) = await slots_after(admin_db, trainer, DAY)
+    nowhere = f"{API}/counselling/bookings/{uuid.uuid4()}"
+    calls = [("cancel", {}), ("reschedule", {"starts_at": iso(slot)})]
+    for n in range(limit):
+        path, body = calls[n % 2]
+        response = await client.post(f"{nowhere}/{path}", json=body, headers=student.headers)
+        assert response.status_code == 404, response.text
+    for path, body in calls:
+        response = await client.post(f"{nowhere}/{path}", json=body, headers=student.headers)
+        assert response.status_code == 429 and code(response) == "rate_limited"
+        assert int(response.headers["Retry-After"]) >= 1
+    limited = await book(client, student, trainer, slot)
+    assert limited.status_code == 429 and code(limited) == "rate_limited"
+    assert (
+        await admin_db.fetchval(
+            "select count(*) from app.bookings where student_id = $1", student.id
+        )
+        == 0
+    )
+    # Reading is not counted, and nobody else is held up.
+    mine = await client.get(f"{API}/counselling/bookings", headers=student.headers)
+    assert mine.status_code == 200
+    assert (await book(client, other, trainer, slot)).status_code == 201
+
+
+async def test_sessions_and_their_link_are_only_for_the_students_current_device(
+    client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
+) -> None:
+    trainer = await make_trainer(world, admin_db)
+    student = await student_on_device(world, fee=0)
+    first, second = await slots_after(admin_db, trainer, DAY, 2)
+    booking = await booked(client, student, trainer, first)
+    one = f"{API}/counselling/bookings/{booking['id']}"
+
+    elsewhere = {**student.headers, "X-Device-Id": uuid.uuid4().hex}
+    no_device = {"Authorization": student.headers["Authorization"]}
+    for headers in (elsewhere, no_device):
+        for method, url, body in (
+            (
+                "POST",
+                f"{API}/counselling/bookings",
+                {"trainer_id": str(trainer.id), "starts_at": iso(second)},
+            ),
+            ("GET", f"{API}/counselling/bookings", None),
+            ("GET", one, None),
+            ("GET", f"{one}/calendar.ics", None),
+            ("POST", f"{one}/reschedule", {"starts_at": iso(second)}),
+        ):
+            response = await client.request(method, url, json=body, headers={**headers, **idem()})
+            assert response.status_code == 403, (method, url, response.text)
+            assert code(response) == "device_not_current"
+            assert meeting_link(trainer) not in response.text
+    assert (
+        await admin_db.fetchval(
+            "select count(*) from app.bookings where student_id = $1", student.id
+        )
+        == 1
+    )
+
+    # Looking for a slot is not bound to the device, and a slot can always be
+    # given back; the answer carries no link.
+    for path in ("trainers", "slots", "limits"):
+        response = await client.get(f"{API}/counselling/{path}", headers=elsewhere)
+        assert response.status_code == 200, path
+    cancelled = await client.post(f"{one}/cancel", json={}, headers=elsewhere)
+    assert cancelled.status_code == 200 and cancelled.json()["status"] == "cancelled"
+    assert cancelled.json()["meeting_url"] is None
+
+    # Staff are not bound to a device.
+    other_trainer = await make_trainer(world, admin_db, name="Bina Trainer")
+    as_student = await client.post(
+        f"{API}/counselling/bookings",
+        json={"trainer_id": str(other_trainer.id), "starts_at": iso(second)},
+        headers={"Authorization": trainer.headers["Authorization"], **idem()},
+    )
+    assert as_student.status_code == 201, as_student.text
+    listed = await client.get(
+        f"{API}/counselling/bookings",
+        headers={"Authorization": trainer.headers["Authorization"]},
+    )
+    assert listed.status_code == 200 and listed.json()["page"]["total"] == 1
+
+
+async def test_a_trainer_cannot_be_in_two_sessions_at_once_across_roles(
+    client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
+) -> None:
+    one = await make_trainer(world, admin_db, name="T One")
+    two = await make_trainer(world, admin_db, name="T Two")
+    student = await student_on_device(world, fee=0)
+    slot, free = await slots_after(admin_db, one, DAY, 2)
+    await booked(client, student, one, slot)
+
+    clash = await book(client, one, two, slot)  # `one` would be a student at that instant
+    assert clash.status_code == 409 and code(clash) == "booking_clash"
+    offered = await client.get(
+        f"{API}/counselling/slots", params={"trainer_id": str(two.id)}, headers=one.headers
+    )
+    starts = {s["starts_at"] for s in offered.json()["slots"]}
+    assert iso(slot) not in starts and iso(free) in starts
+
+    # And a trainer who is somebody's student then is not bookable then.
+    await booked(client, two, one, free)
+    other = await student_on_device(world, fee=0)
+    busy = await book(client, other, two, free)
+    assert busy.status_code == 409 and code(busy) == "slot_not_available"
+
+
+async def test_a_student_whose_enrolment_ended_keeps_the_session_but_not_the_link(
+    client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
+) -> None:
+    trainer = await make_trainer(world, admin_db)
+    student = await student_on_device(world, fee=0)
+    (slot,) = await slots_after(admin_db, trainer, DAY)
+    booking = await booked(client, student, trainer, slot)
+    assert booking["meeting_url"] == meeting_link(trainer)
+
+    await admin_db.execute(
+        "update app.enrollments set status = 'cancelled' where user_id = $1", student.id
+    )
+    seen = await my_booking(client, student, booking["id"])
+    assert seen.status_code == 200 and seen.json()["status"] == "booked"
+    assert seen.json()["meeting_url"] is None
+    listed = await client.get(f"{API}/counselling/bookings", headers=student.headers)
+    assert meeting_link(trainer) not in listed.text
+    calendar = await client.get(
+        f"{API}/counselling/bookings/{booking['id']}/calendar.ics", headers=student.headers
+    )
+    assert calendar.status_code == 200 and meeting_link(trainer) not in calendar.text
+    # They may still give the slot back.
+    cancelled = await client.post(
+        f"{API}/counselling/bookings/{booking['id']}/cancel", json={}, headers=student.headers
+    )
+    assert cancelled.status_code == 200 and cancelled.json()["status"] == "cancelled"
+
+
+async def test_blocking_a_student_frees_their_slot_and_tells_the_trainer(
+    client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
+) -> None:
+    trainer = await make_trainer(world, admin_db)
+    student = await student_on_device(world, fee=0)
+    other = await student_on_device(world, fee=0)
+    admin = await world.user("admin")
+    (slot,) = await slots_after(admin_db, trainer, DAY)
+    booking = await booked(client, student, trainer, slot)
+    assert code(await book(client, other, trainer, slot)) == "slot_taken"
+
+    blocked = await client.post(
+        f"{API}/admin/students/{student.id}/block",
+        json={"reason": "Fees overdue"},
+        headers=admin.headers,
+    )
+    assert blocked.status_code == 200, blocked.text
+    row = await admin_db.fetchrow(
+        "select status::text, cancel_reason, cancelled_by, cancelled_by_kind "
+        "from app.bookings where id = $1",
+        uuid.UUID(booking["id"]),
+    )
+    assert row is not None and tuple(row) == ("cancelled", "Account on hold", admin.id, "admin")
+    notices = await admin_db.fetch(
+        "select to_user_id, payload->>'audience' as audience from app.email_outbox "
+        "where kind = 'booking_cancelled' and payload->>'booking_id' = $1",
+        booking["id"],
+    )
+    assert [tuple(n) for n in notices] == [(trainer.id, "trainer")]
+    assert (await book(client, other, trainer, slot)).status_code == 201

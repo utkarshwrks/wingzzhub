@@ -226,6 +226,17 @@ def test_long_lines_fold_at_75_octets_without_cutting_a_character() -> None:
         "javascript:alert(1)",
         "https://meet.example.com/x\r\nATTENDEE:mailto:a@b.c",
         "https://meet.example.com/a b",
+        # The host shown must be the host opened.
+        "https://meet.google.com@evil.example/",
+        "https://meet.google.com:pw@evil.example/room",
+        "https://meet.google.com\\@evil.example/",
+        "https://meet.example.com/a\\b",
+        "https://m\u0435et.example.com/room",  # a Cyrillic letter in the host
+        "https://meet.example.com/\u202egpj.exe",
+        "https://meet.example.com/\u00a0",
+        "https://[::1]/room",
+        "https://localhost/room",
+        "https://meet.example.com/" + "a" * 480,
         "",
         None,
         42,
@@ -286,3 +297,18 @@ def test_datetimes_are_accepted_and_written_in_utc() -> None:
     )
     assert props(text)["DTSTART"] == "20261228T043000Z"
     assert props(text)["DTEND"] == "20261228T050000Z"
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        "https://meet.google.com/abc-defg-hij",
+        "HTTPS://Meet.Example.com:8443/Room_1?pwd=a%20b&x=1#top",
+        "https://xn--e1afmkfd.xn--p1ai/room",
+        "https://meet.example.com/user@room",
+    ],
+)
+def test_a_plain_https_link_is_written_as_given(link: str) -> None:
+    assert ics.safe_meeting_url(link) == link
+    text = ics.booking_calendar("booking_confirmed", payload(meeting_url=link), now=NOW)
+    assert f"URL:{link}" in "".join(text.split("\r\n "))

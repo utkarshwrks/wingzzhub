@@ -13,6 +13,7 @@ from fastapi import FastAPI
 
 from app.core.question_bank import QUESTION_LABEL
 from tests.conftest import Actor, World
+from tests.helpers_counselling import student_on_device
 from tests.helpers_people import audit_actions
 from tests.helpers_question_bank import (
     ADMIN,
@@ -277,7 +278,7 @@ async def test_trainer_edits_a_question_but_cannot_touch_its_status(
         f"{STAFF}/questions/{hr}", json={"topic": "Self introduction"}, headers=trainer.headers
     )
     assert (fixed.json()["status"], fixed.json()["visible_to_students"]) == ("approved", True)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     assert [q["topic"] for q in await student_questions(client, student)] == ["Self introduction"]
 
     # The audit log names the fields, never their content.
@@ -307,7 +308,7 @@ async def test_a_question_added_by_hand_is_a_draft_with_a_source(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:
     _, ids, admin, trainer = await setup(client, world, admin_db)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     await approve(client, admin, "companies", [ids["company"]])
 
     async def create(actor: Actor = trainer, **fields: Any) -> httpx.Response:
@@ -471,7 +472,7 @@ async def test_company_and_round_are_edited_and_reviewed(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:
     marker, ids, admin, trainer = await setup(client, world, admin_db)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     company_path = f"{STAFF}/companies/{ids['company']}"
 
     listed = await client.get(f"{STAFF}/companies", headers=trainer.headers)
@@ -611,7 +612,7 @@ async def test_only_admins_delete_and_a_company_with_questions_needs_force(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:
     _, ids, admin, trainer = await setup(client, world, admin_db)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     percent, work, hr, general = ids["questions"]
     await approve(client, admin, "companies", [ids["company"]])
     await approve(client, admin, "questions", ids["questions"])

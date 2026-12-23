@@ -30,7 +30,7 @@ from uuid import UUID
 from fastapi import APIRouter, Path, Query
 from pydantic import model_validator
 
-from app.auth.context import Ctx, CtxDep, FeatureDep
+from app.auth.context import Ctx, CtxDep, DeviceDep, FeatureDep
 from app.core.errors import error_responses, not_found
 from app.core.question_bank import (
     DIFFICULTIES,
@@ -43,6 +43,12 @@ from app.core.question_bank import (
 from app.core.schemas import RequestModel, ResponseModel
 
 router = APIRouter(tags=["Companies and question bank"])
+
+# Like courses, quizzes and AI practice: a student reads the company guides
+# and the question bank only from the device their account is active on.
+# Staff are not bound to a device.
+_COMPANIES = [FeatureDep("companies"), DeviceDep]
+_QUESTION_BANK = [FeatureDep("question_bank"), DeviceDep]
 
 ABOUT_PREVIEW = 300
 MAX_QUESTION_PAGE = 50
@@ -124,7 +130,7 @@ async def _has_question_bank(ctx: Ctx) -> bool:
     response_model=CompanyList,
     responses=error_responses(401, 403),
     summary="Approved company guides",
-    dependencies=[FeatureDep("companies")],
+    dependencies=_COMPANIES,
 )
 async def list_companies(ctx: CtxDep) -> CompanyList:
     """Approved companies by name, for everyone, staff included."""
@@ -163,7 +169,7 @@ async def list_companies(ctx: CtxDep) -> CompanyList:
     response_model=CompanyDetail,
     responses=error_responses(401, 403, 404, 422),
     summary="One approved company with its approved rounds",
-    dependencies=[FeatureDep("companies")],
+    dependencies=_COMPANIES,
 )
 async def get_company(slug: CompanySlug, ctx: CtxDep) -> CompanyDetail:
     """404 for a company that does not exist and for one that is not approved."""
@@ -332,7 +338,7 @@ class QuestionBankSummary(ResponseModel):
     response_model=QuestionPage,
     responses=error_responses(401, 403, 422),
     summary="Approved questions, without answers, a page at a time",
-    dependencies=[FeatureDep("question_bank")],
+    dependencies=_QUESTION_BANK,
 )
 async def list_bank_questions(
     ctx: CtxDep,
@@ -513,7 +519,7 @@ async def _visible_rounds(ctx: Ctx) -> dict[UUID, list[FilterRound]]:
     response_model=QuestionFilters,
     responses=error_responses(401, 403),
     summary="What the question list can be filtered by",
-    dependencies=[FeatureDep("question_bank")],
+    dependencies=_QUESTION_BANK,
 )
 async def question_filters(ctx: CtxDep) -> QuestionFilters:
     """Built from approved, visible questions only: a topic, a company or a
@@ -577,7 +583,7 @@ async def question_filters(ctx: CtxDep) -> QuestionFilters:
     response_model=QuestionBankSummary,
     responses=error_responses(401, 403),
     summary="How many questions there are, and how far the caller has got",
-    dependencies=[FeatureDep("question_bank")],
+    dependencies=_QUESTION_BANK,
 )
 async def question_bank_summary(ctx: CtxDep) -> QuestionBankSummary:
     companies = await _visible_companies(ctx)
@@ -610,7 +616,7 @@ async def question_bank_summary(ctx: CtxDep) -> QuestionBankSummary:
     response_model=QuestionAnswer,
     responses=error_responses(401, 403, 404, 422),
     summary="Show the answer of one question (recorded)",
-    dependencies=[FeatureDep("question_bank")],
+    dependencies=_QUESTION_BANK,
 )
 async def reveal_question(question_id: UUID, ctx: CtxDep) -> QuestionAnswer:
     """404 for a question that does not exist, is not approved, or whose
@@ -626,7 +632,7 @@ async def reveal_question(question_id: UUID, ctx: CtxDep) -> QuestionAnswer:
     response_model=QuestionProgress,
     responses=error_responses(401, 403, 404, 422),
     summary="Mark a question as known or bookmark it",
-    dependencies=[FeatureDep("question_bank")],
+    dependencies=_QUESTION_BANK,
 )
 async def set_question_progress(
     question_id: UUID, body: SetQuestionProgress, ctx: CtxDep

@@ -12,6 +12,7 @@ from fastapi import FastAPI
 
 from app.core.question_bank import QUESTION_LABEL
 from tests.conftest import Actor, World
+from tests.helpers_counselling import student_on_device
 from tests.helpers_question_bank import (
     ANSWER_KEYS,
     API,
@@ -63,7 +64,7 @@ async def test_student_reads_an_approved_company_guide(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:
     marker, _ids, _ = await approved_bank(client, world, admin_db)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
 
     listed = await client.get(COMPANIES, headers=student.headers)
     assert listed.status_code == 200, listed.text
@@ -132,7 +133,7 @@ async def test_question_list_never_carries_answers_or_review_fields(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:
     marker, ids, _ = await approved_bank(client, world, admin_db)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
 
     response = await client.get(f"{BANK}/questions", headers=student.headers)
 
@@ -190,7 +191,7 @@ async def test_filters_narrow_the_list(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:
     marker, ids, _ = await approved_bank(client, world, admin_db)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     percent, work, hr, general = ids["questions"]
     slug = f"acme-{marker}"
 
@@ -245,7 +246,7 @@ async def test_unapproved_rows_leave_every_list_count_and_filter(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:
     marker, ids, admin = await approved_bank(client, world, admin_db)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     percent, work, hr, general = ids["questions"]
     slug = f"acme-{marker}"
 
@@ -338,7 +339,7 @@ async def test_reveal_shows_the_answer_and_is_recorded(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:
     marker, ids, _ = await approved_bank(client, world, admin_db)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     percent, _, hr, _ = ids["questions"]
 
     revealed = await client.post(f"{BANK}/questions/{percent}/reveal", headers=student.headers)
@@ -379,8 +380,8 @@ async def test_progress_marks_are_the_callers_own(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:
     _, ids, admin = await approved_bank(client, world, admin_db)
-    alice = await world.student(fee=0)
-    bob = await world.student(fee=0)
+    alice = await student_on_device(world, fee=0)
+    bob = await student_on_device(world, fee=0)
     percent, work, _, general = ids["questions"]
 
     async def mark(actor: Actor, question: str, **body: Any) -> httpx.Response:
@@ -450,8 +451,8 @@ async def test_only_accounts_with_the_feature_get_in(
     marker, ids, _ = await approved_bank(client, world, admin_db)
     slug = f"acme-{marker}"
     general_user = await world.user("user")
-    expired = await world.student(access_days=-1, fee=0)
-    blocked = await world.student(fee=0)
+    expired = await student_on_device(world, access_days=-1, fee=0)
+    blocked = await student_on_device(world, fee=0)
     await admin_db.execute("update app.profiles set status = 'blocked' where id = $1", blocked.id)
     new_password = await world.user("student", must_change_password=True)
 
@@ -472,7 +473,7 @@ async def test_only_accounts_with_the_feature_get_in(
     assert await admin_db.fetchval("select count(*) from app.question_progress") == 0
 
     # The admin switches the features off again ("Coming soon").
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     await set_feature(admin_db, "question_bank", "coming_soon")
     for method, url, body in student_urls(ids, slug):
         response = await client.request(method, url, json=body, headers=student.headers)
@@ -498,7 +499,7 @@ async def test_question_bank_alone_still_names_companies_and_rounds(
 ) -> None:
     marker, ids, admin = await approved_bank(client, world, admin_db)
     slug = f"acme-{marker}"
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     await set_feature(admin_db, "companies", "coming_soon")
 
     assert (await client.get(COMPANIES, headers=student.headers)).status_code == 403
@@ -568,7 +569,9 @@ async def test_students_cannot_call_any_staff_or_admin_question_bank_route(
     )
 
     for role in ("user", "student"):
-        actor = await world.student(fee=0) if role == "student" else await world.user("user")
+        actor = (
+            await student_on_device(world, fee=0) if role == "student" else await world.user("user")
+        )
         for route in routes:
             for method in route.methods:
                 # Real ids, so a route that forgot its check would really do something.
@@ -610,7 +613,7 @@ async def test_injection_attempts_in_filters_are_inert(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:
     _, _ids, _ = await approved_bank(client, world, admin_db)
-    student = await world.student(fee=0)
+    student = await student_on_device(world, fee=0)
     for topic in ("' or 1=1 --", "%", "_", "Percentages'; drop table app.questions; --"):
         response = await client.get(
             f"{BANK}/questions", params={"topic": topic}, headers=student.headers
@@ -618,3 +621,35 @@ async def test_injection_attempts_in_filters_are_inert(
         assert response.status_code == 200, topic
         assert response.json()["items"] == []
     assert len(await student_questions(client, student)) == 4
+
+
+async def test_the_guides_and_the_bank_are_only_for_the_students_current_device(
+    client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
+) -> None:
+    marker, ids, admin = await approved_bank(client, world, admin_db)
+    slug = f"acme-{marker}"
+    student = await student_on_device(world, fee=0)
+    never_registered = await world.student(fee=0)
+    trainer = await world.user("trainer")
+
+    async def answers(headers: dict[str, str]) -> set[tuple[int, str | None]]:
+        found: set[tuple[int, str | None]] = set()
+        for method, url, body in student_urls(ids, slug):
+            response = await client.request(method, url, json=body, headers=headers)
+            error = response.json().get("error") if response.status_code >= 400 else None
+            found.add((response.status_code, error["code"] if error else None))
+            if response.status_code >= 400:
+                assert "Acme" not in response.text and "model_answer" not in response.text
+        return found
+
+    refused = {(403, "device_not_current")}
+    assert await answers({**student.headers, "X-Device-Id": uuid.uuid4().hex}) == refused
+    assert await answers({"Authorization": student.headers["Authorization"]}) == refused
+    assert await answers(never_registered.headers) == refused
+    assert await admin_db.fetchval("select count(*) from app.question_progress") == 0
+
+    # The registered device, and staff from anywhere, get in.
+    assert {status for status, _ in await answers(student.headers)} == {200}
+    for staff in (trainer, admin):
+        headers = {"Authorization": staff.headers["Authorization"]}
+        assert {status for status, _ in await answers(headers)} == {200}

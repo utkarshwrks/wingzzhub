@@ -9,6 +9,7 @@ from typing import Any
 import asyncpg
 import httpx
 
+from app.auth.context import hash_device_id
 from tests.conftest import Actor, World
 
 API = "/api/v1"
@@ -26,6 +27,23 @@ def idem() -> dict[str, str]:
 
 def meeting_link(trainer: Actor) -> str:
     return f"https://meet.example.com/{trainer.id}"
+
+
+async def use_device(world: World, actor: Actor) -> Actor:
+    """Make the device the actor's requests name their current one. Students
+    reach the counselling, company and question bank routes only from it."""
+    await world.db.execute(
+        "insert into app.user_devices (user_id, device_hash, is_current) values ($1, $2, true) "
+        "on conflict do nothing",
+        actor.id,
+        hash_device_id(actor.device_id),
+    )
+    return actor
+
+
+async def student_on_device(world: World, *args: Any, **enroll: Any) -> Actor:
+    """An enrolled student who is signed in on their registered device."""
+    return await use_device(world, await world.student(*args, **enroll))
 
 
 async def make_trainer(
@@ -80,6 +98,9 @@ async def book(
     topic: str = "Resume and HR round",
     key: str | None = None,
 ) -> httpx.Response:
+    """Books from the student's current device: it is registered first (the
+    sign-in call the web app makes), which changes nothing when it already is."""
+    await client.post(f"{API}/me/session", json={}, headers=student.headers)
     return await client.post(
         f"{API}/counselling/bookings",
         json={"trainer_id": str(trainer.id), "starts_at": iso(starts_at), "topic": topic},

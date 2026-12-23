@@ -161,6 +161,11 @@ DATABASE_RULES: dict[str, tuple[int, str, str]] = {
     "WZ508": (409, "no_more_reschedules", "This session cannot be moved again."),
     "WZ509": (409, "booking_state", "This booking can no longer be changed."),
     "WZ510": (409, "session_not_started", "This session has not started yet."),
+    "WZ511": (
+        429,
+        "too_many_bookings_today",
+        "You have booked or moved sessions too many times today. Please try again tomorrow.",
+    ),
     "WZ701": (429, "daily_limit", "You have used today's practice sessions. Come back tomorrow."),
     "WZ702": (
         409,

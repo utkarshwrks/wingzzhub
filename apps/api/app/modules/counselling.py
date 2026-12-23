@@ -10,7 +10,15 @@ this API is UTC (`2026-12-28T04:30:00Z`). Dates in query strings are India
 calendar dates.
 
 The trainer's meeting link reaches a student in exactly one way: from
-app.my_bookings, for a booking of their own that is still booked.
+app.my_bookings, for a booking of their own that is still booked, while they
+may still use counselling. The routes that return it, and the ones that take
+or move a slot, also answer a student only on the device their account is
+active on. Cancelling is left open to any signed-in device, so a student can
+always give a slot back.
+
+Booking, cancelling and moving each queue mail to a trainer, so together they
+are limited to a few a minute per person here, and the database counts the
+bookings a student makes in a day (WZ511).
 """
 
 from __future__ import annotations
@@ -20,17 +28,21 @@ from typing import Annotated, Any, Literal
 from uuid import UUID
 
 import asyncpg
-from fastapi import APIRouter, Query, Response
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import AwareDatetime, Field
 
-from app.auth.context import Ctx, CtxDep, FeatureDep
+from app.auth.context import Ctx, CtxDep, DeviceDep, FeatureDep
 from app.core import ics, idempotency
-from app.core.errors import conflict, error_responses, not_found
+from app.core.errors import conflict, error_responses, not_found, rate_limited
 from app.core.schemas import LimitParam, OffsetParam, PageMeta, RequestModel, ResponseModel
 
 router = APIRouter(prefix="/counselling", tags=["Counselling"])
 
 COUNSELLING = [FeatureDep("counselling")]
+# Routes that take or move a slot.
+BOOKING = [FeatureDep("counselling"), DeviceDep]
+# Routes that show the caller's sessions, and with them the meeting link.
+MY_SESSIONS = [DeviceDep]
 DEFAULT_RANGE_DAYS = 7
 
 BookingStatus = Literal["booked", "cancelled", "completed", "no_show"]
@@ -126,6 +138,16 @@ async def _booking(ctx: Ctx, booking_id: UUID) -> Booking:
     return Booking(**dict(row))
 
 
+def limit_booking_changes(request: Request, ctx: Ctx) -> None:
+    """Booking, cancelling and moving share one small allowance per person per
+    minute: each of them sends mail to a trainer."""
+    allowed, retry_after = request.app.state.sensitive_limiter.hit(
+        f"booking_change:{ctx.principal.user_id}"
+    )
+    if not allowed:
+        raise rate_limited(retry_after)
+
+
 # --- Looking for a slot --------------------------------------------------------
 
 
@@ -186,12 +208,13 @@ async def get_booking_limits(ctx: CtxDep) -> BookingLimits:
     "/bookings",
     response_model=Booking,
     status_code=201,
-    dependencies=COUNSELLING,
-    responses=error_responses(401, 403, 409, 422),
+    dependencies=BOOKING,
+    responses=error_responses(401, 403, 409, 422, 429),
     summary="Book a slot",
 )
 async def book_counselling_slot(
     body: BookSlot,
+    request: Request,
     response: Response,
     ctx: CtxDep,
     idempotency_key: idempotency.IdempotencyKey,
@@ -199,6 +222,10 @@ async def book_counselling_slot(
     """One transaction: the booking and its confirmation mails happen together
     or not at all. Sending the same Idempotency-Key again (a double tap, a
     retry after a timeout) returns the first booking instead of asking twice.
+
+    429 `rate_limited`: too many bookings, cancellations and moves in a minute.
+    429 `too_many_bookings_today`: the bookings made in the last 24 hours,
+    counting cancelled and moved ones, have reached the limit.
     """
     route = "POST /counselling/bookings"
     digest = idempotency.request_hash(body.model_dump(mode="json"))
@@ -209,6 +236,7 @@ async def book_counselling_slot(
         booking.replayed = True
         return booking
 
+    limit_booking_changes(request, ctx)
     booking_id: UUID = await ctx.db.fetchval(
         "select app.book_slot($1, $2, $3)", body.trainer_id, body.starts_at, body.topic
     )
@@ -228,6 +256,7 @@ async def book_counselling_slot(
 @router.get(
     "/bookings",
     response_model=BookingPage,
+    dependencies=MY_SESSIONS,
     responses=error_responses(401, 403, 422),
     summary="My counselling sessions, latest first",
 )
@@ -249,6 +278,7 @@ async def list_my_bookings(
 @router.get(
     "/bookings/{booking_id}",
     response_model=Booking,
+    dependencies=MY_SESSIONS,
     responses=error_responses(401, 403, 404, 422),
     summary="One of my counselling sessions",
 )
@@ -259,11 +289,18 @@ async def get_my_booking(booking_id: UUID, ctx: CtxDep) -> Booking:
 @router.post(
     "/bookings/{booking_id}/cancel",
     response_model=Booking,
-    responses=error_responses(401, 403, 404, 409, 422),
+    responses=error_responses(401, 403, 404, 409, 422, 429),
     summary="Cancel my session",
 )
-async def cancel_my_booking(booking_id: UUID, body: CancelBooking, ctx: CtxDep) -> Booking:
-    """Allowed until the cancellation cutoff. The trainer is told by email."""
+async def cancel_my_booking(
+    booking_id: UUID, body: CancelBooking, request: Request, ctx: CtxDep
+) -> Booking:
+    """Allowed until the cancellation cutoff. The trainer is told by email.
+
+    Works from any signed-in device, and after the caller's access to
+    counselling has ended, so a slot can always be given back; the answer then
+    carries no meeting link."""
+    limit_booking_changes(request, ctx)
     await ctx.db.execute("select app.cancel_booking($1, $2)", booking_id, body.reason)
     return await _booking(ctx, booking_id)
 
@@ -271,14 +308,18 @@ async def cancel_my_booking(booking_id: UUID, body: CancelBooking, ctx: CtxDep) 
 @router.post(
     "/bookings/{booking_id}/reschedule",
     response_model=Booking,
-    dependencies=COUNSELLING,
-    responses=error_responses(401, 403, 404, 409, 422),
+    dependencies=BOOKING,
+    responses=error_responses(401, 403, 404, 409, 422, 429),
     summary="Move my session to another open slot of the same trainer",
 )
-async def reschedule_my_booking(booking_id: UUID, body: RescheduleBooking, ctx: CtxDep) -> Booking:
+async def reschedule_my_booking(
+    booking_id: UUID, body: RescheduleBooking, request: Request, ctx: CtxDep
+) -> Booking:
     """The old time is released and the new one taken in one step: if the new
     slot cannot be had, nothing changes. Returns the new booking, whose
-    `rescheduled_from` is the old one."""
+    `rescheduled_from` is the old one. A move counts as a booking made today
+    (429 `too_many_bookings_today`)."""
+    limit_booking_changes(request, ctx)
     new_id: UUID = await ctx.db.fetchval(
         "select app.reschedule_booking($1, $2)", booking_id, body.starts_at
     )
@@ -292,6 +333,7 @@ async def reschedule_my_booking(booking_id: UUID, body: RescheduleBooking, ctx: 
         200: {"content": {"text/calendar": {}}},
         **error_responses(401, 403, 404, 409, 422),
     },
+    dependencies=MY_SESSIONS,
     summary="My booked session as a calendar file",
 )
 async def download_booking_calendar(booking_id: UUID, ctx: CtxDep) -> Response:

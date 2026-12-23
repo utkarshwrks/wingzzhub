@@ -26,7 +26,6 @@ import csv
 import io
 from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Any, Literal
-from urllib.parse import urlsplit
 from uuid import UUID
 
 import asyncpg
@@ -34,6 +33,7 @@ from fastapi import APIRouter, Query, Response
 from pydantic import Field, field_validator
 
 from app.auth.context import AdminDep, Ctx, StaffDep
+from app.core import ics
 from app.core.errors import AppError, conflict, error_responses, not_found
 from app.core.schemas import LimitParam, OffsetParam, PageMeta, RequestModel, ResponseModel
 
@@ -117,14 +117,13 @@ class UpdateTrainerProfile(RequestModel):
     def _https_link(cls, value: str | None) -> str | None:
         if value is None or value == "":
             return None
-        parts = urlsplit(value)
-        if (
-            parts.scheme.lower() != "https"
-            or not parts.hostname
-            or "@" in parts.netloc
-            or any(c.isspace() or ord(c) < 32 or ord(c) == 127 for c in value)
-        ):
-            raise ValueError("the meeting link must be an https:// address")
+        # The same rule the calendar file and the database apply: a plain host
+        # name, so the link cannot show one site and open another.
+        if ics.safe_meeting_url(value) is None:
+            raise ValueError(
+                "the meeting link must be a plain https:// address, "
+                "like https://meet.google.com/abc-defg-hij"
+            )
         return value
 
 

@@ -487,3 +487,9 @@ async def run_loop(
                 extra={"event": "outbox_loop_failed", "error": type(exc).__name__},
             )
         await asyncio.sleep(interval_seconds)
+
+
+async def purge_old(db: Database, worker_key: str | None, actor: OutboxActor | None = None) -> int:
+    """Delete sent and failed mail older than the database's retention. Returns how many."""
+    async with _transaction(db, worker_key, actor) as conn:
+        return int(await conn.fetchval("select app.purge_old_outbox()") or 0)

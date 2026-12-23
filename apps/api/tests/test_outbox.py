@@ -331,14 +331,15 @@ async def test_a_mail_that_cannot_be_written_or_addressed_fails_without_stopping
     assert broken["status"] == "pending"
     assert broken["last_error"] == "could not write the mail: the event id or revision is missing"
 
-    # A blocked account is not written to at all.
+    # A blocked account is not written to at all. Blocking also cancels the
+    # student's coming session, which queues one notice to the trainer.
     await admin_db.execute("update app.profiles set status = 'blocked' where id = $1", student.id)
     await admin_db.execute("update app.email_outbox set next_attempt_at = now()")
-    assert (await send_now(client, admin))["claimed"] == 0
+    assert (await send_now(client, admin))["claimed"] == 1
     broken = next(r for r in await rows(admin_db) if r["to_user_id"] == student.id)
     assert broken["status"] == "failed"
     assert broken["last_error"] == "the recipient is not an active account"
-    assert len(email_sender.sent) == 1
+    assert [m.to_email for m in email_sender.sent] == [trainer.email, trainer.email]
 
 
 # --- Who may send -------------------------------------------------------------------------

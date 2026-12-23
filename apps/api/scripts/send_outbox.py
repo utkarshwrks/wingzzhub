@@ -84,6 +84,8 @@ async def _send(settings: Settings, sender: EmailSender, worker_key: str, limit:
         ) from None
     try:
         result = await outbox.send_pending(pool, sender, worker_key, limit)
+        # Old sent and failed mail holds names and links: do not keep it for ever.
+        await outbox.purge_old(pool, worker_key)
     except asyncpg.InsufficientPrivilegeError:
         raise _NotConfiguredError(
             "The database did not accept OUTBOX_WORKER_KEY. Register its hash first."
