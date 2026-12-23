@@ -564,12 +564,23 @@ export function LandingPage({ content, year }: { content: LandingContent; year: 
                     </p>
                   ) : null}
                 </div>
-                <ul className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-3">
+                {/* Columns that pack by height: a one-line answer sits as a
+                    short card of its own, with its words set large, and never
+                    as a tall card that is mostly empty. */}
+                <ul className="mt-10 gap-4 lg:columns-2 xl:columns-3">
                   {feedback.items.map((item) => (
-                    <li key={`${item.name}-${item.quote.slice(0, 24)}`}>
-                      <figure className="border-border bg-surface shadow-card flex h-full flex-col rounded-2xl border p-6">
+                    <li
+                      key={`${item.name}-${item.quote.slice(0, 24)}`}
+                      className="mb-4 break-inside-avoid"
+                    >
+                      <figure className="border-border bg-surface shadow-card flex flex-col rounded-2xl border p-6">
                         <Quote className="text-sun-2 size-6" aria-hidden="true" />
-                        <blockquote className="mt-3 flex-1 text-pretty">
+                        <blockquote
+                          className={cn(
+                            "mt-3 text-pretty",
+                            item.quote.length < 60 && "font-display text-2xl leading-snug",
+                          )}
+                        >
                           <p>{item.quote}</p>
                         </blockquote>
                         <figcaption className="border-border mt-5 border-t pt-4">

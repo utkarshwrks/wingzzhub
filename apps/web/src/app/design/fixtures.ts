@@ -1,4 +1,4 @@
-import type { CourseCard, Me, Overview, StudentSummary } from "@/lib/api/server";
+import type { CourseCard, Dashboard, Me, Overview, StudentSummary } from "@/lib/api/server";
 
 /** Made-up data for the design preview pages. Never used by real pages. */
 
@@ -180,3 +180,105 @@ export const RECENT_STUDENTS: StudentSummary[] = [
   student(4, "Mohammed Irfan", "irfan.m@example.com", "6000.00", { status: "blocked" }),
   student(5, "Kavya Reddy", "kavya.reddy@example.com", "0.00"),
 ];
+
+/** A student's progress, made up, for the design preview of the dashboard. */
+export const DASHBOARD: Dashboard = (() => {
+  const day = 86_400_000;
+  const today = Date.UTC(2026, 11, 24);
+  const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+  // The Monday 25 weeks before this week.
+  const from = today - 3 * day - 25 * 7 * day;
+  const activity = Array.from({ length: 60 }, (_, i) => {
+    const lessons = (i * 7) % 4;
+    const quizzes = i % 9 === 0 ? 1 : 0;
+    const practice = i % 5 === 0 ? 3 : 0;
+    return {
+      date: iso(today - (59 - i) * 2 * day - (i % 3 === 0 ? day : 0)),
+      lessons,
+      quizzes,
+      practice,
+      counselling: 0,
+      total: lessons + quizzes + practice,
+    };
+  }).filter((d, i, all) => d.total > 0 && all.findIndex((o) => o.date === d.date) === i);
+  const mine = STUDENT.enrollments.filter((e) => e.has_access);
+  return {
+    today: iso(today),
+    activity_from: iso(from),
+    activity,
+    streak: { current: 4, longest: 12, active_today: false },
+    totals: {
+      lessons_completed: 17,
+      lessons_available: 45,
+      quizzes_taken: 5,
+      average_score_percent: 76,
+      best_score_percent: 90,
+      practice_questions: 38,
+      ai_sessions: 2,
+      counselling_attended: 1,
+    },
+    courses: mine.map((e, i) => ({
+      course_id: e.course_id,
+      slug: e.course_slug,
+      title: e.course_title,
+      icon: e.course_icon,
+      lessons_total: 20 + i * 5,
+      lessons_completed: 11 - i * 5,
+      percent: i === 0 ? 55 : 24,
+      access_until: i === 0 ? iso(today + 6 * day) : e.access_until,
+      days_left: i === 0 ? 6 : 140,
+      last_activity_at: new Date(today - i * 3 * day).toISOString(),
+      next_lesson: {
+        id: `00000000-0000-4000-8000-00000000000${i}`,
+        title: i === 0 ? "Relative pronouns: who, which, that" : "Speaking for one minute",
+        module_id: `00000000-0000-4000-8000-00000000001${i}`,
+        module_title: i === 0 ? "Pronouns" : "Extempore",
+      },
+    })),
+    recent_quizzes: [
+      {
+        quiz_id: "00000000-0000-4000-8000-000000000021",
+        title: "Tenses in everyday conversation",
+        course_title: "Spoken English",
+        score: 8,
+        total: 10,
+        percent: 80,
+        submitted_at: new Date(today - 5 * day).toISOString(),
+        rank: 3,
+      },
+      {
+        quiz_id: "00000000-0000-4000-8000-000000000022",
+        title: "Workplace communication etiquette",
+        course_title: "Communication",
+        score: 6,
+        total: 9,
+        percent: 66,
+        submitted_at: new Date(today - 12 * day).toISOString(),
+        rank: null,
+      },
+    ],
+    upcoming: {
+      counselling: {
+        booking_id: "00000000-0000-4000-8000-000000000031",
+        starts_at: new Date(today + 2 * day + 12.5 * 3_600_000).toISOString(),
+        ends_at: new Date(today + 2 * day + 13 * 3_600_000).toISOString(),
+        trainer_name: "Neha Kapoor",
+      },
+      quizzes: [
+        {
+          id: "00000000-0000-4000-8000-000000000041",
+          title: "Articles and prepositions",
+          course_title: "Spoken English",
+          closes_at: new Date(today + 2 * day + 16.5 * 3_600_000).toISOString(),
+        },
+      ],
+    },
+    weekly: Array.from({ length: 8 }, (_, i) => ({
+      week_start: iso(today - 3 * day - (7 - i) * 7 * day),
+      lessons: 2 + ((i * 3) % 5),
+      quizzes: i % 2,
+      practice: (i * 2) % 7,
+      counselling: i === 5 ? 1 : 0,
+    })),
+  };
+})();

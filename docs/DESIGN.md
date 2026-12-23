@@ -13,39 +13,41 @@ when no choice has been made.
 
 ## Colour
 
-| Role                                               | Token                                              | Light                              | Dark                               |
-| -------------------------------------------------- | -------------------------------------------------- | ---------------------------------- | ---------------------------------- |
-| Page                                               | `bg`                                               | #fbf6ee                            | #131120                            |
-| Card                                               | `surface`                                          | #fffdf9                            | #1c1a2b                            |
-| Quiet fill                                         | `surface-2`                                        | #f4ecdf                            | #292639                            |
-| Hairline (decoration)                              | `border`                                           | #e7dccb                            | #3b374d                            |
-| Control outline                                    | `border-strong`                                    | #8a7c6c                            | #8f89a3                            |
-| Text                                               | `text`                                             | #1b1a2e                            | #f7f1e7                            |
-| Secondary text                                     | `text-muted`                                       | #5a5364                            | #bcb5c6                            |
-| Main button                                        | `primary` / `on-primary`                           | #1b1a2e / #fffdf9                  | #f7f1e7 / #131120                  |
-| Deep panel, same in both themes                    | `ink` / `on-ink`                                   | #1b1a2e / #fffdf9                  | #242138 / #f7f1e7                  |
-| Accent: links, active item, the one call to action | `accent` / `on-accent`                             | #b4410e / #ffffff                  | #ffa25e / #2b1000                  |
-| Accent tint                                        | `accent-soft` / `on-accent-soft`                   | #ffeedd / #8f3209                  | #3d2113 / #ffc79e                  |
-| Sunrise (art, progress, rules)                     | `sun-1`, `sun-2`, `sun-3`                          | #f6a723, #e2573a, #b8306a          | #f9b548, #f47a5c, #e0609a          |
-| Counter-colour for figures and data                | `data` / `data-soft`                               | #0c6b72 / #dff3f1                  | #62cfd4 / #0f2e32                  |
-| Status                                             | `success`, `warning`, `danger`, `info` (+ `-soft`) | #17663a, #8a4b08, #b3261e, #1f5fa8 | #5fd48a, #f5c451, #ff8a7a, #8bb9f7 |
+| Role                                                                 | Token                                              | Light                              | Dark                               |
+| -------------------------------------------------------------------- | -------------------------------------------------- | ---------------------------------- | ---------------------------------- |
+| Page                                                                 | `bg`                                               | #fbf6ee                            | #131120                            |
+| Card                                                                 | `surface`                                          | #fffdf9                            | #1c1a2b                            |
+| Quiet fill                                                           | `surface-2`                                        | #f4ecdf                            | #292639                            |
+| Hairline (decoration)                                                | `border`                                           | #e7dccb                            | #3b374d                            |
+| Control outline                                                      | `border-strong`                                    | #8a7c6c                            | #8f89a3                            |
+| Text                                                                 | `text`                                             | #1b1a2e                            | #f7f1e7                            |
+| Secondary text                                                       | `text-muted`                                       | #5a5364                            | #bcb5c6                            |
+| Main button                                                          | `primary` / `on-primary`                           | #1b1a2e / #fffdf9                  | #f7f1e7 / #131120                  |
+| Deep panel, same in both themes                                      | `ink` / `on-ink`                                   | #1b1a2e / #fffdf9                  | #242138 / #f7f1e7                  |
+| Accent: links, active item, the one call to action                   | `accent` / `on-accent`                             | #b4410e / #ffffff                  | #ffa25e / #2b1000                  |
+| Accent tint                                                          | `accent-soft` / `on-accent-soft`                   | #ffeedd / #8f3209                  | #3d2113 / #ffc79e                  |
+| Sunrise (art, progress, rules)                                       | `sun-1`, `sun-2`, `sun-3`                          | #f6a723, #e2573a, #b8306a          | #f9b548, #f47a5c, #e0609a          |
+| Counter-colour for figures and data                                  | `data` / `data-soft`                               | #0c6b72 / #dff3f1                  | #62cfd4 / #0f2e32                  |
+| Status                                                               | `success`, `warning`, `danger`, `info` (+ `-soft`) | #17663a, #8a4b08, #b3261e, #1f5fa8 | #5fd48a, #f5c451, #ff8a7a, #8bb9f7 |
+| Heatmap steps, least to most (an empty day is a `border-strong` dot) | `heat-1` to `heat-4`                               | #46959a, #1f8087, #0c5f66, #083e44 | #2f8a90, #49b3b8, #7fdadd, #c9f5f4 |
 
 Contrast (WCAG 2.1; text needs 4.5, large text and graphics 3):
 
-| Pair                                                         | Light                     | Dark                      |
-| ------------------------------------------------------------ | ------------------------- | ------------------------- |
-| `text` on `bg` / `surface` / `surface-2`                     | 15.82 / 16.75 / 14.52     | 16.56 / 15.17 / 13.06     |
-| `text-muted` on `bg` / `surface` / `surface-2`               | 6.83 / 7.24 / 6.27        | 9.36 / 8.57 / 7.38        |
-| `on-primary` on `primary`                                    | 16.75                     | 16.56                     |
-| `on-accent` on `accent` / `accent-hover`                     | 5.67 / 7.37               | 8.99 / 10.41              |
-| `accent` on `bg` / `surface`                                 | 5.27 / 5.58               | 9.37 / 8.59               |
-| `on-accent-soft` on `accent-soft`                            | 7.05                      | 9.76                      |
-| `on-ink` on `ink`                                            | 16.75                     | 13.85                     |
-| `sun-1` / `sun-2` on `ink` (large text, art)                 | 8.49 / 4.59               | 8.69 / 5.77               |
-| `data` on `surface` / `data-soft`                            | 6.15 / 5.42               | 9.25 / 7.82               |
-| `success` / `warning` / `danger` / `info` on their soft tint | 6.16 / 6.00 / 5.67 / 5.59 | 7.68 / 8.98 / 6.98 / 7.76 |
-| `border-strong` on `surface` (control outline)               | 3.99                      | 5.09                      |
-| `sun-2` / `sun-3` on `surface` (graphics only)               | 3.65 / 5.63               | 6.32 / 5.12               |
+| Pair                                                         | Light                      | Dark                        |
+| ------------------------------------------------------------ | -------------------------- | --------------------------- |
+| `text` on `bg` / `surface` / `surface-2`                     | 15.82 / 16.75 / 14.52      | 16.56 / 15.17 / 13.06       |
+| `text-muted` on `bg` / `surface` / `surface-2`               | 6.83 / 7.24 / 6.27         | 9.36 / 8.57 / 7.38          |
+| `on-primary` on `primary`                                    | 16.75                      | 16.56                       |
+| `on-accent` on `accent` / `accent-hover`                     | 5.67 / 7.37                | 8.99 / 10.41                |
+| `accent` on `bg` / `surface`                                 | 5.27 / 5.58                | 9.37 / 8.59                 |
+| `on-accent-soft` on `accent-soft`                            | 7.05                       | 9.76                        |
+| `on-ink` on `ink`                                            | 16.75                      | 13.85                       |
+| `sun-1` / `sun-2` on `ink` (large text, art)                 | 8.49 / 4.59                | 8.69 / 5.77                 |
+| `data` on `surface` / `data-soft`                            | 6.15 / 5.42                | 9.25 / 7.82                 |
+| `success` / `warning` / `danger` / `info` on their soft tint | 6.16 / 6.00 / 5.67 / 5.59  | 7.68 / 8.98 / 6.98 / 7.76   |
+| `border-strong` on `surface` (control outline)               | 3.99                       | 5.09                        |
+| `sun-2` / `sun-3` on `surface` (graphics only)               | 3.65 / 5.63                | 6.32 / 5.12                 |
+| `heat-1` to `heat-4` on `surface` (heatmap cells)            | 3.43 / 4.60 / 7.27 / 11.59 | 4.19 / 6.84 / 10.53 / 14.49 |
 
 Not for text or for anything that carries meaning alone: `sun-1` on a light surface (1.97) and
 `border` (1.33 light, 1.49 dark). They are decoration.

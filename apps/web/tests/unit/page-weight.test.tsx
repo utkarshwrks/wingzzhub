@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { createRef } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { INTENT_DELAY_MS } from "@/components/ui/intent-link";
+
 /**
  * What was rebuilt by hand, or loaded later, to keep the script a student
  * page downloads small: class-name joining, the account menu, the phone
@@ -535,8 +537,35 @@ describe("navigation links fetch ahead only when someone means to use them", () 
     path.current = "/";
   });
 
+  /** The pointer arrives and stays for longer than the pause. */
+  const rest = (el: Element) => {
+    vi.useFakeTimers();
+    try {
+      fireEvent.pointerEnter(el);
+      act(() => void vi.advanceTimersByTime(INTENT_DELAY_MS));
+    } finally {
+      vi.useRealTimers();
+    }
+  };
+
+  it("a pointer only passing over it fetches nothing", () => {
+    vi.useFakeTimers();
+    try {
+      render(<NavLink href="/quizzes">Quizzes</NavLink>);
+      const link = screen.getByRole("link", { name: "Quizzes" });
+      fireEvent.pointerEnter(link);
+      act(() => void vi.advanceTimersByTime(INTENT_DELAY_MS - 1));
+      expect(link).toHaveAttribute("data-prefetch", "false");
+      fireEvent.pointerLeave(link);
+      act(() => void vi.advanceTimersByTime(INTENT_DELAY_MS * 5));
+      expect(link).toHaveAttribute("data-prefetch", "false");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each([
-    ["the pointer comes over it", (el: Element) => fireEvent.pointerEnter(el)],
+    ["the pointer rests on it", rest],
     ["a finger touches it", (el: Element) => fireEvent.touchStart(el)],
     ["the keyboard reaches it", (el: Element) => fireEvent.focus(el)],
   ])("not when it appears, but once %s", (_name, intend) => {

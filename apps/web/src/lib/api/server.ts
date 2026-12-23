@@ -11,6 +11,7 @@ import { ApiError, NetworkError, toApiError } from "./errors";
 import type { components, paths } from "./schema";
 
 export type Me = components["schemas"]["Me"];
+export type Dashboard = components["schemas"]["Dashboard"];
 export type CourseCard = components["schemas"]["CourseCard"];
 export type Overview = components["schemas"]["Overview"];
 export type StudentSummary = components["schemas"]["StudentSummary"];
@@ -66,4 +67,10 @@ export async function call<T>(
 export const getMe = cache(async (): Promise<Me> => {
   const api = await serverApi();
   return call(() => api.GET("/api/v1/me"));
+});
+
+/** The caller's progress dashboard, asked for once per request however many parts show it. */
+export const getDashboard = cache(async (): Promise<Dashboard> => {
+  const api = await serverApi();
+  return call(() => api.GET("/api/v1/me/dashboard"));
 });

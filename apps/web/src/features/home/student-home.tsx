@@ -167,7 +167,7 @@ export function MyCoursesSkeleton({ me }: { me: Me }) {
 }
 
 /** Every section the person has, open or not. Needs only the signed-in person. */
-export function Explore({ me }: { me: Me }) {
+export function Explore({ me, compact = false }: { me: Me; compact?: boolean }) {
   const isEnrolled = hasCourse(me);
   return (
     <section aria-labelledby="explore">
@@ -195,14 +195,15 @@ export function Explore({ me }: { me: Me }) {
                 </span>
                 <span
                   className={cn(
-                    "mt-auto block pt-4 leading-snug font-bold",
+                    "block leading-snug font-bold",
+                    compact ? "min-w-0 flex-1" : "mt-auto pt-4",
                     state !== "open" && "text-muted",
                   )}
                 >
                   {feature.title}
                 </span>
                 {state === "locked" ? (
-                  <Badge className="mt-2 max-w-full self-start">
+                  <Badge className={cn("max-w-full self-start", !compact && "mt-2")}>
                     <Lock aria-hidden="true" />
                     {lockedCopy(feature, isEnrolled).notInCourse
                       ? "Not in your course"
@@ -211,8 +212,11 @@ export function Explore({ me }: { me: Me }) {
                 ) : null}
               </>
             );
-            const classes =
-              "flex h-full min-h-30 flex-col rounded-xl border border-border bg-surface p-4";
+            const classes = cn(
+              "border-border bg-surface flex h-full flex-col rounded-xl border p-4",
+              // Under the dashboard the tiles are a shortcut list, not the page.
+              compact ? "flex-row flex-wrap items-center gap-x-3 gap-y-2 p-3" : "min-h-30",
+            );
             return (
               <li key={feature.key}>
                 {state === "open" ? (

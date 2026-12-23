@@ -79,6 +79,12 @@ const LARGE_PAIRS: [string, string][] = [
   ["sun-2", "surface"],
   ["sun-2", "surface-2"],
   ["sun-3", "surface"],
+  // The activity heatmap on a card: an empty day (a dot) and the four filled steps.
+  ["border-strong", "surface"],
+  ["heat-1", "surface"],
+  ["heat-2", "surface"],
+  ["heat-3", "surface"],
+  ["heat-4", "surface"],
 ];
 
 const UI_PAIRS: [string, string][] = [
@@ -131,6 +137,22 @@ it("motion stops for people who ask for less of it", () => {
   expect(reduced).toMatch(/animation-duration: 0\.01ms !important/);
   expect(reduced).toMatch(/animation-iteration-count: 1 !important/);
   expect(reduced).toMatch(/transition-duration: 0\.01ms !important/);
+});
+
+describe.each([
+  ["light", ":root {"],
+  ["dark", ':root[data-theme="dark"] {'],
+])("the heatmap steps in the %s theme", (_name, start) => {
+  const t = tokens(start);
+  it("each step is told from the next by lightness, not by hue alone", () => {
+    const steps = [1, 2, 3, 4].map((n) => luminance(t[`heat-${n}`]!));
+    const rising = luminance(t.surface!) < 0.5;
+    for (let i = 1; i < steps.length; i++) {
+      // Away from the card: darker on paper, lighter on the dark theme.
+      expect(rising ? steps[i]! > steps[i - 1]! : steps[i]! < steps[i - 1]!).toBe(true);
+      expect(contrast(t[`heat-${i}`]!, t[`heat-${i + 1}`]!)).toBeGreaterThanOrEqual(1.3);
+    }
+  });
 });
 
 it("both dark blocks define the same colours", () => {

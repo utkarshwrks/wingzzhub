@@ -2,6 +2,8 @@ import { Suspense } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { SlowNotice } from "@/components/ui/slow-notice";
+import { DashboardSkeleton } from "@/features/home/dashboard/dashboard";
+import { ProgressSection } from "@/features/home/dashboard/section";
 import { early, seed } from "@/features/home/server-load";
 import {
   Explore,
@@ -12,7 +14,14 @@ import {
   MyCoursesSkeleton,
 } from "@/features/home/student-home";
 import { Toppers } from "@/features/home/toppers";
-import { call, serverApi, type CourseCard, type Me } from "@/lib/api/server";
+import {
+  call,
+  getDashboard,
+  serverApi,
+  type CourseCard,
+  type Dashboard as DashboardData,
+  type Me,
+} from "@/lib/api/server";
 import { requireMe } from "@/lib/auth/guard";
 
 /**
@@ -24,9 +33,10 @@ import { requireMe } from "@/lib/auth/guard";
  * arrives: one slow answer never holds the rest of the page back, and never
  * blanks it.
  *
- * `features/home/dashboard/` is reserved for the progress dashboard (activity
- * heatmap and so on): it goes between the greeting and "Your courses", in its
- * own Suspense boundary like the two below.
+ * An enrolled student gets the progress dashboard (`features/home/dashboard/`)
+ * between the greeting and the tiles. It is asked for with the rest and
+ * streamed into its own place. If it cannot be loaded, the plain list of
+ * their courses is shown instead, with a line saying so.
  */
 export default async function HomePage() {
   // Asked for before "who is signed in" has answered, so the two overlap. The
@@ -38,34 +48,57 @@ export default async function HomePage() {
       return call(() => api.GET("/api/v1/courses"));
     }),
   );
+  const progressLoading = early(() => seed(getDashboard));
   const me = await requireMe();
+  const enrolled = me.role === "student" && me.enrollments.some((e) => e.has_access);
   const leaderboard = me.features.find((f) => f.key === "leaderboard");
   const showToppers = Boolean(leaderboard?.allowed) && leaderboard?.mode !== "coming_soon";
 
   return (
     <HomeStack>
       <HomeHeader me={me} />
-      <Suspense
-        fallback={
-          <>
-            <MyCoursesSkeleton me={me} />
-            <SlowNotice className="-mt-4" />
-          </>
-        }
-      >
-        <CoursesFirst me={me} loading={coursesLoading} />
-      </Suspense>
+      {enrolled ? (
+        <Suspense fallback={<DashboardSkeleton />}>
+          <Progress me={me} loading={progressLoading} courses={coursesLoading} />
+        </Suspense>
+      ) : (
+        <Suspense
+          fallback={
+            <>
+              <MyCoursesSkeleton me={me} />
+              <SlowNotice className="-mt-4" />
+            </>
+          }
+        >
+          <CoursesFirst me={me} loading={coursesLoading} />
+        </Suspense>
+      )}
       {showToppers ? (
         // An extra: nothing is shown while it loads, or if it fails.
         <Suspense fallback={null}>
           <LastWeek />
         </Suspense>
       ) : null}
-      <Explore me={me} />
+      <Explore me={me} compact={enrolled} />
       <Suspense fallback={null}>
         <CoursesRest me={me} loading={coursesLoading} />
       </Suspense>
     </HomeStack>
+  );
+}
+
+/** The dashboard, or the plain course list when there is none to show. */
+async function Progress({
+  me,
+  loading,
+  courses,
+}: {
+  me: Me;
+  loading: Promise<DashboardData | undefined>;
+  courses: Promise<CourseCard[] | undefined>;
+}) {
+  return (
+    <ProgressSection data={await loading} fallback={<CoursesFirst me={me} loading={courses} />} />
   );
 }
 

@@ -165,12 +165,17 @@ const FEE_COLUMNS: Column<FeeRow>[] = [
   {
     id: "state",
     header: "Status",
-    cell: (r) => <Badge tone={STATE[r.state].tone}>{STATE[r.state].label}</Badge>,
-  },
-  {
-    id: "next",
-    header: "Next due",
-    cell: (r) => (r.next_due_on ? formatDate(r.next_due_on) : "—"),
+    // The next due date sits under the status, so the row's action fits beside it.
+    cell: (r) => (
+      <span className="flex flex-col items-start gap-1">
+        <Badge tone={STATE[r.state].tone}>{STATE[r.state].label}</Badge>
+        {r.next_due_on ? (
+          <span className="text-muted text-xs whitespace-nowrap">
+            Next due {formatDate(r.next_due_on)}
+          </span>
+        ) : null}
+      </span>
+    ),
   },
 ];
 
