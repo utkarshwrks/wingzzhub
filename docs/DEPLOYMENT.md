@@ -120,6 +120,7 @@ Never set `DESIGN_PREVIEW` on a public site.
 Railway was the first choice for the API but its trial had expired and it needs a paid plan (decision 34), so the API is on Render's free plan (decision 35).
 
 - Render stops a free service after 15 minutes without a request. `.github/workflows/uptime.yml` asks the health address every five minutes from 05:30 to 01:30 India time, and the web app asks it once whenever the login page is opened. GitHub's scheduler can run late, so the first visitor after a gap may still wait about a minute.
+- GitHub's scheduler proved unreliable (two runs in seven hours on the first night), so the same health check also runs from the development database every five minutes in the same hours: a `pg_cron` job named `wingzhub-api-uptime-check` that calls the health address with `pg_net`. Remove it with `select cron.unschedule('wingzhub-api-uptime-check');` when the API moves to a host that does not stop idle services.
 - The web app is deployed from this machine with `vercel deploy --prod` in `apps/web`; it does not deploy by itself on a push. The API redeploys by itself on every push to `main`.
 - Not connected on staging: file storage (no uploads or video), email, AI practice, CAPTCHA.
 - Still to do in the Supabase dashboard: Authentication, URL Configuration, set the Site URL to the Vercel address and add it to the redirect list.
