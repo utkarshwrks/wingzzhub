@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { featureNavState } from "@/components/shell/nav";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { isUuid } from "@/features/home/access";
@@ -52,7 +55,14 @@ export default async function GdTopicPage({ params }: { params: Promise<{ topicI
           </p>
         )}
       </Card>
-      <div>{back}</div>
+      <div className="flex flex-wrap items-center gap-3">
+        {me.features.some((f) => f.key === "gd_brainstorm" && featureNavState(f) === "open") ? (
+          <Link href={`/gd?topic=${topic.id}`} className={buttonVariants()}>
+            Brainstorm with the bot
+          </Link>
+        ) : null}
+        {back}
+      </div>
     </div>
   );
 }

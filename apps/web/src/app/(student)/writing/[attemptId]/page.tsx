@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { PageHeader } from "@/components/ui/page-header";
+import { isUuid } from "@/features/home/access";
 import { featureGate, PageProblem } from "@/features/home/locked";
 import { load } from "@/features/home/server-load";
 import { AttemptScreen } from "@/features/writing/attempt-screen";
@@ -9,19 +11,15 @@ import { requireMe } from "@/lib/auth/guard";
 
 export const metadata: Metadata = { title: "Writing" };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export default async function WritingAttemptPage({
   params,
 }: {
   params: Promise<{ attemptId: string }>;
 }) {
   const [me, { attemptId }] = await Promise.all([requireMe(), params]);
+  if (!isUuid(attemptId)) notFound();
   const gate = featureGate(me.features, "writing");
   if (gate) return gate;
-  if (!UUID.test(attemptId)) {
-    return <PageProblem problem="not_found" what="this attempt" lockedTitle="" />;
-  }
 
   const api = await serverApi();
   const loaded = await load(() =>
