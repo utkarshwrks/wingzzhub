@@ -440,9 +440,9 @@ def _require_open(row: asyncpg.Record) -> str:
 
 
 async def _audit(ctx: Ctx, action: str, upload_id: UUID, **details: Any) -> None:
-    # Admin writes are always audited. A student's own resume upload is not an
-    # admin action; the uploads register itself is its record.
-    if ctx.principal.role == "admin":
+    # Staff writes are always audited. A student's own resume upload is not a
+    # staff action; the uploads register itself is its record.
+    if ctx.principal.role in ("admin", "trainer"):
         await ctx.audit(action, entity_type="upload", entity_id=upload_id, details=details)
 
 

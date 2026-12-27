@@ -371,6 +371,37 @@ async def test_submitting_again_returns_the_first_result_and_ignores_new_answers
     assert all(i["selected"] is None for i in second["items"])
 
 
+async def test_an_open_attempt_gets_no_key_once_the_set_is_withdrawn(
+    client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
+) -> None:
+    bank = await make_bank(client, world)
+    made = await cat_set(bank)
+    student = await ready_student(client, world)
+    open_attempt = (await start(client, student, made["id"])).json()
+    done = (await start(client, await ready_student(client, world), made["id"])).json()
+    assert done["attempt_id"] != open_attempt["attempt_id"]
+
+    # Staff take the set back while one attempt is still open.
+    await admin_db.execute(
+        "update app.practice_sets set is_published = false where id = $1", made["id"]
+    )
+    try:
+        refused = await submit(client, student, open_attempt["attempt_id"], correct_answers(made))
+        assert refused.status_code == 404
+        assert "explanation" not in refused.text and "correct_index" not in refused.text
+        assert await admin_db.fetchval(
+            "select submitted_at is null from app.practice_attempts where id = $1",
+            open_attempt["attempt_id"],
+        )
+    finally:
+        await admin_db.execute(
+            "update app.practice_sets set is_published = true where id = $1", made["id"]
+        )
+    # Published again, the same attempt can be finished.
+    again = await submit(client, student, open_attempt["attempt_id"], correct_answers(made))
+    assert again.status_code == 200 and again.json()["score"] == again.json()["total"]
+
+
 async def test_the_time_limit_is_kept_by_the_server(
     client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any]
 ) -> None:

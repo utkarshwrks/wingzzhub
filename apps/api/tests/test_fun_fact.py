@@ -460,7 +460,7 @@ async def test_the_weekly_top_ten_shows_names_and_points_and_nothing_else(
     board = response.json()["leaderboard"]
     assert board == [
         {"rank": 1, "display_name": "Student", "points": 19, "is_me": False},
-        {"rank": 2, "display_name": "Asha Rao", "points": 6, "is_me": True},
+        {"rank": 2, "display_name": "Asha R.", "points": 6, "is_me": True},
     ]
     assert response.json()["points_total"] == 16 and response.json()["points_week"] == 6
     for secret in (str(rival.id), str(me.id), "@"):
@@ -477,7 +477,7 @@ async def test_the_weekly_top_ten_shows_names_and_points_and_nothing_else(
         )
     board = (await home(client, me))["leaderboard"]
     assert len(board) == 11 and [r["rank"] for r in board[:3]] == [1, 2, 2]
-    assert board[-1] == {"rank": 13, "display_name": "Asha Rao", "points": 6, "is_me": True}
+    assert board[-1] == {"rank": 13, "display_name": "Asha R.", "points": 6, "is_me": True}
     assert sum(1 for row in board if row["is_me"]) == 1
 
     staff_view = await home(client, trainer)

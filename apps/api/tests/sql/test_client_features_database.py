@@ -331,6 +331,10 @@ async def test_fill_the_blank_and_scramble_use_only_words_that_work(
         "She gave a _____ answer."
     )
     assert await admin_db.fetchval(blank, "Candid", "A CANDID reply.") == "A _____ reply."
+    # Every use is blanked, so a sentence that repeats the word does not show it.
+    assert await admin_db.fetchval(blank, "candid", "Be candid: a candid reply helps.") == (
+        "Be _____: a _____ reply helps."
+    )
     # Part of a longer word is not the word; nor is a sentence without it.
     assert await admin_db.fetchval(blank, "art", "She started early.") is None
     assert await admin_db.fetchval(blank, "candid", "An honest answer.") is None
@@ -350,3 +354,60 @@ async def test_fill_the_blank_and_scramble_use_only_words_that_work(
         )
         for row in seen:
             assert sorted(row["s"]) == sorted(word) and row["s"] != word, word
+
+
+@pytest.mark.parametrize(
+    ("full_name", "shown"),
+    [
+        ("Asha Rao", "Asha R."),
+        ("  asha   kumari   rao ", "asha R."),
+        ("Asha", "Asha"),
+        ("   ", "Student"),
+        (None, "Student"),
+    ],
+)
+async def test_the_weekly_table_shows_a_first_name_and_an_initial(
+    admin_db: asyncpg.Pool[Any], full_name: str | None, shown: str
+) -> None:
+    assert await admin_db.fetchval("select app.short_name($1)", full_name) == shown
+
+
+@pytest.mark.usefixtures("restore_features")
+async def test_a_student_sees_a_gd_topic_only_while_it_is_on_a_live_board(
+    world: World, admin_db: asyncpg.Pool[Any], as_api: AsApi
+) -> None:
+    await admin_db.execute(
+        "update app.feature_access set mode = 'all_users' where feature_key = 'notice_board'"
+    )
+    student = await world.student(fee=0)
+    topic = await admin_db.fetchval(
+        "insert into app.gd_topics (title, category, is_published) "
+        "values ('Queued topic', 'Economy', true) returning id"
+    )
+    monday = await admin_db.fetchval("select app.week_start(app.today())")
+    await admin_db.execute("delete from app.notice_boards where week_start >= $1", monday)
+    board = await admin_db.fetchval(
+        "insert into app.notice_boards (week_start, is_published, published_at) "
+        "values ($1, true, now()) returning id",
+        monday + dt.timedelta(days=7),
+    )
+    await admin_db.execute(
+        "insert into app.notice_board_gd_topics (board_id, topic_id, position) values ($1, $2, 1)",
+        board,
+        topic,
+    )
+    read = "select 1 from app.gd_topics where id = $1"
+    try:
+        # Published and on next week's board: not yet a student's to read.
+        assert await as_api.run(student, read, topic) == []
+        await admin_db.execute(
+            "update app.notice_boards set week_start = $2 where id = $1", board, monday
+        )
+        assert len(await as_api.run(student, read, topic)) == 1
+        await admin_db.execute(
+            "update app.notice_boards set is_published = false where id = $1", board
+        )
+        assert await as_api.run(student, read, topic) == []
+    finally:
+        await admin_db.execute("delete from app.notice_boards where id = $1", board)
+        await admin_db.execute("delete from app.gd_topics where id = $1", topic)
