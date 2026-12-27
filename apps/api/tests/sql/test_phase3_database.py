@@ -262,6 +262,16 @@ async def test_settings_are_admin_only_and_range_checked(
         "ai_cap_gd_review_academy": 30,
         "writing_review_min_words": 20,
         "gd_sessions_per_week": 2,
+        "jobs_sync_page_budget": 10,
+        "jobs_reconfirm_per_run": 40,
+        "jobs_max_open": 5000,
+        "ai_cap_career_profile_student": 2,
+        "ai_cap_career_profile_academy": 40,
+        "ai_cap_job_explain_student": 5,
+        "ai_cap_job_explain_academy": 40,
+        "jobs_match_low": 55,
+        "jobs_match_medium": 65,
+        "jobs_match_high": 75,
     }
 
 
