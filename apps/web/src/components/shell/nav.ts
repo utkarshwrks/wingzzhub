@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   FileText,
   Gamepad2,
+  Handshake,
   GraduationCap,
   House,
   IndianRupee,
@@ -69,6 +70,7 @@ const FEATURE_NAV: Record<
   // PPDT is a tab of the Writing section, with its own access row and no menu entry.
   writing: { href: "/writing", label: "Writing", icon: PenLine },
   gd_brainstorm: { href: "/gd", label: "GD brainstorming", icon: BotMessageSquare },
+  opportunities: { href: "/opportunities", label: "Internships and jobs", icon: Handshake },
 };
 
 export function featureIcon(key: string): LucideIcon {
@@ -117,6 +119,7 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/gd-topics", label: "GD topics", icon: MessageCircleMore },
   { href: "/admin/words", label: "Word bank", icon: SpellCheck },
   { href: "/admin/writing", label: "Writing prompts", icon: PenLine },
+  { href: "/admin/opportunities", label: "Internships and jobs", icon: Handshake },
   { href: "/admin/mba", label: "MBA corner", icon: BriefcaseBusiness },
   { href: "/admin/movies", label: "Movies", icon: Clapperboard },
   { href: "/admin/ai", label: "AI health", icon: Activity },
@@ -136,5 +139,6 @@ export const TRAINER_NAV: NavItem[] = [
   { href: "/admin/gd-topics", label: "GD topics", icon: MessageCircleMore },
   { href: "/admin/words", label: "Word bank", icon: SpellCheck },
   { href: "/admin/writing", label: "Writing prompts", icon: PenLine },
+  { href: "/admin/opportunities", label: "Internships and jobs", icon: Handshake },
   { href: "/admin/mba", label: "MBA corner", icon: BriefcaseBusiness },
 ];

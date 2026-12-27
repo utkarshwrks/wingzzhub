@@ -50,6 +50,16 @@ export const SETTING_TITLES: Record<string, string> = {
   ai_index_max_attempts: "Tries before an item is marked as failed to index",
   writing_review_min_words: "Shortest writing the AI will review",
   gd_sessions_per_week: "GD brainstorming sessions a student can have in a week",
+  jobs_sync_page_budget: "Pages of listings fetched from a job source in one sync",
+  jobs_reconfirm_per_run: "Open listings checked again with their source in one sync",
+  jobs_max_open: "Most job listings kept open at once",
+  ai_cap_career_profile_student: "Resume readings by AI a student can get in a day",
+  ai_cap_career_profile_academy: "Resume readings by AI for the whole academy in a day",
+  ai_cap_job_explain_student: "Job match explanations a student can get in a day",
+  ai_cap_job_explain_academy: "Job match explanations for the whole academy in a day",
+  jobs_match_low: "Job match: lowest similarity shown as Low (hundredths)",
+  jobs_match_medium: "Job match: lowest similarity shown as Medium (hundredths)",
+  jobs_match_high: "Job match: lowest similarity shown as High (hundredths)",
 };
 
 /**

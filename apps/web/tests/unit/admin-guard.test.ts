@@ -44,6 +44,8 @@ describe("admin pages", () => {
       "words/",
       "writing/",
       "mba/",
+      // Academy openings; the sources and hiding a listing are admin-only in the API.
+      "opportunities/",
     ];
     const staff = all.filter(({ text }) => /await requireStaff\(\)/.test(text)).map((p) => p.file);
     expect(staff.every((file) => trainerAreas.some((area) => file.startsWith(area)))).toBe(true);

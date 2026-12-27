@@ -36,6 +36,8 @@ export const AUDIT_ENTITIES = [
   { value: "notice_board", label: "Notice board" },
   { value: "movie", label: "Film" },
   { value: "writing_prompt", label: "Writing prompt" },
+  { value: "job_opening", label: "Academy opening" },
+  { value: "job_listing", label: "Job listing" },
   { value: "ai_index_job", label: "Search index job" },
   { value: "mba_case_study", label: "Case study" },
   { value: "mba_presentation_topic", label: "Presentation topic" },

@@ -87,6 +87,42 @@ for (const path of [
   });
 }
 
+// Nothing in Internships and jobs or its staff screen works signed out.
+for (const path of [
+  "/opportunities",
+  "/opportunities?tab=jobs",
+  "/opportunities/profile",
+  "/opportunities/00000000-0000-4000-8000-000000000000",
+  "/admin/opportunities",
+]) {
+  test(`${path} sends a signed-out visitor to sign in`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  });
+}
+
+test("the opportunities routes refuse a caller with no session", async ({ request }) => {
+  for (const path of [
+    "/api/v1/opportunities",
+    "/api/v1/opportunities/profile",
+    "/api/v1/opportunities/00000000-0000-4000-8000-000000000000",
+    "/api/v1/staff/opportunities/openings",
+    "/api/v1/admin/opportunities/overview",
+    "/api/v1/admin/opportunities/listings",
+  ]) {
+    expect((await request.get(path)).status(), path).toBe(401);
+  }
+  for (const path of [
+    "/api/v1/opportunities/profile/readings",
+    "/api/v1/opportunities/00000000-0000-4000-8000-000000000000/explanation",
+    "/api/v1/staff/opportunities/openings",
+    "/api/v1/admin/opportunities/sync",
+  ]) {
+    expect([401, 403], path).toContain((await request.post(path, { data: {} })).status());
+  }
+});
+
 test("the Writing, GD and AI routes refuse a caller with no session", async ({ request }) => {
   for (const path of [
     "/api/v1/writing/prompts?kind=essay",
