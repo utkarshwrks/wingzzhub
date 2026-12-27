@@ -32,6 +32,7 @@ from app.modules import (
     admin_features,
     admin_fees,
     admin_library,
+    admin_movies,
     admin_quizzes,
     admin_referrals,
     admin_reviews,
@@ -50,6 +51,7 @@ from app.modules import (
     leaderboard,
     library,
     me,
+    movies,
     notice_board,
     practice,
     quizzes,
@@ -208,6 +210,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         notice_board,
         staff_notice_board,
         cat_corner,
+        movies,
+        admin_movies,
     ):
         v1.include_router(module.router)
     app.include_router(v1)

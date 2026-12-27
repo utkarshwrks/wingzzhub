@@ -8,8 +8,8 @@ control characters other than a line break or a tab.
 
 from __future__ import annotations
 
+import re
 from typing import Annotated, Literal
-from urllib.parse import urlsplit
 
 from pydantic import AfterValidator, Field
 
@@ -34,32 +34,30 @@ def single_line(value: str) -> str:
     return plain_text(value)
 
 
+# The rule of app.external_url_is_safe, so the API and the database agree:
+# https, a dotted ASCII host of letters, digits and hyphens, an optional port,
+# then anything that is not a space, a control character, a quote, an angle
+# bracket or a backslash. No "user@host".
+_HTTPS_URL = re.compile(
+    r"^https://[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+"
+    r"(:[0-9]{1,5})?([/?#][^\s\x00-\x1f\x7f\"<>\\]*)?$",
+    re.IGNORECASE,
+)
+MAX_URL_LENGTH = 500
+
+
 def https_url(value: str) -> str:
-    """Only a plain https link: a dotted host, no user part, no spaces."""
-    if any(c.isspace() or ord(c) < 32 or c == "\\" for c in value):
+    """Only a plain https link, as the database will also insist."""
+    if len(value) > MAX_URL_LENGTH or not value.isascii() or not _HTTPS_URL.fullmatch(value):
         raise ValueError(HTTPS_MESSAGE)
-    try:
-        parts = urlsplit(value)
-        host = parts.hostname
-    except ValueError as exc:
-        raise ValueError(HTTPS_MESSAGE) from exc
-    if (
-        parts.scheme.lower() != "https"
-        or not host
-        or "." not in host
-        or parts.username is not None
-        or parts.password is not None
-        or not host.isascii()
-    ):
-        raise ValueError(HTTPS_MESSAGE)
-    return "https://" + value[value.index("://") + 3 :]
+    return "https://" + value[8:]
 
 
 # Use as: Title = Annotated[str, Field(min_length=1, max_length=200), SingleLine]
 SingleLine = AfterValidator(single_line)
 PlainText = AfterValidator(plain_text)
 
-HttpsUrl = Annotated[str, Field(min_length=1, max_length=2000), AfterValidator(https_url)]
+HttpsUrl = Annotated[str, Field(min_length=1, max_length=MAX_URL_LENGTH), AfterValidator(https_url)]
 
 
 def like_pattern(query: str | None) -> str | None:
