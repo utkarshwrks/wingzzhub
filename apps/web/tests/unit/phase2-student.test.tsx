@@ -538,6 +538,7 @@ describe("GD brainstorming", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send to the bot" }));
     await waitFor(() => expect(mocks.router.push).toHaveBeenCalledWith("/gd/s-1"));
     expect(mocks.post).toHaveBeenCalledWith("/api/v1/gd/sessions", {
+      params: { header: { "Idempotency-Key": expect.stringMatching(/^[0-9a-f-]{36}$/) } },
       body: { topic_id: "t-1", point: POINT },
     });
   });
@@ -550,6 +551,20 @@ describe("GD brainstorming", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send to the bot" }));
     expect(await screen.findByText(/The bot is busy/)).toBeTruthy();
     expect(box.value).toBe(POINT);
+    // Sending the same words again reuses the key; changed words get a new one.
+    const keyOf = (call: number) =>
+      (mocks.post.mock.calls[call]![1] as { params: { header: Record<string, string> } }).params
+        .header["Idempotency-Key"];
+    mocks.post.mockRejectedValueOnce(new ApiError(503, { code: "ai_busy", message: "x" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send to the bot" }));
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(2));
+    expect(keyOf(1)).toBe(keyOf(0));
+    mocks.post.mockRejectedValueOnce(new ApiError(503, { code: "ai_busy", message: "x" }));
+    await waitFor(() => expect(box.readOnly).toBe(false));
+    fireEvent.change(box, { target: { value: `${POINT} And more.` } });
+    fireEvent.click(screen.getByRole("button", { name: "Send to the bot" }));
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(3));
+    expect(keyOf(2)).not.toBe(keyOf(0));
   });
 
   it("shows each review as written by AI with unsupported claims under 'Check this'", async () => {
@@ -569,7 +584,10 @@ describe("GD brainstorming", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send to the bot" }));
     await waitFor(() => expect(mocks.router.refresh).toHaveBeenCalled());
     expect(mocks.post).toHaveBeenCalledWith("/api/v1/gd/sessions/{session_id}/turns", {
-      params: { path: { session_id: "s-1" } },
+      params: {
+        path: { session_id: "s-1" },
+        header: { "Idempotency-Key": expect.stringMatching(/^[0-9a-f-]{36}$/) },
+      },
       body: { point: POINT },
     });
   });

@@ -24,11 +24,11 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, Response
 from pydantic import Field
 
 from app.auth.context import Ctx, CtxDep, DeviceDep, FeatureDep
-from app.core import gd_review, grounded
+from app.core import gd_review, grounded, idempotency
 from app.core.errors import error_responses, rate_limited
 from app.core.schemas import LimitParam, OffsetParam, PageMeta, RequestModel, ResponseModel
 
@@ -201,6 +201,22 @@ async def _review_pending_turn(request: Request, ctx: Ctx, session_id: UUID) -> 
     return _session(data)
 
 
+async def _replayed(ctx: Ctx, key: str, route: str, digest: str) -> GdSession | None:
+    """The session a request with this key already made, or None when the key is new.
+
+    Requests with the same key are taken one after the other. Only the session's
+    id is kept with the key; the session is read again for its owner.
+    """
+    await ctx.db.execute(
+        "select pg_advisory_xact_lock(hashtextextended($1, 0))",
+        f"app.idempotency_keys:{ctx.principal.user_id}:{key}",
+    )
+    replay = await idempotency.find_replay(ctx, key, route, digest)
+    if replay is None:
+        return None
+    return _session(await ctx.db.fetchval("select app.gd_session_detail($1)", UUID(replay["id"])))
+
+
 # --- Routes --------------------------------------------------------------------
 
 
@@ -261,20 +277,37 @@ async def get_gd_session(session_id: UUID, ctx: CtxDep) -> GdSession:
     summary="Start a session: my point of view on a topic, reviewed by the bot",
     dependencies=_GD,
 )
-async def start_gd_session(body: StartSession, request: Request, ctx: CtxDep) -> GdSession:
+async def start_gd_session(
+    body: StartSession,
+    request: Request,
+    response: Response,
+    ctx: CtxDep,
+    idempotency_key: idempotency.IdempotencyKey,
+) -> GdSession:
     """Errors: 404 (no such published topic); 409 `ai_in_progress`; 422
     `ai_rephrase`; 429 `gd_weekly_limit`, `ai_daily_limit`,
     `ai_academy_limit`; 503 `ai_not_configured`, `ai_busy`.
 
     When the bot is busy nothing is kept and nothing is used: send it again.
+    Sending the same Idempotency-Key again (a double tap, a retry after a
+    timeout) returns the session the first request made, without a second
+    session or a second AI call.
     """
+    route = "POST /gd/sessions"
+    digest = idempotency.request_hash(body.model_dump(mode="json"))
+    replay = await _replayed(ctx, idempotency_key, route, digest)
+    if replay is not None:
+        response.status_code = 200
+        return replay
     _limit(request, ctx, "start")
     grounded.require_configured(request)
     await grounded.one_at_a_time(ctx)
     session_id: UUID = await ctx.db.fetchval(
         "select app.start_gd_session($1, $2)", body.topic_id, body.point
     )
-    return await _review_pending_turn(request, ctx, session_id)
+    session = await _review_pending_turn(request, ctx, session_id)
+    await idempotency.remember(ctx, idempotency_key, route, digest, 201, {"id": str(session_id)})
+    return session
 
 
 @router.post(
@@ -285,12 +318,24 @@ async def start_gd_session(body: StartSession, request: Request, ctx: CtxDep) ->
     dependencies=_GD,
 )
 async def add_gd_turn(
-    session_id: UUID, body: PointOfView, request: Request, ctx: CtxDep
+    session_id: UUID,
+    body: PointOfView,
+    request: Request,
+    ctx: CtxDep,
+    idempotency_key: idempotency.IdempotencyKey,
 ) -> GdSession:
     """Errors: 409 `gd_session_complete` after the third turn; otherwise as for
-    starting a session. When the bot is busy the turn is not kept: send it again."""
+    starting a session. When the bot is busy the turn is not kept: send it again.
+    The same Idempotency-Key sent again returns the session as the first request left it."""
+    route = f"POST /gd/sessions/{session_id}/turns"
+    digest = idempotency.request_hash(body.model_dump(mode="json"))
+    replay = await _replayed(ctx, idempotency_key, route, digest)
+    if replay is not None:
+        return replay
     _limit(request, ctx, "turn")
     grounded.require_configured(request)
     await grounded.one_at_a_time(ctx)
     await ctx.db.fetchval("select app.add_gd_turn($1, $2)", session_id, body.point)
-    return await _review_pending_turn(request, ctx, session_id)
+    session = await _review_pending_turn(request, ctx, session_id)
+    await idempotency.remember(ctx, idempotency_key, route, digest, 200, {"id": str(session_id)})
+    return session

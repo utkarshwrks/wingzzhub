@@ -32172,9 +32172,23 @@
         ]
       },
       "post": {
-        "description": "Errors: 404 (no such published topic); 409 `ai_in_progress`; 422\n`ai_rephrase`; 429 `gd_weekly_limit`, `ai_daily_limit`,\n`ai_academy_limit`; 503 `ai_not_configured`, `ai_busy`.\n\nWhen the bot is busy nothing is kept and nothing is used: send it again.",
+        "description": "Errors: 404 (no such published topic); 409 `ai_in_progress`; 422\n`ai_rephrase`; 429 `gd_weekly_limit`, `ai_daily_limit`,\n`ai_academy_limit`; 503 `ai_not_configured`, `ai_busy`.\n\nWhen the bot is busy nothing is kept and nothing is used: send it again.\nSending the same Idempotency-Key again (a double tap, a retry after a\ntimeout) returns the session the first request made, without a second\nsession or a second AI call.",
         "operationId": "start_gd_session",
         "parameters": [
+          {
+            "description": "A unique value per intended write, e.g. a UUID. Reuse it when retrying.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "A unique value per intended write, e.g. a UUID. Reuse it when retrying.",
+              "maxLength": 128,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          },
           {
             "in": "header",
             "name": "x-device-id",
@@ -32395,7 +32409,7 @@
     },
     "/api/v1/gd/sessions/{session_id}/turns": {
       "post": {
-        "description": "Errors: 409 `gd_session_complete` after the third turn; otherwise as for\nstarting a session. When the bot is busy the turn is not kept: send it again.",
+        "description": "Errors: 409 `gd_session_complete` after the third turn; otherwise as for\nstarting a session. When the bot is busy the turn is not kept: send it again.\nThe same Idempotency-Key sent again returns the session as the first request left it.",
         "operationId": "add_gd_turn",
         "parameters": [
           {
@@ -32405,6 +32419,20 @@
             "schema": {
               "format": "uuid",
               "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "A unique value per intended write, e.g. a UUID. Reuse it when retrying.",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "A unique value per intended write, e.g. a UUID. Reuse it when retrying.",
+              "maxLength": 128,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9_-]+$",
+              "title": "Idempotency-Key",
               "type": "string"
             }
           },

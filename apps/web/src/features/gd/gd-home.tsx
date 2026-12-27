@@ -25,11 +25,14 @@ export function GdHome({ page, initialTopic }: { page: TopicPage; initialTopic: 
   const [problem, setProblem] = useState<string | null>(null);
   const left = sessionsLeft(page);
 
-  async function start(topicId: string, point: string) {
+  async function start(topicId: string, point: string, key: string) {
     setProblem(null);
     try {
       const session = await unwrap(
-        api.POST("/api/v1/gd/sessions", { body: { topic_id: topicId, point } }),
+        api.POST("/api/v1/gd/sessions", {
+          params: { header: { "Idempotency-Key": key } },
+          body: { topic_id: topicId, point },
+        }),
       );
       router.push(`/gd/${session.id}`);
     } catch (error) {
@@ -81,7 +84,7 @@ export function GdHome({ page, initialTopic }: { page: TopicPage; initialTopic: 
                   label="Your point of view"
                   sendLabel="Send to the bot"
                   problem={problem}
-                  onSend={(point) => start(topic.id, point)}
+                  onSend={(point, key) => start(topic.id, point, key)}
                 />
               ) : (
                 <div>

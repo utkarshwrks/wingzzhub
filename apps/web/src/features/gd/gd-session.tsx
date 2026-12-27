@@ -19,12 +19,12 @@ export function GdSessionView({ session }: { session: Session }) {
   const [problem, setProblem] = useState<string | null>(null);
   const used = session.turns.length;
 
-  async function send(point: string) {
+  async function send(point: string, key: string) {
     setProblem(null);
     try {
       await unwrap(
         api.POST("/api/v1/gd/sessions/{session_id}/turns", {
-          params: { path: { session_id: session.id } },
+          params: { path: { session_id: session.id }, header: { "Idempotency-Key": key } },
           body: { point },
         }),
       );

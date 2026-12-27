@@ -111,6 +111,11 @@ async def index(app: FastAPI, world: World, desk: Bench) -> None:
     )
 
 
+def keyed(actor: Actor | None, key: str | None = None) -> dict[str, str]:
+    """The actor's headers with an Idempotency-Key, a new one unless given."""
+    return {**(actor.headers if actor else {}), "Idempotency-Key": key or uuid4().hex}
+
+
 def code(response: httpx.Response) -> str:
     return str(response.json()["error"]["code"])
 
@@ -119,7 +124,7 @@ async def begin(
     client: httpx.AsyncClient, student: Actor, topic_id: str, point: str = POINT
 ) -> httpx.Response:
     return await client.post(
-        f"{GD}/sessions", json={"topic_id": topic_id, "point": point}, headers=student.headers
+        f"{GD}/sessions", json={"topic_id": topic_id, "point": point}, headers=keyed(student)
     )
 
 
@@ -239,7 +244,7 @@ async def test_two_more_turns_then_the_session_is_complete_so_at_most_three_ai_c
     turns = f"{GD}/sessions/{session['id']}/turns"
     answer = "The platform should pay for insurance because it profits from the worker's time."
 
-    second = await client.post(turns, json={"point": answer}, headers=student.headers)
+    second = await client.post(turns, json={"point": answer}, headers=keyed(student))
     assert second.status_code == 200, second.text
     assert second.json()["turns"][1]["review"]["kind"] == "follow_up"
     assert second.json()["turns"][1]["review"]["next_step"].startswith("Practise")
@@ -249,9 +254,9 @@ async def test_two_more_turns_then_the_session_is_complete_so_at_most_three_ai_c
     assert "Student's turn 1 (earlier)" in follow_up and "Who should pay" in follow_up
     assert FACTS in follow_up
 
-    third = await client.post(turns, json={"point": answer + " Again."}, headers=student.headers)
+    third = await client.post(turns, json={"point": answer + " Again."}, headers=keyed(student))
     assert third.status_code == 200 and third.json()["can_continue"] is False
-    fourth = await client.post(turns, json={"point": answer + " More."}, headers=student.headers)
+    fourth = await client.post(turns, json={"point": answer + " More."}, headers=keyed(student))
     assert fourth.status_code == 409 and code(fourth) == "gd_session_complete"
     assert len(desk.ai.fake.calls) == 3 and await desk.usage(student, "gd_review") == 3
     assert await admin_db.fetchval("select count(*) from app.gd_turns") == 3
@@ -262,7 +267,7 @@ async def test_two_more_turns_then_the_session_is_complete_so_at_most_three_ai_c
         {"point": answer, "turn_no": 1},
         {},
     ):
-        assert (await client.post(turns, json=body, headers=student.headers)).status_code == 422
+        assert (await client.post(turns, json=body, headers=keyed(student))).status_code == 422
 
 
 async def test_a_failed_review_keeps_nothing_and_uses_neither_allowance(
@@ -288,11 +293,11 @@ async def test_a_failed_review_keeps_nothing_and_uses_neither_allowance(
     session = (await begin(client, student, gig)).json()
     turns = f"{GD}/sessions/{session['id']}/turns"
     answer = "The platform should pay for insurance because it profits from the worker's time."
-    lost = await client.post(turns, json={"point": answer}, headers=student.headers)
+    lost = await client.post(turns, json={"point": answer}, headers=keyed(student))
     assert lost.status_code == 503
     kept = (await client.get(f"{GD}/sessions/{session['id']}", headers=student.headers)).json()
     assert len(kept["turns"]) == 1 and kept["can_continue"] is True
-    retried = await client.post(turns, json={"point": answer}, headers=student.headers)
+    retried = await client.post(turns, json={"point": answer}, headers=keyed(student))
     assert retried.status_code == 200 and len(retried.json()["turns"]) == 2
     assert await desk.usage(student, "gd_review") == 2
 
@@ -357,8 +362,8 @@ async def test_feature_enrolment_account_state_and_ownership_are_enforced(
             client.get(f"{GD}/topics", headers=headers),
             client.get(f"{GD}/sessions", headers=headers),
             client.get(f"{GD}/sessions/{session}", headers=headers),
-            client.post(f"{GD}/sessions", json={"topic_id": gig, **answer}, headers=headers),
-            client.post(f"{GD}/sessions/{session}/turns", json=answer, headers=headers),
+            client.post(f"{GD}/sessions", json={"topic_id": gig, **answer}, headers=keyed(who)),
+            client.post(f"{GD}/sessions/{session}/turns", json=answer, headers=keyed(who)),
         ]
 
     for call in calls(None):
@@ -369,7 +374,7 @@ async def test_feature_enrolment_account_state_and_ownership_are_enforced(
     # Another student's session does not exist for me.
     assert (await client.get(f"{GD}/sessions/{session}", headers=thief.headers)).status_code == 404
     assert (
-        await client.post(f"{GD}/sessions/{session}/turns", json=answer, headers=thief.headers)
+        await client.post(f"{GD}/sessions/{session}/turns", json=answer, headers=keyed(thief))
     ).status_code == 404
     assert (await client.get(f"{GD}/sessions", headers=thief.headers)).json()["items"] == []
     for staff in (await world.user("admin"), await world.user("trainer")):
@@ -469,3 +474,45 @@ async def test_the_database_keeps_sessions_private_and_its_rules(
     assert "ZQGD Gig economy" in str(kept)
     await as_api.run(owner, "select app.add_gd_turn($1, $2)", session, POINT)
     assert await sqlstate(as_api.run(owner, "select app.gd_review_context($1)", session)) == "P0002"
+
+
+async def test_a_double_tap_or_a_retry_makes_one_session_and_one_ai_call(
+    client: httpx.AsyncClient, world: World, admin_db: asyncpg.Pool[Any], desk: Bench
+) -> None:
+    student, other = await ready_student(client, world), await ready_student(client, world)
+    gig = await topic(admin_db, "ZQGD Gig economy")
+    body = {"topic_id": gig, "point": POINT}
+    first = await client.post(f"{GD}/sessions", json=body, headers=keyed(student, "tap-00000001"))
+    again = await client.post(f"{GD}/sessions", json=body, headers=keyed(student, "tap-00000001"))
+    assert (first.status_code, again.status_code) == (201, 200)
+    assert again.json() == first.json()
+    assert await admin_db.fetchval("select count(*) from app.gd_sessions") == 1
+    assert len(desk.ai.fake.calls) == 1 and await desk.usage(student, "gd_review") == 1
+
+    # The same key with different words is refused, and a key is one person's.
+    changed = await client.post(
+        f"{GD}/sessions",
+        json={**body, "point": POINT + " More."},
+        headers=keyed(student, "tap-00000001"),
+    )
+    assert changed.status_code == 409 and code(changed) == "idempotency_key_reused"
+    theirs = await client.post(f"{GD}/sessions", json=body, headers=keyed(other, "tap-00000001"))
+    assert theirs.status_code == 201 and theirs.json()["id"] != first.json()["id"]
+    # Without a key the request is not accepted at all.
+    assert (
+        await client.post(f"{GD}/sessions", json=body, headers=student.headers)
+    ).status_code == 422
+
+    turns = f"{GD}/sessions/{first.json()['id']}/turns"
+    answer = {"point": "The platform should pay for insurance because it profits from the work."}
+    one = await client.post(turns, json=answer, headers=keyed(student, "turn-0000002"))
+    two = await client.post(turns, json=answer, headers=keyed(student, "turn-0000002"))
+    assert one.status_code == two.status_code == 200 and len(two.json()["turns"]) == 2
+    assert await desk.usage(student, "gd_review") == 2
+
+    # A failed request keeps nothing, so the same key can be sent again.
+    desk.ai.fake.push(AiUnavailable("timeout"))
+    failed = await client.post(turns, json=answer, headers=keyed(student, "turn-0000003"))
+    retried = await client.post(turns, json=answer, headers=keyed(student, "turn-0000003"))
+    assert (failed.status_code, retried.status_code) == (503, 200)
+    assert len(retried.json()["turns"]) == 3

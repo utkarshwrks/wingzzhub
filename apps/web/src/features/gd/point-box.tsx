@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -21,13 +21,18 @@ export function PointBox({
   id: string;
   label: string;
   sendLabel: string;
-  /** Resolves when the bot has answered; rejects when it could not. */
-  onSend: (point: string) => Promise<void>;
+  /**
+   * Resolves when the bot has answered; rejects when it could not. `key` is the
+   * Idempotency-Key: the same text sent again (a retry, a double tap) carries the
+   * same key, so the server never makes a second session or turn for it.
+   */
+  onSend: (point: string, key: string) => Promise<void>;
   problem: string | null;
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const sending = useRef<{ point: string; key: string } | null>(null);
   const voice = useSpeechRecognition({
     onFinal: (spoken) => setText((current) => appendSpeech(current, spoken, POINT_MAX)),
   });
@@ -39,7 +44,11 @@ export function PointBox({
     if (voice.status !== "idle") void voice.stop();
     setBusy(true);
     try {
-      await onSend(text.trim());
+      const point = text.trim();
+      if (sending.current?.point !== point) {
+        sending.current = { point, key: crypto.randomUUID() };
+      }
+      await onSend(point, sending.current.key);
     } catch {
       // The caller shows what went wrong; the text stays so it can be sent again.
     } finally {

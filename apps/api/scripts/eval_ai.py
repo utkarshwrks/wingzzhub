@@ -217,6 +217,10 @@ async def main(argv: Sequence[str] | None = None) -> int:
     if not url:
         print("MIGRATION_DATABASE_URL is not set.", file=sys.stderr)
         return 2
+    if os.environ.get("ENVIRONMENT", "").strip().lower() == "production":
+        print("Refusing to run: ENVIRONMENT is production. Measure on development.",
+              file=sys.stderr)  # fmt: skip
+        return 2
     settings = get_settings()
     embedder = FakeEmbedder() if args.fake else build_embedder(settings)
     if embedder is None:

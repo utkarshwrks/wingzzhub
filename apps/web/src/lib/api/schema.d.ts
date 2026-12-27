@@ -1969,6 +1969,9 @@ export interface paths {
      *     `ai_academy_limit`; 503 `ai_not_configured`, `ai_busy`.
      *
      *     When the bot is busy nothing is kept and nothing is used: send it again.
+     *     Sending the same Idempotency-Key again (a double tap, a retry after a
+     *     timeout) returns the session the first request made, without a second
+     *     session or a second AI call.
      */
     post: operations["start_gd_session"];
     delete?: never;
@@ -2007,6 +2010,7 @@ export interface paths {
      * Answer the bot or revise my point of view (two more turns a session)
      * @description Errors: 409 `gd_session_complete` after the third turn; otherwise as for
      *     starting a session. When the bot is busy the turn is not kept: send it again.
+     *     The same Idempotency-Key sent again returns the session as the first request left it.
      */
     post: operations["add_gd_turn"];
     delete?: never;
@@ -19572,7 +19576,9 @@ export interface operations {
   start_gd_session: {
     parameters: {
       query?: never;
-      header?: {
+      header: {
+        /** @description A unique value per intended write, e.g. a UUID. Reuse it when retrying. */
+        "Idempotency-Key": string;
         "x-device-id"?: string | null;
       };
       path?: never;
@@ -19721,7 +19727,9 @@ export interface operations {
   add_gd_turn: {
     parameters: {
       query?: never;
-      header?: {
+      header: {
+        /** @description A unique value per intended write, e.g. a UUID. Reuse it when retrying. */
+        "Idempotency-Key": string;
         "x-device-id"?: string | null;
       };
       path: {
