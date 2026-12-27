@@ -44,6 +44,7 @@ import httpx
 
 from app.core.ai_prompts import REPAIR_NOTE
 from app.integrations.ai.base import AiChain, AiProvider, Budget
+from app.integrations.ai.embeddings import EmbeddingProvider, FakeEmbedder, GeminiEmbedder
 from app.integrations.ai.fake import FakeProvider
 from app.integrations.ai.gemini import GeminiProvider
 from app.integrations.ai.groq import GroqProvider
@@ -134,6 +135,46 @@ def build_chain(settings: Any, *, transport: httpx.AsyncBaseTransport | None = N
         feedback.append(gemini)
 
     return AiChain(question, feedback, repair_note=REPAIR_NOTE, max_seconds=total)
+
+
+EMBEDDER_ATTRIBUTE = "embedder"
+
+
+def build_embedder(
+    settings: Any, *, transport: httpx.AsyncBaseTransport | None = None
+) -> EmbeddingProvider | None:
+    """The embedding provider for these settings, or None: search then uses words only."""
+    choice = str(getattr(settings, "embedding_provider", "off")).lower()
+    dimension = _number(settings, "embedding_dimension", 768)
+    version = _number(settings, "embedding_version", 1)
+    if choice == "fake":
+        if not fake_allowed(settings):
+            logger.error("embedding_fake_refused", extra={"event": "embedding_fake_refused"})
+            return None
+        return FakeEmbedder(dimension=dimension, version=version)
+    key = _secret(settings, "gemini_api_key")
+    if choice != "gemini" or not key:
+        return None
+    return GeminiEmbedder(
+        key,
+        str(getattr(settings, "embedding_model", "gemini-embedding-001")),
+        Budget(
+            requests_per_minute=_number(settings, "embedding_requests_per_minute", 60),
+            requests_per_day=1_000_000_000,
+        ),
+        dimension=dimension,
+        version=version,
+        timeout_seconds=float(getattr(settings, "embedding_timeout_seconds", 10.0) or 10.0),
+        transport=transport,
+    )
+
+
+def get_embedder(state: Any) -> EmbeddingProvider | None:
+    """The app's embedding provider, built on first use. None when it is off."""
+    if not hasattr(state, EMBEDDER_ATTRIBUTE):
+        setattr(state, EMBEDDER_ATTRIBUTE, build_embedder(state.settings))
+    found: EmbeddingProvider | None = getattr(state, EMBEDDER_ATTRIBUTE)
+    return found
 
 
 def get_chain(state: Any) -> AiChain:

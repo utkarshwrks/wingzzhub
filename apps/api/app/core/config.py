@@ -85,6 +85,22 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     gemini_enabled: bool = False
     ai_provider: Literal["auto", "fake"] = "auto"
+    # Search over the academy's own content for the AI reviews. Off by default:
+    # search then matches words only. "gemini" uses GEMINI_API_KEY for
+    # embeddings alone and does not switch Gemini on for text (decision 37).
+    embedding_provider: Literal["off", "gemini", "fake"] = "off"
+    embedding_model: str = "gemini-embedding-001"
+    embedding_dimension: int = 768
+    # Raise this number to re-embed everything with the same model.
+    embedding_version: int = Field(default=1, ge=1, le=100000)
+    embedding_requests_per_minute: int = Field(default=60, ge=1)
+    embedding_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+    # Search results less alike than this (cosine similarity) are dropped.
+    retrieval_min_similarity: float = Field(default=0.3, ge=0, le=1)
+    # Lets the background indexer work without a signed-in user. Its hash
+    # must also be stored in app.service_keys under the name 'indexer'.
+    indexer_worker_key: SecretStr | None = None
+    indexer_interval_seconds: int = Field(default=60, ge=0, le=3600)
     ai_groq_question_model: str = "openai/gpt-oss-20b"
     ai_groq_feedback_model: str = "openai/gpt-oss-120b"
     ai_gemini_model: str = "gemini-3.5-flash-lite"
@@ -154,9 +170,16 @@ class Settings(BaseSettings):
                 "DATABASE_URL points at the live project but ENVIRONMENT is not production"
             )
 
+        if self.embedding_dimension != 768:
+            raise ValueError(
+                "EMBEDDING_DIMENSION must be 768: the vector column is that wide, "
+                "and another size needs a migration"
+            )
         if self.is_production:
             if self.ai_provider == "fake":
                 raise ValueError("AI_PROVIDER=fake is not allowed in production")
+            if self.embedding_provider == "fake":
+                raise ValueError("EMBEDDING_PROVIDER=fake is not allowed in production")
             if not self.supabase_url.startswith("https://"):
                 raise ValueError("SUPABASE_URL must use https in production")
             if not self.cors_origins or any(

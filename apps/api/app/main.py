@@ -13,7 +13,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 
-from app.core import outbox
+from app.core import indexer, outbox
 from app.core.config import Settings, get_settings
 from app.core.db import create_pool, keep_warm
 from app.core.error_tracking import ErrorTrackingMiddleware, init_error_tracking
@@ -23,10 +23,12 @@ from app.core.media_tokens import MediaTokenSigner
 from app.core.middleware import RequestMiddleware
 from app.core.ratelimit import RateLimiter
 from app.core.security import TokenVerifier
+from app.integrations.ai.registry import get_embedder
 from app.integrations.email import build_email_sender
 from app.integrations.storage import StaleUploadSweeper, build_storage
 from app.integrations.supabase_admin import SupabaseAuthAdmin
 from app.modules import (
+    admin_ai,
     admin_audit,
     admin_content,
     admin_features,
@@ -117,13 +119,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         settings.outbox_interval_seconds,
                     )
                 )
+            # The search index is worked the same way, with a key of its own.
+            index_task: asyncio.Task[None] | None = None
+            index_key = (
+                settings.indexer_worker_key.get_secret_value()
+                if settings.indexer_worker_key
+                else ""
+            )
+            if len(index_key) >= 32 and settings.indexer_interval_seconds > 0:
+                index_task = asyncio.create_task(
+                    indexer.run_loop(
+                        app.state.pool,
+                        get_embedder(app.state),
+                        index_key,
+                        settings.indexer_interval_seconds,
+                    )
+                )
             try:
                 yield
             finally:
-                if outbox_task is not None:
-                    outbox_task.cancel()
-                    with contextlib.suppress(asyncio.CancelledError):
-                        await outbox_task
+                for task in (outbox_task, index_task):
+                    if task is not None:
+                        task.cancel()
+                        with contextlib.suppress(asyncio.CancelledError):
+                            await task
         finally:
             for task in background:
                 task.cancel()
@@ -134,6 +153,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ai_chain = getattr(app.state, "ai_chain", None)
             if ai_chain is not None:
                 await ai_chain.aclose()
+            embedder = getattr(app.state, "embedder", None)
+            if embedder is not None:
+                await embedder.aclose()
             await app.state.auth_admin.aclose()
             await app.state.pool.close()
 
@@ -218,6 +240,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         mba_corner,
         staff_mba,
         fun_fact,
+        admin_ai,
     ):
         v1.include_router(module.router)
     app.include_router(v1)

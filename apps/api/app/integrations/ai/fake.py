@@ -125,7 +125,9 @@ def _fill(schema: dict[str, Any], key: str, user_text: str) -> Any:
         value = {
             name: _fill(sub, name, user_text) for name, sub in schema.get("properties", {}).items()
         }
-    elif kind == "array" and key == "corrections":
+    elif kind == "array" and (
+        key == "corrections" or schema.get("items", {}).get("type") == "object"
+    ):
         value = [_fill(schema.get("items", {}), key, user_text)]
     elif kind == "array":
         value = [f"Sample point {n} about your {key or 'answer'}." for n in (1, 2)]
