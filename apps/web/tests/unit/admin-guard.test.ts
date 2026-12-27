@@ -33,7 +33,17 @@ describe("admin pages", () => {
   });
 
   it("only the trainer areas admit trainers", () => {
-    const trainerAreas = ["reviews/", "counselling/", "question-bank/"];
+    const trainerAreas = [
+      "reviews/",
+      "counselling/",
+      "question-bank/",
+      // Weekly content that trainers prepare; deleting stays with admins in the API.
+      "notice-board/",
+      "practice/",
+      "gd-topics/",
+      "words/",
+      "mba/",
+    ];
     const staff = all.filter(({ text }) => /await requireStaff\(\)/.test(text)).map((p) => p.file);
     expect(staff.every((file) => trainerAreas.some((area) => file.startsWith(area)))).toBe(true);
   });

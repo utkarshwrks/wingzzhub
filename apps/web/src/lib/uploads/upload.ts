@@ -13,6 +13,7 @@ import { ApiError, NetworkError } from "@/lib/api/errors";
  */
 export type UploadTarget =
   | { purpose: "resume" }
+  | { purpose: "mba_document"; itemId: string }
   | { purpose: "lesson_asset"; assetKind: "video" | "audio" | "pdf" | "file"; lessonId: string };
 
 export type UploadProgress = { sentBytes: number; totalBytes: number; percent: number };
@@ -48,7 +49,12 @@ type Remembered = { id: string; at: number };
  * storage. Null when the browser cannot hash (resume is then skipped).
  */
 export async function resumeKey(file: File, target: UploadTarget): Promise<string | null> {
-  const place = target.purpose === "resume" ? "resume" : `${target.lessonId}:${target.assetKind}`;
+  const place =
+    target.purpose === "resume"
+      ? "resume"
+      : target.purpose === "mba_document"
+        ? `mba:${target.itemId}`
+        : `${target.lessonId}:${target.assetKind}`;
   const tuple = JSON.stringify([place, file.name, file.size, file.lastModified]);
   try {
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tuple));
