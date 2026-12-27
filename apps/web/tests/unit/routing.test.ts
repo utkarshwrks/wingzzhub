@@ -179,3 +179,14 @@ describe("the proxy", () => {
     );
   });
 });
+
+describe("wakeDue", () => {
+  it("nudges the API on the first page and then at most once a minute", async () => {
+    const { wakeDue, WAKE_EVERY_MS } = await import("@/lib/routing");
+    expect(wakeDue(1_000, 0)).toBe(true);
+    expect(wakeDue(1_000 + WAKE_EVERY_MS - 1, 1_000)).toBe(false);
+    expect(wakeDue(1_000 + WAKE_EVERY_MS, 1_000)).toBe(true);
+    // a clock that went backwards must not silence it
+    expect(wakeDue(500, 1_000)).toBe(true);
+  });
+});

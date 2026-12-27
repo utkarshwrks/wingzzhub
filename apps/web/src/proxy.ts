@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 
-import { decideRoute } from "@/lib/routing";
+import { decideRoute, wakeDue } from "@/lib/routing";
 import { buildCsp, parseOrigins } from "@/lib/security";
 
 /**
@@ -11,9 +11,9 @@ import { buildCsp, parseOrigins } from "@/lib/security";
  * 2. Refreshes the session and rewrites the httpOnly session cookies.
  * 3. Sends signed-out visitors to the login page, except at "/", where they
  *    are shown the public landing page (the rules are in `lib/routing.ts`).
- * 4. When the landing or login page is opened, nudges the API so that a host
- *    which stops idle services has it running by the time the form is
- *    submitted.
+ * 4. When any page is opened, signed in or not, nudges the API (at most once a
+ *    minute from each running copy of this server) so that a host which
+ *    stops idle services has it running by the time it is needed.
  *
  * This is a convenience gate only. The real permission checks are in the API,
  * which is asked again on every page render and every data request.
@@ -26,10 +26,16 @@ const COOKIE_OPTIONS = {
   path: "/",
 } as const;
 
+/** When this copy of the server last nudged the API. */
+let lastWake = 0;
+
 /** Ask the API's health address, without waiting for or using the answer. */
 function wakeApi(event: NextFetchEvent): void {
   const api = process.env.API_URL;
   if (!api) return;
+  const now = Date.now();
+  if (!wakeDue(now, lastWake)) return;
+  lastWake = now;
   event.waitUntil(
     fetch(new URL("/api/v1/health", api), {
       headers: { "User-Agent": "wingzhub-web wake-up" },
@@ -86,9 +92,9 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 
   const { pathname } = request.nextUrl;
   const isApi = pathname.startsWith("/api/");
-  if ((pathname === "/login" || pathname === "/") && request.method === "GET" && !signedIn) {
-    wakeApi(event);
-  }
+  // Every page, not only sign-in: a signed-in page asks the API anyway, and
+  // this starts it a moment earlier, alongside the session check above.
+  if (!isApi && request.method === "GET") wakeApi(event);
 
   const route = decideRoute({
     pathname,

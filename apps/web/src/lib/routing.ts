@@ -53,3 +53,14 @@ export function decideRoute({
   if (SIGNED_OUT_ONLY.includes(pathname)) return { kind: "redirect", path: "/" };
   return { kind: "continue" };
 }
+
+/** The least time between two wake-up nudges to the API from one server copy. */
+export const WAKE_EVERY_MS = 60_000;
+
+/**
+ * Whether to nudge the API now. `last` is when this copy last did (0: never).
+ * A clock that went backwards counts as due.
+ */
+export function wakeDue(now: number, last: number): boolean {
+  return last === 0 || now < last || now - last >= WAKE_EVERY_MS;
+}
