@@ -28,8 +28,7 @@ from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Request
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Query, Request, Response
 from pydantic import Field
 
 from app.auth.context import Ctx, CtxDep, DeviceDep, FeatureDep, log_denied
@@ -45,6 +44,7 @@ from app.core.errors import (
 from app.core.media_tokens import MediaTokenError
 from app.core.ratelimit import RateLimiter
 from app.core.schemas import LimitParam, OffsetParam, PageMeta, RequestModel, ResponseModel
+from app.integrations.storage import StorageError, StorageMissingError
 
 router = APIRouter(prefix="/writing", tags=["writing"])
 
@@ -53,7 +53,8 @@ _WRITING = [FeatureDep("writing"), DeviceDep]
 Kind = Literal["essay", "story", "ppdt"]
 # A PPDT picture is looked at for 30 seconds, 5 seconds after the link is made.
 PPDT_LINK_SECONDS = 45
-PPDT_STORAGE_URL_SECONDS = 40
+PICTURE_TYPES = frozenset({"image/jpeg", "image/png", "image/webp"})
+PICTURE_MAX_BYTES = 1_048_576
 AUTOSAVES_PER_MINUTE = 30
 
 
@@ -91,14 +92,14 @@ Action = Annotated[str, Field(max_length=300)]
 Characters = Annotated[list[Character], Field(max_length=6)]
 
 
-class SaveDraft(RequestModel):
+class SaveWritingDraft(RequestModel):
     body: Body
     # PPDT only; ignored for an essay or a story.
     characters: Characters | None = None
     action: Action | None = None
 
 
-class SubmitAttempt(RequestModel):
+class SubmitWritingAttempt(RequestModel):
     """The text on screen when Submit was pressed. Leave empty to submit the last save."""
 
     body: Body | None = None
@@ -106,7 +107,7 @@ class SubmitAttempt(RequestModel):
     action: Action | None = None
 
 
-class AttemptSummary(ResponseModel):
+class WritingAttemptSummary(ResponseModel):
     id: UUID
     status: Literal["draft", "submitted"]
     submitted_at: datetime | None
@@ -115,7 +116,7 @@ class AttemptSummary(ResponseModel):
     revision_status: Literal["draft", "submitted"] | None
 
 
-class PromptCard(ResponseModel):
+class WritingPromptCard(ResponseModel):
     id: UUID
     kind: Kind
     title: str
@@ -126,11 +127,11 @@ class PromptCard(ResponseModel):
     time_limit_minutes: int | None
     level: Level
     has_picture: bool
-    attempt: AttemptSummary | None
+    attempt: WritingAttemptSummary | None
 
 
-class PromptPage(ResponseModel):
-    items: list[PromptCard]
+class WritingPromptPage(ResponseModel):
+    items: list[WritingPromptCard]
     page: PageMeta
     # false while no AI provider is set up: the review shows as "Coming soon"
     ai_review_available: bool
@@ -152,7 +153,7 @@ class SeenCharacter(ResponseModel):
     mood: str
 
 
-class Attempt(ResponseModel):
+class WritingAttempt(ResponseModel):
     id: UUID
     prompt_id: UUID
     kind: Kind
@@ -175,7 +176,7 @@ class Attempt(ResponseModel):
     server_now: datetime
 
 
-class AttemptPrompt(ResponseModel):
+class WritingAttemptPrompt(ResponseModel):
     id: UUID
     kind: Kind
     title: str
@@ -206,7 +207,7 @@ class VocabularySuggestion(ResponseModel):
     why: str
 
 
-class Review(ResponseModel):
+class WritingReview(ResponseModel):
     """An AI review. It can be wrong: the interface says so next to it."""
 
     scores: dict[str, Score]
@@ -217,10 +218,10 @@ class Review(ResponseModel):
     created_at: datetime
 
 
-class AttemptDetail(ResponseModel):
-    attempt: Attempt
-    prompt: AttemptPrompt
-    review: Review | None
+class WritingAttemptDetail(ResponseModel):
+    attempt: WritingAttempt
+    prompt: WritingAttemptPrompt
+    review: WritingReview | None
     # the trainer's model answer, once the attempt is submitted
     model_answer: str | None
     revision_id: UUID | None
@@ -228,13 +229,13 @@ class AttemptDetail(ResponseModel):
     ai_review_available: bool
 
 
-class DraftSaved(ResponseModel):
+class WritingDraftSaved(ResponseModel):
     saved_at: datetime
     closes_at: datetime | None
     server_now: datetime
 
 
-class PictureLink(ResponseModel):
+class WritingPictureLink(ResponseModel):
     url: str
     expires_at: datetime
 
@@ -270,15 +271,15 @@ class MyWritingPage(ResponseModel):
 # --- Helpers -------------------------------------------------------------------
 
 
-def _review(stored: dict[str, Any] | None) -> Review | None:
+def _review(stored: dict[str, Any] | None) -> WritingReview | None:
     if not stored:
         return None
-    return Review.model_validate({**stored["review"], "created_at": stored["created_at"]})
+    return WritingReview.model_validate({**stored["review"], "created_at": stored["created_at"]})
 
 
-async def _detail(request: Request, ctx: Ctx, attempt_id: UUID) -> AttemptDetail:
+async def _detail(request: Request, ctx: Ctx, attempt_id: UUID) -> WritingAttemptDetail:
     data = await ctx.db.fetchval("select app.writing_attempt_detail($1)", attempt_id)
-    return AttemptDetail.model_validate(
+    return WritingAttemptDetail.model_validate(
         {
             **data,
             "review": _review(data.get("review")),
@@ -307,7 +308,7 @@ def _media_link(request: Request, ctx: Ctx, prompt_id: UUID, ttl: int) -> tuple[
 
 @router.get(
     "/prompts",
-    response_model=PromptPage,
+    response_model=WritingPromptPage,
     responses=error_responses(401, 403, 422),
     summary="Published prompts of one kind, each with the state of my attempt",
     dependencies=_WRITING,
@@ -318,13 +319,13 @@ async def list_prompts(
     kind: Annotated[Kind, Query()],
     limit: LimitParam = 50,
     offset: OffsetParam = 0,
-) -> PromptPage:
+) -> WritingPromptPage:
     """One round trip. `kind=ppdt` is refused (403) while PPDT is not open to the caller."""
     data = await ctx.db.fetchval(
         "select app.writing_prompts_for_me($1::app.writing_kind, $2, $3)", kind, limit, offset
     )
-    return PromptPage(
-        items=[PromptCard.model_validate(item) for item in data["items"]],
+    return WritingPromptPage(
+        items=[WritingPromptCard.model_validate(item) for item in data["items"]],
         page=PageMeta(total=data["total"], limit=limit, offset=offset),
         ai_review_available=grounded.configured(request),
     )
@@ -332,12 +333,12 @@ async def list_prompts(
 
 @router.post(
     "/prompts/{prompt_id}/attempt",
-    response_model=AttemptDetail,
+    response_model=WritingAttemptDetail,
     responses=error_responses(401, 403, 404, 422, 429),
     summary="Start my attempt at a prompt, or get the one I have",
     dependencies=_WRITING,
 )
-async def start_attempt(prompt_id: UUID, request: Request, ctx: CtxDep) -> AttemptDetail:
+async def start_attempt(prompt_id: UUID, request: Request, ctx: CtxDep) -> WritingAttemptDetail:
     """One attempt per prompt: calling again returns the same attempt."""
     _limit(request, ctx, "start")
     attempt_id: UUID = await ctx.db.fetchval("select app.start_writing_attempt($1)", prompt_id)
@@ -361,25 +362,25 @@ async def my_writing(ctx: CtxDep, limit: LimitParam = 50, offset: OffsetParam = 
 
 @router.get(
     "/attempts/{attempt_id}",
-    response_model=AttemptDetail,
+    response_model=WritingAttemptDetail,
     responses=error_responses(401, 403, 404, 422),
     summary="One of my attempts, with its review and, once submitted, the model answer",
     dependencies=_WRITING,
 )
-async def get_attempt(attempt_id: UUID, request: Request, ctx: CtxDep) -> AttemptDetail:
+async def get_attempt(attempt_id: UUID, request: Request, ctx: CtxDep) -> WritingAttemptDetail:
     return await _detail(request, ctx, attempt_id)
 
 
 @router.put(
     "/attempts/{attempt_id}/draft",
-    response_model=DraftSaved,
+    response_model=WritingDraftSaved,
     responses=error_responses(401, 403, 404, 409, 422, 429),
     summary="Autosave my draft",
     dependencies=_WRITING,
 )
 async def save_draft(
-    attempt_id: UUID, body: SaveDraft, request: Request, ctx: CtxDep
-) -> DraftSaved:
+    attempt_id: UUID, body: SaveWritingDraft, request: Request, ctx: CtxDep
+) -> WritingDraftSaved:
     """Errors: 409 `writing_already_submitted`, `ppdt_picture_not_opened`,
     `writing_time_up` (the last save stands: submit now)."""
     _autosave_limit(request, ctx)
@@ -390,24 +391,24 @@ async def save_draft(
         _characters(body.characters),
         body.action,
     )
-    return DraftSaved.model_validate(data)
+    return WritingDraftSaved.model_validate(data)
 
 
 @router.post(
     "/attempts/{attempt_id}/submit",
-    response_model=AttemptDetail,
+    response_model=WritingAttemptDetail,
     responses=error_responses(401, 403, 404, 409, 422, 429),
     summary="Submit my attempt: the server counts the words and locks the text",
     dependencies=_WRITING,
 )
 async def submit_attempt(
-    attempt_id: UUID, request: Request, ctx: CtxDep, body: SubmitAttempt | None = None
-) -> AttemptDetail:
+    attempt_id: UUID, request: Request, ctx: CtxDep, body: SubmitWritingAttempt | None = None
+) -> WritingAttemptDetail:
     """Inside the time limit the text sent here is saved first. After it, what
     is sent is ignored and the last autosave is the answer. Submitting twice
     returns the same attempt."""
     _limit(request, ctx, "submit")
-    sent = body or SubmitAttempt()
+    sent = body or SubmitWritingAttempt()
     await ctx.db.fetchval(
         "select app.submit_writing_attempt($1, $2, $3::jsonb, $4)",
         attempt_id,
@@ -420,12 +421,12 @@ async def submit_attempt(
 
 @router.post(
     "/attempts/{attempt_id}/revision",
-    response_model=AttemptDetail,
+    response_model=WritingAttemptDetail,
     responses=error_responses(401, 403, 404, 409, 422, 429),
     summary="Start my one revision of a reviewed attempt",
     dependencies=_WRITING,
 )
-async def start_revision(attempt_id: UUID, request: Request, ctx: CtxDep) -> AttemptDetail:
+async def start_revision(attempt_id: UUID, request: Request, ctx: CtxDep) -> WritingAttemptDetail:
     """The revision starts with the text of the first attempt. Errors: 409
     `writing_review_first`, `writing_revision_used`."""
     _limit(request, ctx, "revise")
@@ -459,12 +460,12 @@ async def open_ppdt_picture(attempt_id: UUID, request: Request, ctx: CtxDep) -> 
 
 @router.post(
     "/prompts/{prompt_id}/picture-link",
-    response_model=PictureLink,
+    response_model=WritingPictureLink,
     responses=error_responses(401, 403, 404, 422),
     summary="Get a short-lived link to the picture of an essay or story prompt",
     dependencies=_WRITING,
 )
-async def create_picture_link(prompt_id: UUID, request: Request, ctx: CtxDep) -> PictureLink:
+async def create_picture_link(prompt_id: UUID, request: Request, ctx: CtxDep) -> WritingPictureLink:
     """Not for a PPDT: its picture opens once, through the attempt."""
     kind = await ctx.db.fetchval(
         "select kind::text from app.writing_prompts where id = $1 and image_key is not null",
@@ -475,14 +476,16 @@ async def create_picture_link(prompt_id: UUID, request: Request, ctx: CtxDep) ->
     url, expires_at = _media_link(
         request, ctx, prompt_id, request.app.state.settings.media_token_ttl_seconds
     )
-    return PictureLink(url=url, expires_at=expires_at)
+    return WritingPictureLink(url=url, expires_at=expires_at)
 
 
 @router.get(
     "/media",
-    status_code=307,
-    response_class=RedirectResponse,
-    responses=error_responses(401, 403, 404, 422, 503),
+    response_class=Response,
+    responses={
+        200: {"content": {"image/jpeg": {}, "image/png": {}, "image/webp": {}}},
+        **error_responses(401, 403, 404, 422, 503),
+    },
     summary="Open a prompt picture from a link",
     dependencies=[DeviceDep],
 )
@@ -490,12 +493,14 @@ async def open_picture(
     request: Request,
     ctx: CtxDep,
     token: Annotated[str, Query(min_length=20, max_length=600)],
-) -> RedirectResponse:
-    """Checks the link again, then redirects to storage with a URL that lasts under a minute.
+) -> Response:
+    """Checks the link again, then sends the picture itself.
 
     The database decides whether the caller may see this picture now: staff,
     a student the section is open to, and for a PPDT only just after their own
-    attempt's picture was released.
+    attempt's picture was released. The bytes come through the API (a picture
+    is at most 1 MB), so the browser is never given an address in file storage
+    that would go on working after the viewing time, and nothing is cached.
     """
     state = request.app.state
     try:
@@ -508,17 +513,25 @@ async def open_picture(
         raise forbidden("media_link_invalid", "This link has expired.")
 
     row = await ctx.db.fetchrow("select * from app.writing_picture($1)", grant.asset_id)
-    if row is None:
+    if row is None or row["content_type"] not in PICTURE_TYPES:
         raise not_found("Picture not found.")
     if state.storage is None:
         raise unavailable("storage_not_configured", "File storage is not set up yet.")
-    url = state.storage.presign_get(
-        row["storage_key"],
-        min(state.settings.storage_url_ttl_seconds, PPDT_STORAGE_URL_SECONDS),
-        row["original_name"],
-        row["content_type"],
+    try:
+        data = await state.storage.read_range(row["storage_key"], 0, PICTURE_MAX_BYTES)
+    except StorageMissingError as exc:
+        raise not_found("Picture not found.") from exc
+    except StorageError as exc:
+        raise unavailable("storage_unavailable", "The picture could not be opened.") from exc
+    return Response(
+        content=data,
+        media_type=row["content_type"],
+        headers={
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Disposition": "inline",
+        },
     )
-    return RedirectResponse(url, status_code=307, headers={"Cache-Control": "no-store"})
 
 
 # --- The AI review -------------------------------------------------------------------
@@ -526,12 +539,12 @@ async def open_picture(
 
 @router.post(
     "/attempts/{attempt_id}/review",
-    response_model=Review,
+    response_model=WritingReview,
     responses=error_responses(401, 403, 404, 409, 422, 429, 503),
     summary="Get the AI review of my submitted attempt (made once, then stored)",
     dependencies=_WRITING,
 )
-async def review_writing_attempt(attempt_id: UUID, request: Request, ctx: CtxDep) -> Review:
+async def review_writing_attempt(attempt_id: UUID, request: Request, ctx: CtxDep) -> WritingReview:
     """Asking again returns the stored review and uses no allowance.
 
     Errors: 409 `writing_not_submitted`, `ai_in_progress`; 422

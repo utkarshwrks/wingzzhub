@@ -57,7 +57,7 @@ class StartSession(PointOfView):
     topic_id: UUID
 
 
-class GdTopic(ResponseModel):
+class BrainstormTopic(ResponseModel):
     id: UUID
     title: str
     category: str
@@ -66,8 +66,8 @@ class GdTopic(ResponseModel):
     this_week: bool
 
 
-class GdTopicPage(ResponseModel):
-    items: list[GdTopic]
+class BrainstormTopicPage(ResponseModel):
+    items: list[BrainstormTopic]
     page: PageMeta
     sessions_this_week: int
     weekly_limit: int
@@ -75,7 +75,7 @@ class GdTopicPage(ResponseModel):
     bot_available: bool
 
 
-class Scored(ResponseModel):
+class GdScore(ResponseModel):
     score: int
     reasons: list[str]
 
@@ -89,8 +89,8 @@ class GdReview(ResponseModel):
     """An AI review. It can be wrong: the interface says so next to it."""
 
     kind: Literal["full", "follow_up"]
-    validity: Scored
-    effectiveness: Scored
+    validity: GdScore
+    effectiveness: GdScore
     # the student's own phrases that the trainer notes do not support
     check_these: list[str]
     # first turn
@@ -206,18 +206,18 @@ async def _review_pending_turn(request: Request, ctx: Ctx, session_id: UUID) -> 
 
 @router.get(
     "/topics",
-    response_model=GdTopicPage,
+    response_model=BrainstormTopicPage,
     responses=error_responses(401, 403, 422),
     summary="Published GD topics, this week's first, and my sessions left this week",
     dependencies=_GD,
 )
 async def list_gd_topics_for_me(
     request: Request, ctx: CtxDep, limit: LimitParam = 50, offset: OffsetParam = 0
-) -> GdTopicPage:
+) -> BrainstormTopicPage:
     """One round trip. Never the trainer notes."""
     data = await ctx.db.fetchval("select app.gd_topics_for_me($1, $2)", limit, offset)
-    return GdTopicPage(
-        items=[GdTopic.model_validate(item) for item in data["items"]],
+    return BrainstormTopicPage(
+        items=[BrainstormTopic.model_validate(item) for item in data["items"]],
         page=PageMeta(total=data["total"], limit=limit, offset=offset),
         sessions_this_week=data["sessions_this_week"],
         weekly_limit=data["weekly_limit"],

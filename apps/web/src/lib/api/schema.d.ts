@@ -4383,11 +4383,13 @@ export interface paths {
     };
     /**
      * Open a prompt picture from a link
-     * @description Checks the link again, then redirects to storage with a URL that lasts under a minute.
+     * @description Checks the link again, then sends the picture itself.
      *
      *     The database decides whether the caller may see this picture now: staff,
      *     a student the section is open to, and for a PPDT only just after their own
-     *     attempt's picture was released.
+     *     attempt's picture was released. The bytes come through the API (a picture
+     *     is at most 1 MB), so the browser is never given an address in file storage
+     *     that would go on working after the viewing time, and nothing is cached.
      */
     get: operations["open_picture"];
     put?: never;
@@ -5087,14 +5089,6 @@ export interface components {
        */
       upload_id: string;
     };
-    /** AttachPicture */
-    AttachPicture: {
-      /**
-       * Upload Id
-       * Format: uuid
-       */
-      upload_id: string;
-    };
     /** AttachUpload */
     AttachUpload: {
       /** Duration Seconds */
@@ -5107,103 +5101,13 @@ export interface components {
        */
       upload_id: string;
     };
-    /** Attempt */
-    Attempt: {
-      /** Action */
-      action: string;
-      /** Body */
-      body: string;
-      /** Characters */
-      characters: components["schemas"]["SeenCharacter"][];
-      clock: components["schemas"]["PpdtClock"] | null;
-      /** Closes At */
-      closes_at: string | null;
+    /** AttachWritingPicture */
+    AttachWritingPicture: {
       /**
-       * Id
+       * Upload Id
        * Format: uuid
        */
-      id: string;
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: "essay" | "story" | "ppdt";
-      /** Late */
-      late: boolean;
-      /** Picture Issued */
-      picture_issued: boolean;
-      /**
-       * Prompt Id
-       * Format: uuid
-       */
-      prompt_id: string;
-      /** Revision Of */
-      revision_of: string | null;
-      /** Saved At */
-      saved_at: string | null;
-      /**
-       * Server Now
-       * Format: date-time
-       */
-      server_now: string;
-      /**
-       * Started At
-       * Format: date-time
-       */
-      started_at: string;
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "draft" | "submitted";
-      /** Submitted At */
-      submitted_at: string | null;
-      /** Word Count */
-      word_count: number | null;
-    };
-    /** AttemptDetail */
-    AttemptDetail: {
-      /** Ai Review Available */
-      ai_review_available: boolean;
-      attempt: components["schemas"]["Attempt"];
-      /** Min Review Words */
-      min_review_words: number;
-      /** Model Answer */
-      model_answer: string | null;
-      prompt: components["schemas"]["AttemptPrompt"];
-      review: components["schemas"]["Review-Output"] | null;
-      /** Revision Id */
-      revision_id: string | null;
-    };
-    /** AttemptPrompt */
-    AttemptPrompt: {
-      /** Has Picture */
-      has_picture: boolean;
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Instructions */
-      instructions: string;
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: "essay" | "story" | "ppdt";
-      /**
-       * Level
-       * @enum {string}
-       */
-      level: "basic" | "intermediate" | "advanced";
-      /** Max Words */
-      max_words: number;
-      /** Min Words */
-      min_words: number;
-      /** Time Limit Minutes */
-      time_limit_minutes: number | null;
-      /** Title */
-      title: string;
+      upload_id: string;
     };
     /** AttemptResult */
     AttemptResult: {
@@ -5230,27 +5134,6 @@ export interface components {
       time_seconds: number;
       /** Total */
       total: number;
-    };
-    /** AttemptSummary */
-    AttemptSummary: {
-      /** Has Review */
-      has_review: boolean;
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Revision Id */
-      revision_id: string | null;
-      /** Revision Status */
-      revision_status: ("draft" | "submitted") | null;
-      /**
-       * Status
-       * @enum {string}
-       */
-      status: "draft" | "submitted";
-      /** Submitted At */
-      submitted_at: string | null;
     };
     /** AuditEntry */
     AuditEntry: {
@@ -5550,6 +5433,34 @@ export interface components {
        * @enum {string}
        */
       status: "booked" | "cancelled" | "completed" | "no_show";
+    };
+    /** BrainstormTopic */
+    BrainstormTopic: {
+      /** Background */
+      background: string;
+      /** Category */
+      category: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** This Week */
+      this_week: boolean;
+      /** Title */
+      title: string;
+    };
+    /** BrainstormTopicPage */
+    BrainstormTopicPage: {
+      /** Bot Available */
+      bot_available: boolean;
+      /** Items */
+      items: components["schemas"]["BrainstormTopic"][];
+      page: components["schemas"]["PageMeta"];
+      /** Sessions This Week */
+      sessions_this_week: number;
+      /** Weekly Limit */
+      weekly_limit: number;
     };
     /** BulkPasteIn */
     BulkPasteIn: {
@@ -6158,46 +6069,6 @@ export interface components {
       /** Title */
       title: string;
     };
-    /** CreatePrompt */
-    CreatePrompt: {
-      /** Instructions */
-      instructions: string;
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: "essay" | "story" | "ppdt";
-      /**
-       * Level
-       * @default basic
-       * @enum {string}
-       */
-      level: "basic" | "intermediate" | "advanced";
-      /**
-       * Max Words
-       * @default 300
-       */
-      max_words: number;
-      /**
-       * Min Words
-       * @default 150
-       */
-      min_words: number;
-      /**
-       * Model Answer
-       * @default
-       */
-      model_answer: string;
-      /**
-       * Reviewer Notes
-       * @default
-       */
-      reviewer_notes: string;
-      /** Time Limit Minutes */
-      time_limit_minutes?: number | null;
-      /** Title */
-      title: string;
-    };
     /**
      * CreateQuestion
      * @description One question added by hand. It is saved as a draft, whoever sends it.
@@ -6344,6 +6215,46 @@ export interface components {
       /** Word */
       word: string;
     };
+    /** CreateWritingPrompt */
+    CreateWritingPrompt: {
+      /** Instructions */
+      instructions: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "essay" | "story" | "ppdt";
+      /**
+       * Level
+       * @default basic
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /**
+       * Max Words
+       * @default 300
+       */
+      max_words: number;
+      /**
+       * Min Words
+       * @default 150
+       */
+      min_words: number;
+      /**
+       * Model Answer
+       * @default
+       */
+      model_answer: string;
+      /**
+       * Reviewer Notes
+       * @default
+       */
+      reviewer_notes: string;
+      /** Time Limit Minutes */
+      time_limit_minutes?: number | null;
+      /** Title */
+      title: string;
+    };
     /** Dashboard */
     Dashboard: {
       /**
@@ -6397,21 +6308,6 @@ export interface components {
        * @constant
        */
       ok: true;
-    };
-    /** DraftSaved */
-    DraftSaved: {
-      /** Closes At */
-      closes_at: string | null;
-      /**
-       * Saved At
-       * Format: date-time
-       */
-      saved_at: string;
-      /**
-       * Server Now
-       * Format: date-time
-       */
-      server_now: string;
     };
     /** EmbeddingState */
     EmbeddingState: {
@@ -6553,8 +6449,8 @@ export interface components {
     };
     /** ExtemporeFeedback */
     ExtemporeFeedback: {
-      clarity: components["schemas"]["app__modules__ai_practice__Scored"];
-      content: components["schemas"]["app__modules__ai_practice__Scored"];
+      clarity: components["schemas"]["Scored"];
+      content: components["schemas"]["Scored"];
       /** Corrections */
       corrections: components["schemas"]["Correction"][];
       /** Improvements */
@@ -6866,7 +6762,7 @@ export interface components {
       check_these: string[];
       /** Counter Arguments */
       counter_arguments?: string[];
-      effectiveness: components["schemas"]["app__modules__gd__Scored"];
+      effectiveness: components["schemas"]["GdScore"];
       /** Follow Up Question */
       follow_up_question?: string | null;
       /** Improved */
@@ -6886,7 +6782,14 @@ export interface components {
       still_missing?: string[];
       /** Strengths */
       strengths?: string[];
-      validity: components["schemas"]["app__modules__gd__Scored"];
+      validity: components["schemas"]["GdScore"];
+    };
+    /** GdScore */
+    GdScore: {
+      /** Reasons */
+      reasons: string[];
+      /** Score */
+      score: number;
     };
     /** GdSession */
     GdSession: {
@@ -6944,8 +6847,8 @@ export interface components {
       items: components["schemas"]["GdSessionCard"][];
       page: components["schemas"]["PageMeta"];
     };
-    /** GdTopic */
-    GdTopic: {
+    /** GdTopicPage */
+    GdTopicPage: {
       /** Background */
       background: string;
       /** Category */
@@ -6955,10 +6858,10 @@ export interface components {
        * Format: uuid
        */
       id: string;
-      /** This Week */
-      this_week: boolean;
       /** Title */
       title: string;
+      /** Weeks */
+      weeks: string[];
     };
     /** GdTurn */
     GdTurn: {
@@ -7124,13 +7027,13 @@ export interface components {
     /** InterviewFeedback */
     InterviewFeedback: {
       better_answer: components["schemas"]["BetterAnswer"];
-      clarity: components["schemas"]["app__modules__ai_practice__Scored"];
-      content: components["schemas"]["app__modules__ai_practice__Scored"];
+      clarity: components["schemas"]["Scored"];
+      content: components["schemas"]["Scored"];
       /** Improvements */
       improvements: string[];
       /** Strengths */
       strengths: string[];
-      structure: components["schemas"]["app__modules__ai_practice__Scored"];
+      structure: components["schemas"]["Scored"];
       /** Summary */
       summary: string;
     };
@@ -8235,16 +8138,6 @@ export interface components {
       /** Total Paid */
       total_paid: string;
     };
-    /** PictureLink */
-    PictureLink: {
-      /**
-       * Expires At
-       * Format: date-time
-       */
-      expires_at: string;
-      /** Url */
-      url: string;
-    };
     /** PointOfView */
     PointOfView: {
       /** Point */
@@ -8472,45 +8365,6 @@ export interface components {
       percent: number;
       /** Total Lessons */
       total_lessons: number;
-    };
-    /** PromptCard */
-    PromptCard: {
-      attempt: components["schemas"]["AttemptSummary"] | null;
-      /** Has Picture */
-      has_picture: boolean;
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Instructions */
-      instructions: string;
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: "essay" | "story" | "ppdt";
-      /**
-       * Level
-       * @enum {string}
-       */
-      level: "basic" | "intermediate" | "advanced";
-      /** Max Words */
-      max_words: number;
-      /** Min Words */
-      min_words: number;
-      /** Time Limit Minutes */
-      time_limit_minutes: number | null;
-      /** Title */
-      title: string;
-    };
-    /** PromptPage */
-    PromptPage: {
-      /** Ai Review Available */
-      ai_review_available: boolean;
-      /** Items */
-      items: components["schemas"]["PromptCard"][];
-      page: components["schemas"]["PageMeta"];
     };
     /** ProviderUsage */
     ProviderUsage: {
@@ -9397,7 +9251,7 @@ export interface components {
      * Review
      * @description Approve, reject or send back to draft. All of the ids, or none.
      */
-    "Review-Input": {
+    Review: {
       /** Ids */
       ids: string[];
       /** Note */
@@ -9407,29 +9261,6 @@ export interface components {
        * @enum {string}
        */
       status: "draft" | "approved" | "rejected";
-    };
-    /**
-     * Review
-     * @description An AI review. It can be wrong: the interface says so next to it.
-     */
-    "Review-Output": {
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /** Improvements */
-      improvements: components["schemas"]["Improvement"][];
-      /** Scores */
-      scores: {
-        [key: string]: components["schemas"]["Score"];
-      };
-      /** Strengths */
-      strengths: string[];
-      /** Summary */
-      summary: string;
-      /** Vocabulary */
-      vocabulary: components["schemas"]["VocabularySuggestion"][];
     };
     /** ReviewItem */
     ReviewItem: {
@@ -9618,15 +9449,6 @@ export interface components {
       /** Word Ids */
       word_ids?: string[];
     };
-    /** SaveDraft */
-    SaveDraft: {
-      /** Action */
-      action?: string | null;
-      /** Body */
-      body: string;
-      /** Characters */
-      characters?: components["schemas"]["Character"][] | null;
-    };
     /** SavePosition */
     SavePosition: {
       /** Position Seconds */
@@ -9642,6 +9464,15 @@ export interface components {
       parajumble?: components["schemas"]["ParajumbleQuestionIn"][];
       /** Rc */
       rc?: components["schemas"]["RcQuestionIn"][];
+    };
+    /** SaveWritingDraft */
+    SaveWritingDraft: {
+      /** Action */
+      action?: string | null;
+      /** Body */
+      body: string;
+      /** Characters */
+      characters?: components["schemas"]["Character"][] | null;
     };
     /** SavedAnswer */
     SavedAnswer: {
@@ -9665,6 +9496,13 @@ export interface components {
     };
     /** Score */
     Score: {
+      /** Comment */
+      comment: string;
+      /** Score */
+      score: number;
+    };
+    /** Scored */
+    Scored: {
       /** Comment */
       comment: string;
       /** Score */
@@ -10251,16 +10089,6 @@ export interface components {
       items: components["schemas"]["StaffGdTopic"][];
       page: components["schemas"]["PageMeta"];
     };
-    /** StaffPictureLink */
-    StaffPictureLink: {
-      /**
-       * Expires At
-       * Format: date-time
-       */
-      expires_at: string;
-      /** Url */
-      url: string;
-    };
     /** StaffPracticeQuestion */
     StaffPracticeQuestion: {
       /** Correct Index */
@@ -10471,68 +10299,6 @@ export interface components {
     StaffPresentationTopicPage: {
       /** Items */
       items: components["schemas"]["StaffPresentationTopic"][];
-      page: components["schemas"]["PageMeta"];
-    };
-    /** StaffPrompt */
-    StaffPrompt: {
-      /** Attempts */
-      attempts: number;
-      /** Average Score */
-      average_score: number | null;
-      /**
-       * Created At
-       * Format: date-time
-       */
-      created_at: string;
-      /** Has Picture */
-      has_picture: boolean;
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Instructions */
-      instructions: string;
-      /** Is Published */
-      is_published: boolean;
-      /**
-       * Kind
-       * @enum {string}
-       */
-      kind: "essay" | "story" | "ppdt";
-      /**
-       * Level
-       * @enum {string}
-       */
-      level: "basic" | "intermediate" | "advanced";
-      /** Max Words */
-      max_words: number;
-      /** Min Words */
-      min_words: number;
-      /** Model Answer */
-      model_answer: string;
-      /** Picture Name */
-      picture_name: string | null;
-      /** Reviewer Notes */
-      reviewer_notes: string;
-      /** Reviews */
-      reviews: number;
-      /** Submitted */
-      submitted: number;
-      /** Time Limit Minutes */
-      time_limit_minutes: number | null;
-      /** Title */
-      title: string;
-      /**
-       * Updated At
-       * Format: date-time
-       */
-      updated_at: string;
-    };
-    /** StaffPromptPage */
-    StaffPromptPage: {
-      /** Items */
-      items: components["schemas"]["StaffPrompt"][];
       page: components["schemas"]["PageMeta"];
     };
     /** StaffQuestion */
@@ -10763,6 +10529,78 @@ export interface components {
       page: components["schemas"]["PageMeta"];
       /** Published Total */
       published_total: number;
+    };
+    /** StaffWritingPictureLink */
+    StaffWritingPictureLink: {
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /** Url */
+      url: string;
+    };
+    /** StaffWritingPrompt */
+    StaffWritingPrompt: {
+      /** Attempts */
+      attempts: number;
+      /** Average Score */
+      average_score: number | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Has Picture */
+      has_picture: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Instructions */
+      instructions: string;
+      /** Is Published */
+      is_published: boolean;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "essay" | "story" | "ppdt";
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Max Words */
+      max_words: number;
+      /** Min Words */
+      min_words: number;
+      /** Model Answer */
+      model_answer: string;
+      /** Picture Name */
+      picture_name: string | null;
+      /** Reviewer Notes */
+      reviewer_notes: string;
+      /** Reviews */
+      reviews: number;
+      /** Submitted */
+      submitted: number;
+      /** Time Limit Minutes */
+      time_limit_minutes: number | null;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** StaffWritingPromptPage */
+    StaffWritingPromptPage: {
+      /** Items */
+      items: components["schemas"]["StaffWritingPrompt"][];
+      page: components["schemas"]["PageMeta"];
     };
     /** StartExtempore */
     StartExtempore: {
@@ -11026,18 +10864,6 @@ export interface components {
       /** Total Paid */
       total_paid: string;
     };
-    /**
-     * SubmitAttempt
-     * @description The text on screen when Submit was pressed. Leave empty to submit the last save.
-     */
-    SubmitAttempt: {
-      /** Action */
-      action?: string | null;
-      /** Body */
-      body?: string | null;
-      /** Characters */
-      characters?: components["schemas"]["Character"][] | null;
-    };
     /** SubmitLinkedIn */
     SubmitLinkedIn: {
       /** Course Id */
@@ -11079,6 +10905,18 @@ export interface components {
       answers: {
         [key: string]: number | string;
       };
+    };
+    /**
+     * SubmitWritingAttempt
+     * @description The text on screen when Submit was pressed. Leave empty to submit the last save.
+     */
+    SubmitWritingAttempt: {
+      /** Action */
+      action?: string | null;
+      /** Body */
+      body?: string | null;
+      /** Characters */
+      characters?: components["schemas"]["Character"][] | null;
     };
     /** SummaryCompany */
     SummaryCompany: {
@@ -11553,32 +11391,6 @@ export interface components {
       title?: string | null;
     };
     /**
-     * UpdatePrompt
-     * @description Only the fields that are sent change. The kind cannot change once there are attempts.
-     */
-    UpdatePrompt: {
-      /** Instructions */
-      instructions?: string | null;
-      /** Is Published */
-      is_published?: boolean | null;
-      /** Kind */
-      kind?: ("essay" | "story" | "ppdt") | null;
-      /** Level */
-      level?: ("basic" | "intermediate" | "advanced") | null;
-      /** Max Words */
-      max_words?: number | null;
-      /** Min Words */
-      min_words?: number | null;
-      /** Model Answer */
-      model_answer?: string | null;
-      /** Reviewer Notes */
-      reviewer_notes?: string | null;
-      /** Time Limit Minutes */
-      time_limit_minutes?: number | null;
-      /** Title */
-      title?: string | null;
-    };
-    /**
      * UpdateQuestion
      * @description Only the fields that are sent change.
      *
@@ -11718,6 +11530,32 @@ export interface components {
         ("noun" | "verb" | "adjective" | "adverb" | "phrase" | "idiom" | "other") | null;
       /** Word */
       word?: string | null;
+    };
+    /**
+     * UpdateWritingPrompt
+     * @description Only the fields that are sent change. The kind cannot change once there are attempts.
+     */
+    UpdateWritingPrompt: {
+      /** Instructions */
+      instructions?: string | null;
+      /** Is Published */
+      is_published?: boolean | null;
+      /** Kind */
+      kind?: ("essay" | "story" | "ppdt") | null;
+      /** Level */
+      level?: ("basic" | "intermediate" | "advanced") | null;
+      /** Max Words */
+      max_words?: number | null;
+      /** Min Words */
+      min_words?: number | null;
+      /** Model Answer */
+      model_answer?: string | null;
+      /** Reviewer Notes */
+      reviewer_notes?: string | null;
+      /** Time Limit Minutes */
+      time_limit_minutes?: number | null;
+      /** Title */
+      title?: string | null;
     };
     /** UploadCompleted */
     UploadCompleted: {
@@ -11931,53 +11769,217 @@ export interface components {
       /** Feedback */
       feedback: string;
     };
-    /**
-     * NoBody
-     * @description These actions take no input. Anything sent is rejected.
-     */
-    app__modules__ai_practice__NoBody: Record<string, never>;
-    /** Scored */
-    app__modules__ai_practice__Scored: {
-      /** Comment */
-      comment: string;
-      /** Score */
-      score: number;
-    };
-    /** GdTopicPage */
-    app__modules__gd__GdTopicPage: {
-      /** Bot Available */
-      bot_available: boolean;
-      /** Items */
-      items: components["schemas"]["GdTopic"][];
-      page: components["schemas"]["PageMeta"];
-      /** Sessions This Week */
-      sessions_this_week: number;
-      /** Weekly Limit */
-      weekly_limit: number;
-    };
-    /** Scored */
-    app__modules__gd__Scored: {
-      /** Reasons */
-      reasons: string[];
-      /** Score */
-      score: number;
-    };
-    /** GdTopicPage */
-    app__modules__notice_board__GdTopicPage: {
-      /** Background */
-      background: string;
-      /** Category */
-      category: string;
+    /** WritingAttempt */
+    WritingAttempt: {
+      /** Action */
+      action: string;
+      /** Body */
+      body: string;
+      /** Characters */
+      characters: components["schemas"]["SeenCharacter"][];
+      clock: components["schemas"]["PpdtClock"] | null;
+      /** Closes At */
+      closes_at: string | null;
       /**
        * Id
        * Format: uuid
        */
       id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "essay" | "story" | "ppdt";
+      /** Late */
+      late: boolean;
+      /** Picture Issued */
+      picture_issued: boolean;
+      /**
+       * Prompt Id
+       * Format: uuid
+       */
+      prompt_id: string;
+      /** Revision Of */
+      revision_of: string | null;
+      /** Saved At */
+      saved_at: string | null;
+      /**
+       * Server Now
+       * Format: date-time
+       */
+      server_now: string;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "draft" | "submitted";
+      /** Submitted At */
+      submitted_at: string | null;
+      /** Word Count */
+      word_count: number | null;
+    };
+    /** WritingAttemptDetail */
+    WritingAttemptDetail: {
+      /** Ai Review Available */
+      ai_review_available: boolean;
+      attempt: components["schemas"]["WritingAttempt"];
+      /** Min Review Words */
+      min_review_words: number;
+      /** Model Answer */
+      model_answer: string | null;
+      prompt: components["schemas"]["WritingAttemptPrompt"];
+      review: components["schemas"]["WritingReview"] | null;
+      /** Revision Id */
+      revision_id: string | null;
+    };
+    /** WritingAttemptPrompt */
+    WritingAttemptPrompt: {
+      /** Has Picture */
+      has_picture: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Instructions */
+      instructions: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "essay" | "story" | "ppdt";
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Max Words */
+      max_words: number;
+      /** Min Words */
+      min_words: number;
+      /** Time Limit Minutes */
+      time_limit_minutes: number | null;
       /** Title */
       title: string;
-      /** Weeks */
-      weeks: string[];
     };
+    /** WritingAttemptSummary */
+    WritingAttemptSummary: {
+      /** Has Review */
+      has_review: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Revision Id */
+      revision_id: string | null;
+      /** Revision Status */
+      revision_status: ("draft" | "submitted") | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "draft" | "submitted";
+      /** Submitted At */
+      submitted_at: string | null;
+    };
+    /** WritingDraftSaved */
+    WritingDraftSaved: {
+      /** Closes At */
+      closes_at: string | null;
+      /**
+       * Saved At
+       * Format: date-time
+       */
+      saved_at: string;
+      /**
+       * Server Now
+       * Format: date-time
+       */
+      server_now: string;
+    };
+    /** WritingPictureLink */
+    WritingPictureLink: {
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /** Url */
+      url: string;
+    };
+    /** WritingPromptCard */
+    WritingPromptCard: {
+      attempt: components["schemas"]["WritingAttemptSummary"] | null;
+      /** Has Picture */
+      has_picture: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Instructions */
+      instructions: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "essay" | "story" | "ppdt";
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Max Words */
+      max_words: number;
+      /** Min Words */
+      min_words: number;
+      /** Time Limit Minutes */
+      time_limit_minutes: number | null;
+      /** Title */
+      title: string;
+    };
+    /** WritingPromptPage */
+    WritingPromptPage: {
+      /** Ai Review Available */
+      ai_review_available: boolean;
+      /** Items */
+      items: components["schemas"]["WritingPromptCard"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /**
+     * WritingReview
+     * @description An AI review. It can be wrong: the interface says so next to it.
+     */
+    WritingReview: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Improvements */
+      improvements: components["schemas"]["Improvement"][];
+      /** Scores */
+      scores: {
+        [key: string]: components["schemas"]["Score"];
+      };
+      /** Strengths */
+      strengths: string[];
+      /** Summary */
+      summary: string;
+      /** Vocabulary */
+      vocabulary: components["schemas"]["VocabularySuggestion"][];
+    };
+    /**
+     * NoBody
+     * @description These actions take no input. Anything sent is rejected.
+     */
+    app__modules__ai_practice__NoBody: Record<string, never>;
     /**
      * NoBody
      * @description Starting takes no input. Anything sent (a time, a score) is rejected.
@@ -19829,7 +19831,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["app__modules__gd__GdTopicPage"];
+          "application/json": components["schemas"]["BrainstormTopicPage"];
         };
       };
       /** @description Unauthorized */
@@ -21474,7 +21476,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["app__modules__notice_board__GdTopicPage"];
+          "application/json": components["schemas"]["GdTopicPage"];
         };
       };
       /** @description Unauthorized */
@@ -25225,7 +25227,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["Review-Input"];
+        "application/json": components["schemas"]["Review"];
       };
     };
     responses: {
@@ -25579,7 +25581,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["Review-Input"];
+        "application/json": components["schemas"]["Review"];
       };
     };
     responses: {
@@ -25814,7 +25816,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["Review-Input"];
+        "application/json": components["schemas"]["Review"];
       };
     };
     responses: {
@@ -27311,7 +27313,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["StaffPromptPage"];
+          "application/json": components["schemas"]["StaffWritingPromptPage"];
         };
       };
       /** @description Unauthorized */
@@ -27352,7 +27354,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["CreatePrompt"];
+        "application/json": components["schemas"]["CreateWritingPrompt"];
       };
     };
     responses: {
@@ -27362,7 +27364,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["StaffPrompt"];
+          "application/json": components["schemas"]["StaffWritingPrompt"];
         };
       };
       /** @description Unauthorized */
@@ -27411,7 +27413,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["StaffPrompt"];
+          "application/json": components["schemas"]["StaffWritingPrompt"];
         };
       };
       /** @description Unauthorized */
@@ -27528,7 +27530,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["UpdatePrompt"];
+        "application/json": components["schemas"]["UpdateWritingPrompt"];
       };
     };
     responses: {
@@ -27538,7 +27540,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["StaffPrompt"];
+          "application/json": components["schemas"]["StaffWritingPrompt"];
         };
       };
       /** @description Unauthorized */
@@ -27599,7 +27601,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["AttachPicture"];
+        "application/json": components["schemas"]["AttachWritingPicture"];
       };
     };
     responses: {
@@ -27609,7 +27611,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["StaffPrompt"];
+          "application/json": components["schemas"]["StaffWritingPrompt"];
         };
       };
       /** @description Unauthorized */
@@ -27676,7 +27678,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["StaffPrompt"];
+          "application/json": components["schemas"]["StaffWritingPrompt"];
         };
       };
       /** @description Unauthorized */
@@ -27743,7 +27745,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["StaffPictureLink"];
+          "application/json": components["schemas"]["StaffWritingPictureLink"];
         };
       };
       /** @description Unauthorized */
@@ -28234,7 +28236,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["AttemptDetail"];
+          "application/json": components["schemas"]["WritingAttemptDetail"];
         };
       };
       /** @description Unauthorized */
@@ -28288,7 +28290,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["SaveDraft"];
+        "application/json": components["schemas"]["SaveWritingDraft"];
       };
     };
     responses: {
@@ -28298,7 +28300,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["DraftSaved"];
+          "application/json": components["schemas"]["WritingDraftSaved"];
         };
       };
       /** @description Unauthorized */
@@ -28454,7 +28456,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["Review-Output"];
+          "application/json": components["schemas"]["WritingReview"];
         };
       };
       /** @description Unauthorized */
@@ -28541,7 +28543,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["AttemptDetail"];
+          "application/json": components["schemas"]["WritingAttemptDetail"];
         };
       };
       /** @description Unauthorized */
@@ -28613,7 +28615,7 @@ export interface operations {
     };
     requestBody?: {
       content: {
-        "application/json": components["schemas"]["SubmitAttempt"] | null;
+        "application/json": components["schemas"]["SubmitWritingAttempt"] | null;
       };
     };
     responses: {
@@ -28623,7 +28625,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["AttemptDetail"];
+          "application/json": components["schemas"]["WritingAttemptDetail"];
         };
       };
       /** @description Unauthorized */
@@ -28696,11 +28698,15 @@ export interface operations {
     requestBody?: never;
     responses: {
       /** @description Successful Response */
-      307: {
+      200: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          "image/jpeg": unknown;
+          "image/png": unknown;
+          "image/webp": unknown;
+        };
       };
       /** @description Unauthorized */
       401: {
@@ -28772,7 +28778,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["PromptPage"];
+          "application/json": components["schemas"]["WritingPromptPage"];
         };
       };
       /** @description Unauthorized */
@@ -28823,7 +28829,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["AttemptDetail"];
+          "application/json": components["schemas"]["WritingAttemptDetail"];
         };
       };
       /** @description Unauthorized */
@@ -28892,7 +28898,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["PictureLink"];
+          "application/json": components["schemas"]["WritingPictureLink"];
         };
       };
       /** @description Unauthorized */

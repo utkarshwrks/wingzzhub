@@ -1544,21 +1544,6 @@
         "title": "AttachDocument",
         "type": "object"
       },
-      "AttachPicture": {
-        "additionalProperties": false,
-        "properties": {
-          "upload_id": {
-            "format": "uuid",
-            "title": "Upload Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "upload_id"
-        ],
-        "title": "AttachPicture",
-        "type": "object"
-      },
       "AttachUpload": {
         "additionalProperties": false,
         "properties": {
@@ -1594,291 +1579,19 @@
         "title": "AttachUpload",
         "type": "object"
       },
-      "Attempt": {
+      "AttachWritingPicture": {
+        "additionalProperties": false,
         "properties": {
-          "action": {
-            "title": "Action",
-            "type": "string"
-          },
-          "body": {
-            "title": "Body",
-            "type": "string"
-          },
-          "characters": {
-            "items": {
-              "$ref": "#/components/schemas/SeenCharacter"
-            },
-            "title": "Characters",
-            "type": "array"
-          },
-          "clock": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/PpdtClock"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "closes_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closes At"
-          },
-          "id": {
+          "upload_id": {
             "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "kind": {
-            "enum": [
-              "essay",
-              "story",
-              "ppdt"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "late": {
-            "title": "Late",
-            "type": "boolean"
-          },
-          "picture_issued": {
-            "title": "Picture Issued",
-            "type": "boolean"
-          },
-          "prompt_id": {
-            "format": "uuid",
-            "title": "Prompt Id",
-            "type": "string"
-          },
-          "revision_of": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Revision Of"
-          },
-          "saved_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Saved At"
-          },
-          "server_now": {
-            "format": "date-time",
-            "title": "Server Now",
-            "type": "string"
-          },
-          "started_at": {
-            "format": "date-time",
-            "title": "Started At",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "draft",
-              "submitted"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "submitted_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Submitted At"
-          },
-          "word_count": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Word Count"
-          }
-        },
-        "required": [
-          "id",
-          "prompt_id",
-          "kind",
-          "status",
-          "body",
-          "characters",
-          "action",
-          "word_count",
-          "started_at",
-          "saved_at",
-          "submitted_at",
-          "late",
-          "revision_of",
-          "picture_issued",
-          "clock",
-          "closes_at",
-          "server_now"
-        ],
-        "title": "Attempt",
-        "type": "object"
-      },
-      "AttemptDetail": {
-        "properties": {
-          "ai_review_available": {
-            "title": "Ai Review Available",
-            "type": "boolean"
-          },
-          "attempt": {
-            "$ref": "#/components/schemas/Attempt"
-          },
-          "min_review_words": {
-            "title": "Min Review Words",
-            "type": "integer"
-          },
-          "model_answer": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model Answer"
-          },
-          "prompt": {
-            "$ref": "#/components/schemas/AttemptPrompt"
-          },
-          "review": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Review-Output"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "revision_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Revision Id"
-          }
-        },
-        "required": [
-          "attempt",
-          "prompt",
-          "review",
-          "model_answer",
-          "revision_id",
-          "min_review_words",
-          "ai_review_available"
-        ],
-        "title": "AttemptDetail",
-        "type": "object"
-      },
-      "AttemptPrompt": {
-        "properties": {
-          "has_picture": {
-            "title": "Has Picture",
-            "type": "boolean"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "instructions": {
-            "title": "Instructions",
-            "type": "string"
-          },
-          "kind": {
-            "enum": [
-              "essay",
-              "story",
-              "ppdt"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "level": {
-            "enum": [
-              "basic",
-              "intermediate",
-              "advanced"
-            ],
-            "title": "Level",
-            "type": "string"
-          },
-          "max_words": {
-            "title": "Max Words",
-            "type": "integer"
-          },
-          "min_words": {
-            "title": "Min Words",
-            "type": "integer"
-          },
-          "time_limit_minutes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time Limit Minutes"
-          },
-          "title": {
-            "title": "Title",
+            "title": "Upload Id",
             "type": "string"
           }
         },
         "required": [
-          "id",
-          "kind",
-          "title",
-          "instructions",
-          "min_words",
-          "max_words",
-          "time_limit_minutes",
-          "level",
-          "has_picture"
+          "upload_id"
         ],
-        "title": "AttemptPrompt",
+        "title": "AttachWritingPicture",
         "type": "object"
       },
       "AttemptResult": {
@@ -1925,76 +1638,6 @@
           "auto_submitted"
         ],
         "title": "AttemptResult",
-        "type": "object"
-      },
-      "AttemptSummary": {
-        "properties": {
-          "has_review": {
-            "title": "Has Review",
-            "type": "boolean"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "revision_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Revision Id"
-          },
-          "revision_status": {
-            "anyOf": [
-              {
-                "enum": [
-                  "draft",
-                  "submitted"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Revision Status"
-          },
-          "status": {
-            "enum": [
-              "draft",
-              "submitted"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "submitted_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Submitted At"
-          }
-        },
-        "required": [
-          "id",
-          "status",
-          "submitted_at",
-          "has_review",
-          "revision_id",
-          "revision_status"
-        ],
-        "title": "AttemptSummary",
         "type": "object"
       },
       "AuditEntry": {
@@ -2791,6 +2434,75 @@
           "cancelled_at"
         ],
         "title": "BookingState",
+        "type": "object"
+      },
+      "BrainstormTopic": {
+        "properties": {
+          "background": {
+            "title": "Background",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "this_week": {
+            "title": "This Week",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "background",
+          "this_week"
+        ],
+        "title": "BrainstormTopic",
+        "type": "object"
+      },
+      "BrainstormTopicPage": {
+        "properties": {
+          "bot_available": {
+            "title": "Bot Available",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BrainstormTopic"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "sessions_this_week": {
+            "title": "Sessions This Week",
+            "type": "integer"
+          },
+          "weekly_limit": {
+            "title": "Weekly Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "sessions_this_week",
+          "weekly_limit",
+          "bot_available"
+        ],
+        "title": "BrainstormTopicPage",
         "type": "object"
       },
       "BulkPasteIn": {
@@ -4532,90 +4244,6 @@
         "title": "CreatePresentationTopic",
         "type": "object"
       },
-      "CreatePrompt": {
-        "additionalProperties": false,
-        "properties": {
-          "instructions": {
-            "maxLength": 2000,
-            "minLength": 1,
-            "title": "Instructions",
-            "type": "string"
-          },
-          "kind": {
-            "enum": [
-              "essay",
-              "story",
-              "ppdt"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "level": {
-            "default": "basic",
-            "enum": [
-              "basic",
-              "intermediate",
-              "advanced"
-            ],
-            "title": "Level",
-            "type": "string"
-          },
-          "max_words": {
-            "default": 300,
-            "maximum": 1500.0,
-            "minimum": 1.0,
-            "title": "Max Words",
-            "type": "integer"
-          },
-          "min_words": {
-            "default": 150,
-            "maximum": 1500.0,
-            "minimum": 1.0,
-            "title": "Min Words",
-            "type": "integer"
-          },
-          "model_answer": {
-            "default": "",
-            "maxLength": 6000,
-            "minLength": 0,
-            "title": "Model Answer",
-            "type": "string"
-          },
-          "reviewer_notes": {
-            "default": "",
-            "maxLength": 4000,
-            "minLength": 0,
-            "title": "Reviewer Notes",
-            "type": "string"
-          },
-          "time_limit_minutes": {
-            "anyOf": [
-              {
-                "maximum": 180.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time Limit Minutes"
-          },
-          "title": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "title",
-          "instructions"
-        ],
-        "title": "CreatePrompt",
-        "type": "object"
-      },
       "CreateQuestion": {
         "additionalProperties": false,
         "description": "One question added by hand. It is saved as a draft, whoever sends it.\n\n`options` left out or null: an open question (HR, essay, coding), with no\n`correct_index`. The source link is required: a question that cannot be\ntraced is not stored.",
@@ -5001,6 +4629,90 @@
         "title": "CreateWord",
         "type": "object"
       },
+      "CreateWritingPrompt": {
+        "additionalProperties": false,
+        "properties": {
+          "instructions": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Instructions",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "essay",
+              "story",
+              "ppdt"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "default": "basic",
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "max_words": {
+            "default": 300,
+            "maximum": 1500.0,
+            "minimum": 1.0,
+            "title": "Max Words",
+            "type": "integer"
+          },
+          "min_words": {
+            "default": 150,
+            "maximum": 1500.0,
+            "minimum": 1.0,
+            "title": "Min Words",
+            "type": "integer"
+          },
+          "model_answer": {
+            "default": "",
+            "maxLength": 6000,
+            "minLength": 0,
+            "title": "Model Answer",
+            "type": "string"
+          },
+          "reviewer_notes": {
+            "default": "",
+            "maxLength": 4000,
+            "minLength": 0,
+            "title": "Reviewer Notes",
+            "type": "string"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "instructions"
+        ],
+        "title": "CreateWritingPrompt",
+        "type": "object"
+      },
       "Dashboard": {
         "properties": {
           "activity": {
@@ -5105,39 +4817,6 @@
           }
         },
         "title": "Done",
-        "type": "object"
-      },
-      "DraftSaved": {
-        "properties": {
-          "closes_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Closes At"
-          },
-          "saved_at": {
-            "format": "date-time",
-            "title": "Saved At",
-            "type": "string"
-          },
-          "server_now": {
-            "format": "date-time",
-            "title": "Server Now",
-            "type": "string"
-          }
-        },
-        "required": [
-          "saved_at",
-          "closes_at",
-          "server_now"
-        ],
-        "title": "DraftSaved",
         "type": "object"
       },
       "EmbeddingState": {
@@ -5546,10 +5225,10 @@
       "ExtemporeFeedback": {
         "properties": {
           "clarity": {
-            "$ref": "#/components/schemas/app__modules__ai_practice__Scored"
+            "$ref": "#/components/schemas/Scored"
           },
           "content": {
-            "$ref": "#/components/schemas/app__modules__ai_practice__Scored"
+            "$ref": "#/components/schemas/Scored"
           },
           "corrections": {
             "items": {
@@ -6304,7 +5983,7 @@
             "type": "array"
           },
           "effectiveness": {
-            "$ref": "#/components/schemas/app__modules__gd__Scored"
+            "$ref": "#/components/schemas/GdScore"
           },
           "follow_up_question": {
             "anyOf": [
@@ -6376,7 +6055,7 @@
             "type": "array"
           },
           "validity": {
-            "$ref": "#/components/schemas/app__modules__gd__Scored"
+            "$ref": "#/components/schemas/GdScore"
           }
         },
         "required": [
@@ -6386,6 +6065,27 @@
           "check_these"
         ],
         "title": "GdReview",
+        "type": "object"
+      },
+      "GdScore": {
+        "properties": {
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score",
+          "reasons"
+        ],
+        "title": "GdScore",
         "type": "object"
       },
       "GdSession": {
@@ -6541,7 +6241,7 @@
         "title": "GdSessionPage",
         "type": "object"
       },
-      "GdTopic": {
+      "GdTopicPage": {
         "properties": {
           "background": {
             "title": "Background",
@@ -6556,13 +6256,17 @@
             "title": "Id",
             "type": "string"
           },
-          "this_week": {
-            "title": "This Week",
-            "type": "boolean"
-          },
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "weeks": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Weeks",
+            "type": "array"
           }
         },
         "required": [
@@ -6570,9 +6274,9 @@
           "title",
           "category",
           "background",
-          "this_week"
+          "weeks"
         ],
-        "title": "GdTopic",
+        "title": "GdTopicPage",
         "type": "object"
       },
       "GdTurn": {
@@ -7003,10 +6707,10 @@
             "$ref": "#/components/schemas/BetterAnswer"
           },
           "clarity": {
-            "$ref": "#/components/schemas/app__modules__ai_practice__Scored"
+            "$ref": "#/components/schemas/Scored"
           },
           "content": {
-            "$ref": "#/components/schemas/app__modules__ai_practice__Scored"
+            "$ref": "#/components/schemas/Scored"
           },
           "improvements": {
             "items": {
@@ -7023,7 +6727,7 @@
             "type": "array"
           },
           "structure": {
-            "$ref": "#/components/schemas/app__modules__ai_practice__Scored"
+            "$ref": "#/components/schemas/Scored"
           },
           "summary": {
             "title": "Summary",
@@ -9935,25 +9639,6 @@
         "title": "PendingDue",
         "type": "object"
       },
-      "PictureLink": {
-        "properties": {
-          "expires_at": {
-            "format": "date-time",
-            "title": "Expires At",
-            "type": "string"
-          },
-          "url": {
-            "title": "Url",
-            "type": "string"
-          }
-        },
-        "required": [
-          "url",
-          "expires_at"
-        ],
-        "title": "PictureLink",
-        "type": "object"
-      },
       "PointOfView": {
         "additionalProperties": false,
         "properties": {
@@ -10534,113 +10219,6 @@
           "percent"
         ],
         "title": "Progress",
-        "type": "object"
-      },
-      "PromptCard": {
-        "properties": {
-          "attempt": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/AttemptSummary"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "has_picture": {
-            "title": "Has Picture",
-            "type": "boolean"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "instructions": {
-            "title": "Instructions",
-            "type": "string"
-          },
-          "kind": {
-            "enum": [
-              "essay",
-              "story",
-              "ppdt"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "level": {
-            "enum": [
-              "basic",
-              "intermediate",
-              "advanced"
-            ],
-            "title": "Level",
-            "type": "string"
-          },
-          "max_words": {
-            "title": "Max Words",
-            "type": "integer"
-          },
-          "min_words": {
-            "title": "Min Words",
-            "type": "integer"
-          },
-          "time_limit_minutes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time Limit Minutes"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "title",
-          "instructions",
-          "min_words",
-          "max_words",
-          "time_limit_minutes",
-          "level",
-          "has_picture",
-          "attempt"
-        ],
-        "title": "PromptCard",
-        "type": "object"
-      },
-      "PromptPage": {
-        "properties": {
-          "ai_review_available": {
-            "title": "Ai Review Available",
-            "type": "boolean"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/PromptCard"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "page": {
-            "$ref": "#/components/schemas/PageMeta"
-          }
-        },
-        "required": [
-          "items",
-          "page",
-          "ai_review_available"
-        ],
-        "title": "PromptPage",
         "type": "object"
       },
       "ProviderUsage": {
@@ -13150,7 +12728,7 @@
         "title": "ResultRow",
         "type": "object"
       },
-      "Review-Input": {
+      "Review": {
         "additionalProperties": false,
         "description": "Approve, reject or send back to draft. All of the ids, or none.",
         "properties": {
@@ -13189,58 +12767,6 @@
         "required": [
           "ids",
           "status"
-        ],
-        "title": "Review",
-        "type": "object"
-      },
-      "Review-Output": {
-        "description": "An AI review. It can be wrong: the interface says so next to it.",
-        "properties": {
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "improvements": {
-            "items": {
-              "$ref": "#/components/schemas/Improvement"
-            },
-            "title": "Improvements",
-            "type": "array"
-          },
-          "scores": {
-            "additionalProperties": {
-              "$ref": "#/components/schemas/Score"
-            },
-            "title": "Scores",
-            "type": "object"
-          },
-          "strengths": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Strengths",
-            "type": "array"
-          },
-          "summary": {
-            "title": "Summary",
-            "type": "string"
-          },
-          "vocabulary": {
-            "items": {
-              "$ref": "#/components/schemas/VocabularySuggestion"
-            },
-            "title": "Vocabulary",
-            "type": "array"
-          }
-        },
-        "required": [
-          "scores",
-          "strengths",
-          "improvements",
-          "vocabulary",
-          "summary",
-          "created_at"
         ],
         "title": "Review",
         "type": "object"
@@ -13749,48 +13275,6 @@
         "title": "SaveBoard",
         "type": "object"
       },
-      "SaveDraft": {
-        "additionalProperties": false,
-        "properties": {
-          "action": {
-            "anyOf": [
-              {
-                "maxLength": 300,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Action"
-          },
-          "body": {
-            "maxLength": 6000,
-            "title": "Body",
-            "type": "string"
-          },
-          "characters": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/Character"
-                },
-                "maxItems": 6,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Characters"
-          }
-        },
-        "required": [
-          "body"
-        ],
-        "title": "SaveDraft",
-        "type": "object"
-      },
       "SavePosition": {
         "additionalProperties": false,
         "properties": {
@@ -13829,6 +13313,48 @@
           }
         },
         "title": "SaveQuestions",
+        "type": "object"
+      },
+      "SaveWritingDraft": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "body": {
+            "maxLength": 6000,
+            "title": "Body",
+            "type": "string"
+          },
+          "characters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Character"
+                },
+                "maxItems": 6,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Characters"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "SaveWritingDraft",
         "type": "object"
       },
       "SavedAnswer": {
@@ -13885,6 +13411,26 @@
           "comment"
         ],
         "title": "Score",
+        "type": "object"
+      },
+      "Scored": {
+        "properties": {
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "score": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score",
+          "comment"
+        ],
+        "title": "Scored",
         "type": "object"
       },
       "Section": {
@@ -15491,25 +15037,6 @@
         "title": "StaffGdTopicPage",
         "type": "object"
       },
-      "StaffPictureLink": {
-        "properties": {
-          "expires_at": {
-            "format": "date-time",
-            "title": "Expires At",
-            "type": "string"
-          },
-          "url": {
-            "title": "Url",
-            "type": "string"
-          }
-        },
-        "required": [
-          "url",
-          "expires_at"
-        ],
-        "title": "StaffPictureLink",
-        "type": "object"
-      },
       "StaffPracticeQuestion": {
         "properties": {
           "correct_index": {
@@ -16068,163 +15595,6 @@
           "page"
         ],
         "title": "StaffPresentationTopicPage",
-        "type": "object"
-      },
-      "StaffPrompt": {
-        "properties": {
-          "attempts": {
-            "title": "Attempts",
-            "type": "integer"
-          },
-          "average_score": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Average Score"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "has_picture": {
-            "title": "Has Picture",
-            "type": "boolean"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "instructions": {
-            "title": "Instructions",
-            "type": "string"
-          },
-          "is_published": {
-            "title": "Is Published",
-            "type": "boolean"
-          },
-          "kind": {
-            "enum": [
-              "essay",
-              "story",
-              "ppdt"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "level": {
-            "enum": [
-              "basic",
-              "intermediate",
-              "advanced"
-            ],
-            "title": "Level",
-            "type": "string"
-          },
-          "max_words": {
-            "title": "Max Words",
-            "type": "integer"
-          },
-          "min_words": {
-            "title": "Min Words",
-            "type": "integer"
-          },
-          "model_answer": {
-            "title": "Model Answer",
-            "type": "string"
-          },
-          "picture_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Picture Name"
-          },
-          "reviewer_notes": {
-            "title": "Reviewer Notes",
-            "type": "string"
-          },
-          "reviews": {
-            "title": "Reviews",
-            "type": "integer"
-          },
-          "submitted": {
-            "title": "Submitted",
-            "type": "integer"
-          },
-          "time_limit_minutes": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time Limit Minutes"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "kind",
-          "title",
-          "instructions",
-          "min_words",
-          "max_words",
-          "time_limit_minutes",
-          "level",
-          "reviewer_notes",
-          "model_answer",
-          "has_picture",
-          "picture_name",
-          "is_published",
-          "attempts",
-          "submitted",
-          "reviews",
-          "average_score",
-          "created_at",
-          "updated_at"
-        ],
-        "title": "StaffPrompt",
-        "type": "object"
-      },
-      "StaffPromptPage": {
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/StaffPrompt"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "page": {
-            "$ref": "#/components/schemas/PageMeta"
-          }
-        },
-        "required": [
-          "items",
-          "page"
-        ],
-        "title": "StaffPromptPage",
         "type": "object"
       },
       "StaffQuestion": {
@@ -16896,6 +16266,182 @@
         "title": "StaffWordPage",
         "type": "object"
       },
+      "StaffWritingPictureLink": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "StaffWritingPictureLink",
+        "type": "object"
+      },
+      "StaffWritingPrompt": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "average_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Score"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "has_picture": {
+            "title": "Has Picture",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "is_published": {
+            "title": "Is Published",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "essay",
+              "story",
+              "ppdt"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "max_words": {
+            "title": "Max Words",
+            "type": "integer"
+          },
+          "min_words": {
+            "title": "Min Words",
+            "type": "integer"
+          },
+          "model_answer": {
+            "title": "Model Answer",
+            "type": "string"
+          },
+          "picture_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture Name"
+          },
+          "reviewer_notes": {
+            "title": "Reviewer Notes",
+            "type": "string"
+          },
+          "reviews": {
+            "title": "Reviews",
+            "type": "integer"
+          },
+          "submitted": {
+            "title": "Submitted",
+            "type": "integer"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "instructions",
+          "min_words",
+          "max_words",
+          "time_limit_minutes",
+          "level",
+          "reviewer_notes",
+          "model_answer",
+          "has_picture",
+          "picture_name",
+          "is_published",
+          "attempts",
+          "submitted",
+          "reviews",
+          "average_score",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "StaffWritingPrompt",
+        "type": "object"
+      },
+      "StaffWritingPromptPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StaffWritingPrompt"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "title": "StaffWritingPromptPage",
+        "type": "object"
+      },
       "StartExtempore": {
         "additionalProperties": false,
         "properties": {
@@ -17553,53 +17099,6 @@
         "title": "StudentSummary",
         "type": "object"
       },
-      "SubmitAttempt": {
-        "additionalProperties": false,
-        "description": "The text on screen when Submit was pressed. Leave empty to submit the last save.",
-        "properties": {
-          "action": {
-            "anyOf": [
-              {
-                "maxLength": 300,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Action"
-          },
-          "body": {
-            "anyOf": [
-              {
-                "maxLength": 6000,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Body"
-          },
-          "characters": {
-            "anyOf": [
-              {
-                "items": {
-                  "$ref": "#/components/schemas/Character"
-                },
-                "maxItems": 6,
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Characters"
-          }
-        },
-        "title": "SubmitAttempt",
-        "type": "object"
-      },
       "SubmitLinkedIn": {
         "additionalProperties": false,
         "properties": {
@@ -17719,6 +17218,53 @@
           "answers"
         ],
         "title": "SubmitRound",
+        "type": "object"
+      },
+      "SubmitWritingAttempt": {
+        "additionalProperties": false,
+        "description": "The text on screen when Submit was pressed. Leave empty to submit the last save.",
+        "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "body": {
+            "anyOf": [
+              {
+                "maxLength": 6000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Body"
+          },
+          "characters": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Character"
+                },
+                "maxItems": 6,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Characters"
+          }
+        },
+        "title": "SubmitWritingAttempt",
         "type": "object"
       },
       "SummaryCompany": {
@@ -19207,148 +18753,6 @@
         "title": "UpdatePresentationTopic",
         "type": "object"
       },
-      "UpdatePrompt": {
-        "additionalProperties": false,
-        "description": "Only the fields that are sent change. The kind cannot change once there are attempts.",
-        "properties": {
-          "instructions": {
-            "anyOf": [
-              {
-                "maxLength": 2000,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Instructions"
-          },
-          "is_published": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Published"
-          },
-          "kind": {
-            "anyOf": [
-              {
-                "enum": [
-                  "essay",
-                  "story",
-                  "ppdt"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Kind"
-          },
-          "level": {
-            "anyOf": [
-              {
-                "enum": [
-                  "basic",
-                  "intermediate",
-                  "advanced"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Level"
-          },
-          "max_words": {
-            "anyOf": [
-              {
-                "maximum": 1500.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Max Words"
-          },
-          "min_words": {
-            "anyOf": [
-              {
-                "maximum": 1500.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Min Words"
-          },
-          "model_answer": {
-            "anyOf": [
-              {
-                "maxLength": 6000,
-                "minLength": 0,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Model Answer"
-          },
-          "reviewer_notes": {
-            "anyOf": [
-              {
-                "maxLength": 4000,
-                "minLength": 0,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reviewer Notes"
-          },
-          "time_limit_minutes": {
-            "anyOf": [
-              {
-                "maximum": 180.0,
-                "minimum": 1.0,
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time Limit Minutes"
-          },
-          "title": {
-            "anyOf": [
-              {
-                "maxLength": 200,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title"
-          }
-        },
-        "title": "UpdatePrompt",
-        "type": "object"
-      },
       "UpdateQuestion": {
         "additionalProperties": false,
         "description": "Only the fields that are sent change.\n\n`options: null` turns the question into an open one (send\n`correct_index: null` with it); `round_id: null` and `year_reported:\nnull` clear those. The company of a question and its review status\ncannot be changed here.",
@@ -19935,6 +19339,148 @@
         "title": "UpdateWord",
         "type": "object"
       },
+      "UpdateWritingPrompt": {
+        "additionalProperties": false,
+        "description": "Only the fields that are sent change. The kind cannot change once there are attempts.",
+        "properties": {
+          "instructions": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          },
+          "is_published": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Published"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "essay",
+                  "story",
+                  "ppdt"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "basic",
+                  "intermediate",
+                  "advanced"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "max_words": {
+            "anyOf": [
+              {
+                "maximum": 1500.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Words"
+          },
+          "min_words": {
+            "anyOf": [
+              {
+                "maximum": 1500.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Words"
+          },
+          "model_answer": {
+            "anyOf": [
+              {
+                "maxLength": 6000,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Answer"
+          },
+          "reviewer_notes": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewer Notes"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "UpdateWritingPrompt",
+        "type": "object"
+      },
       "UploadCompleted": {
         "properties": {
           "content_type": {
@@ -20406,125 +19952,579 @@
         "title": "WriteReview",
         "type": "object"
       },
-      "app__modules__ai_practice__NoBody": {
-        "additionalProperties": false,
-        "description": "These actions take no input. Anything sent is rejected.",
-        "properties": {},
-        "title": "NoBody",
-        "type": "object"
-      },
-      "app__modules__ai_practice__Scored": {
+      "WritingAttempt": {
         "properties": {
-          "comment": {
-            "title": "Comment",
+          "action": {
+            "title": "Action",
             "type": "string"
           },
-          "score": {
-            "maximum": 5.0,
-            "minimum": 1.0,
-            "title": "Score",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "score",
-          "comment"
-        ],
-        "title": "Scored",
-        "type": "object"
-      },
-      "app__modules__gd__GdTopicPage": {
-        "properties": {
-          "bot_available": {
-            "title": "Bot Available",
-            "type": "boolean"
+          "body": {
+            "title": "Body",
+            "type": "string"
           },
-          "items": {
+          "characters": {
             "items": {
-              "$ref": "#/components/schemas/GdTopic"
+              "$ref": "#/components/schemas/SeenCharacter"
             },
-            "title": "Items",
+            "title": "Characters",
             "type": "array"
           },
-          "page": {
-            "$ref": "#/components/schemas/PageMeta"
+          "clock": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PpdtClock"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
-          "sessions_this_week": {
-            "title": "Sessions This Week",
-            "type": "integer"
-          },
-          "weekly_limit": {
-            "title": "Weekly Limit",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "items",
-          "page",
-          "sessions_this_week",
-          "weekly_limit",
-          "bot_available"
-        ],
-        "title": "GdTopicPage",
-        "type": "object"
-      },
-      "app__modules__gd__Scored": {
-        "properties": {
-          "reasons": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Reasons",
-            "type": "array"
-          },
-          "score": {
-            "title": "Score",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "score",
-          "reasons"
-        ],
-        "title": "Scored",
-        "type": "object"
-      },
-      "app__modules__notice_board__GdTopicPage": {
-        "properties": {
-          "background": {
-            "title": "Background",
-            "type": "string"
-          },
-          "category": {
-            "title": "Category",
-            "type": "string"
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
           },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
           },
-          "title": {
-            "title": "Title",
+          "kind": {
+            "enum": [
+              "essay",
+              "story",
+              "ppdt"
+            ],
+            "title": "Kind",
             "type": "string"
           },
-          "weeks": {
-            "items": {
-              "format": "date",
-              "type": "string"
-            },
-            "title": "Weeks",
-            "type": "array"
+          "late": {
+            "title": "Late",
+            "type": "boolean"
+          },
+          "picture_issued": {
+            "title": "Picture Issued",
+            "type": "boolean"
+          },
+          "prompt_id": {
+            "format": "uuid",
+            "title": "Prompt Id",
+            "type": "string"
+          },
+          "revision_of": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision Of"
+          },
+          "saved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved At"
+          },
+          "server_now": {
+            "format": "date-time",
+            "title": "Server Now",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "submitted"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          },
+          "word_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Word Count"
           }
         },
         "required": [
           "id",
-          "title",
-          "category",
-          "background",
-          "weeks"
+          "prompt_id",
+          "kind",
+          "status",
+          "body",
+          "characters",
+          "action",
+          "word_count",
+          "started_at",
+          "saved_at",
+          "submitted_at",
+          "late",
+          "revision_of",
+          "picture_issued",
+          "clock",
+          "closes_at",
+          "server_now"
         ],
-        "title": "GdTopicPage",
+        "title": "WritingAttempt",
+        "type": "object"
+      },
+      "WritingAttemptDetail": {
+        "properties": {
+          "ai_review_available": {
+            "title": "Ai Review Available",
+            "type": "boolean"
+          },
+          "attempt": {
+            "$ref": "#/components/schemas/WritingAttempt"
+          },
+          "min_review_words": {
+            "title": "Min Review Words",
+            "type": "integer"
+          },
+          "model_answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Answer"
+          },
+          "prompt": {
+            "$ref": "#/components/schemas/WritingAttemptPrompt"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WritingReview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision Id"
+          }
+        },
+        "required": [
+          "attempt",
+          "prompt",
+          "review",
+          "model_answer",
+          "revision_id",
+          "min_review_words",
+          "ai_review_available"
+        ],
+        "title": "WritingAttemptDetail",
+        "type": "object"
+      },
+      "WritingAttemptPrompt": {
+        "properties": {
+          "has_picture": {
+            "title": "Has Picture",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "essay",
+              "story",
+              "ppdt"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "max_words": {
+            "title": "Max Words",
+            "type": "integer"
+          },
+          "min_words": {
+            "title": "Min Words",
+            "type": "integer"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "instructions",
+          "min_words",
+          "max_words",
+          "time_limit_minutes",
+          "level",
+          "has_picture"
+        ],
+        "title": "WritingAttemptPrompt",
+        "type": "object"
+      },
+      "WritingAttemptSummary": {
+        "properties": {
+          "has_review": {
+            "title": "Has Review",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "revision_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision Id"
+          },
+          "revision_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "submitted"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision Status"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "submitted"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "submitted_at",
+          "has_review",
+          "revision_id",
+          "revision_status"
+        ],
+        "title": "WritingAttemptSummary",
+        "type": "object"
+      },
+      "WritingDraftSaved": {
+        "properties": {
+          "closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closes At"
+          },
+          "saved_at": {
+            "format": "date-time",
+            "title": "Saved At",
+            "type": "string"
+          },
+          "server_now": {
+            "format": "date-time",
+            "title": "Server Now",
+            "type": "string"
+          }
+        },
+        "required": [
+          "saved_at",
+          "closes_at",
+          "server_now"
+        ],
+        "title": "WritingDraftSaved",
+        "type": "object"
+      },
+      "WritingPictureLink": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "WritingPictureLink",
+        "type": "object"
+      },
+      "WritingPromptCard": {
+        "properties": {
+          "attempt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WritingAttemptSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_picture": {
+            "title": "Has Picture",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "essay",
+              "story",
+              "ppdt"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "max_words": {
+            "title": "Max Words",
+            "type": "integer"
+          },
+          "min_words": {
+            "title": "Min Words",
+            "type": "integer"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "instructions",
+          "min_words",
+          "max_words",
+          "time_limit_minutes",
+          "level",
+          "has_picture",
+          "attempt"
+        ],
+        "title": "WritingPromptCard",
+        "type": "object"
+      },
+      "WritingPromptPage": {
+        "properties": {
+          "ai_review_available": {
+            "title": "Ai Review Available",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WritingPromptCard"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "ai_review_available"
+        ],
+        "title": "WritingPromptPage",
+        "type": "object"
+      },
+      "WritingReview": {
+        "description": "An AI review. It can be wrong: the interface says so next to it.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "improvements": {
+            "items": {
+              "$ref": "#/components/schemas/Improvement"
+            },
+            "title": "Improvements",
+            "type": "array"
+          },
+          "scores": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Score"
+            },
+            "title": "Scores",
+            "type": "object"
+          },
+          "strengths": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Strengths",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "vocabulary": {
+            "items": {
+              "$ref": "#/components/schemas/VocabularySuggestion"
+            },
+            "title": "Vocabulary",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scores",
+          "strengths",
+          "improvements",
+          "vocabulary",
+          "summary",
+          "created_at"
+        ],
+        "title": "WritingReview",
+        "type": "object"
+      },
+      "app__modules__ai_practice__NoBody": {
+        "additionalProperties": false,
+        "description": "These actions take no input. Anything sent is rejected.",
+        "properties": {},
+        "title": "NoBody",
         "type": "object"
       },
       "app__modules__practice__NoBody": {
@@ -32587,7 +32587,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__gd__GdTopicPage"
+                  "$ref": "#/components/schemas/BrainstormTopicPage"
                 }
               }
             },
@@ -35261,7 +35261,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/app__modules__notice_board__GdTopicPage"
+                  "$ref": "#/components/schemas/GdTopicPage"
                 }
               }
             },
@@ -41054,7 +41054,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Review-Input"
+                "$ref": "#/components/schemas/Review"
               }
             }
           },
@@ -41639,7 +41639,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Review-Input"
+                "$ref": "#/components/schemas/Review"
               }
             }
           },
@@ -42005,7 +42005,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Review-Input"
+                "$ref": "#/components/schemas/Review"
               }
             }
           },
@@ -44347,7 +44347,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StaffPromptPage"
+                  "$ref": "#/components/schemas/StaffWritingPromptPage"
                 }
               }
             },
@@ -44401,7 +44401,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreatePrompt"
+                "$ref": "#/components/schemas/CreateWritingPrompt"
               }
             }
           },
@@ -44412,7 +44412,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StaffPrompt"
+                  "$ref": "#/components/schemas/StaffWritingPrompt"
                 }
               }
             },
@@ -44560,7 +44560,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StaffPrompt"
+                  "$ref": "#/components/schemas/StaffWritingPrompt"
                 }
               }
             },
@@ -44636,7 +44636,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdatePrompt"
+                "$ref": "#/components/schemas/UpdateWritingPrompt"
               }
             }
           },
@@ -44647,7 +44647,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StaffPrompt"
+                  "$ref": "#/components/schemas/StaffWritingPrompt"
                 }
               }
             },
@@ -44736,7 +44736,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StaffPrompt"
+                  "$ref": "#/components/schemas/StaffWritingPrompt"
                 }
               }
             },
@@ -44822,7 +44822,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AttachPicture"
+                "$ref": "#/components/schemas/AttachWritingPicture"
               }
             }
           },
@@ -44833,7 +44833,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StaffPrompt"
+                  "$ref": "#/components/schemas/StaffWritingPrompt"
                 }
               }
             },
@@ -44922,7 +44922,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StaffPictureLink"
+                  "$ref": "#/components/schemas/StaffWritingPictureLink"
                 }
               }
             },
@@ -45612,7 +45612,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AttemptDetail"
+                  "$ref": "#/components/schemas/WritingAttemptDetail"
                 }
               }
             },
@@ -45708,7 +45708,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SaveDraft"
+                "$ref": "#/components/schemas/SaveWritingDraft"
               }
             }
           },
@@ -45719,7 +45719,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DraftSaved"
+                  "$ref": "#/components/schemas/WritingDraftSaved"
                 }
               }
             },
@@ -45953,7 +45953,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Review-Output"
+                  "$ref": "#/components/schemas/WritingReview"
                 }
               }
             },
@@ -46080,7 +46080,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AttemptDetail"
+                  "$ref": "#/components/schemas/WritingAttemptDetail"
                 }
               }
             },
@@ -46198,7 +46198,7 @@
               "schema": {
                 "anyOf": [
                   {
-                    "$ref": "#/components/schemas/SubmitAttempt"
+                    "$ref": "#/components/schemas/SubmitWritingAttempt"
                   },
                   {
                     "type": "null"
@@ -46214,7 +46214,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AttemptDetail"
+                  "$ref": "#/components/schemas/WritingAttemptDetail"
                 }
               }
             },
@@ -46294,7 +46294,7 @@
     },
     "/api/v1/writing/media": {
       "get": {
-        "description": "Checks the link again, then redirects to storage with a URL that lasts under a minute.\n\nThe database decides whether the caller may see this picture now: staff,\na student the section is open to, and for a PPDT only just after their own\nattempt's picture was released.",
+        "description": "Checks the link again, then sends the picture itself.\n\nThe database decides whether the caller may see this picture now: staff,\na student the section is open to, and for a PPDT only just after their own\nattempt's picture was released. The bytes come through the API (a picture\nis at most 1 MB), so the browser is never given an address in file storage\nthat would go on working after the viewing time, and nothing is cached.",
         "operationId": "open_picture",
         "parameters": [
           {
@@ -46328,7 +46328,12 @@
           }
         ],
         "responses": {
-          "307": {
+          "200": {
+            "content": {
+              "image/jpeg": {},
+              "image/png": {},
+              "image/webp": {}
+            },
             "description": "Successful Response"
           },
           "401": {
@@ -46464,7 +46469,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PromptPage"
+                  "$ref": "#/components/schemas/WritingPromptPage"
                 }
               }
             },
@@ -46551,7 +46556,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AttemptDetail"
+                  "$ref": "#/components/schemas/WritingAttemptDetail"
                 }
               }
             },
@@ -46658,7 +46663,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PictureLink"
+                  "$ref": "#/components/schemas/WritingPictureLink"
                 }
               }
             },

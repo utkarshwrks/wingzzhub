@@ -170,7 +170,12 @@ async def test_pictures_are_jpeg_png_or_webp_by_their_bytes_one_megabyte_and_sta
     link = await client.post(f"{item}/picture-link", headers=trainer.headers)
     assert link.status_code == 200, link.text
     opened = await client.get(link.json()["url"], headers=trainer.headers)
-    assert opened.status_code == 307 and "prompts/" in opened.headers["location"]
+    # The picture itself, never an address in file storage.
+    assert opened.status_code == 200 and opened.content == PNG
+    assert opened.headers["content-type"] == "image/png"
+    assert opened.headers["cache-control"] == "no-store"
+    assert opened.headers["x-content-type-options"] == "nosniff"
+    assert "location" not in opened.headers
     assert (await client.get(link.json()["url"], headers=admin.headers)).status_code == 403
     assert (await client.get(link.json()["url"], headers=student.headers)).status_code == 403
     assert (await client.get(link.json()["url"])).status_code == 401
@@ -529,7 +534,8 @@ async def test_ppdt_runs_on_the_servers_clock_and_shows_the_picture_once(
     assert second.status_code == 409 and code(second) == "ppdt_picture_already_shown"
 
     seen = await client.get(picture["url"], headers=student.headers)
-    assert seen.status_code == 307 and seen.headers["cache-control"] == "no-store"
+    assert seen.status_code == 200 and seen.content == PNG
+    assert seen.headers["cache-control"] == "no-store" and "location" not in seen.headers
     # The link is this student's, in this session.
     assert (await client.get(picture["url"], headers=other.headers)).status_code == 403
     # Another student who has not opened their own attempt gets nothing from a link of theirs.
@@ -620,7 +626,7 @@ async def test_an_essay_picture_opens_through_a_signed_link_for_students_the_sec
     await client.patch(f"{STAFF}/{essay['id']}", json={"is_published": True}, headers=admin.headers)
     link = await client.post(path, headers=student.headers)
     assert link.status_code == 200, link.text
-    assert (await client.get(link.json()["url"], headers=student.headers)).status_code == 307
+    assert (await client.get(link.json()["url"], headers=student.headers)).status_code == 200
     # Unpublished after the link was made: the link stops working.
     await client.patch(
         f"{STAFF}/{essay['id']}", json={"is_published": False}, headers=admin.headers

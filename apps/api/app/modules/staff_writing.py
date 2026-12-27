@@ -41,7 +41,7 @@ Words = Annotated[int, Field(ge=1, le=1500, strict=True)]
 Minutes = Annotated[int, Field(ge=1, le=180, strict=True)]
 
 
-class CreatePrompt(RequestModel):
+class CreateWritingPrompt(RequestModel):
     kind: Kind
     title: Title
     instructions: Instructions
@@ -62,7 +62,7 @@ class CreatePrompt(RequestModel):
         return self
 
 
-class UpdatePrompt(RequestModel):
+class UpdateWritingPrompt(RequestModel):
     """Only the fields that are sent change. The kind cannot change once there are attempts."""
 
     kind: Kind | None = None
@@ -77,11 +77,11 @@ class UpdatePrompt(RequestModel):
     is_published: bool | None = None
 
 
-class AttachPicture(RequestModel):
+class AttachWritingPicture(RequestModel):
     upload_id: UUID
 
 
-class StaffPrompt(ResponseModel):
+class StaffWritingPrompt(ResponseModel):
     id: UUID
     kind: Kind
     title: str
@@ -106,12 +106,12 @@ class StaffPrompt(ResponseModel):
     updated_at: datetime
 
 
-class StaffPromptPage(ResponseModel):
-    items: list[StaffPrompt]
+class StaffWritingPromptPage(ResponseModel):
+    items: list[StaffWritingPrompt]
     page: PageMeta
 
 
-class StaffPictureLink(ResponseModel):
+class StaffWritingPictureLink(ResponseModel):
     url: str
     expires_at: datetime
 
@@ -132,16 +132,16 @@ _SELECT = """
 """
 
 
-async def _one(ctx: Ctx, prompt_id: UUID) -> StaffPrompt:
+async def _one(ctx: Ctx, prompt_id: UUID) -> StaffWritingPrompt:
     row = await ctx.db.fetchrow(_SELECT + " where p.id = $1", prompt_id)
     if row is None:
         raise not_found("Writing prompt not found.")
-    return StaffPrompt(**dict(row))
+    return StaffWritingPrompt(**dict(row))
 
 
 @router.get(
     "/prompts",
-    response_model=StaffPromptPage,
+    response_model=StaffWritingPromptPage,
     responses=error_responses(401, 403, 422),
     summary="Writing prompts, drafts included, newest first, with attempt counts",
 )
@@ -152,7 +152,7 @@ async def staff_list_prompts(
     published: Annotated[bool | None, Query()] = None,
     limit: LimitParam = 25,
     offset: OffsetParam = 0,
-) -> StaffPromptPage:
+) -> StaffWritingPromptPage:
     where = """
         where ($1::text is null or p.title ilike $1)
           and ($2::text is null or p.kind::text = $2)
@@ -169,20 +169,20 @@ async def staff_list_prompts(
         "select count(*) from app.writing_prompts p " + where,  # noqa: S608
         *args,
     )
-    return StaffPromptPage(
-        items=[StaffPrompt(**dict(r)) for r in rows],
+    return StaffWritingPromptPage(
+        items=[StaffWritingPrompt(**dict(r)) for r in rows],
         page=PageMeta(total=total, limit=limit, offset=offset),
     )
 
 
 @router.post(
     "/prompts",
-    response_model=StaffPrompt,
+    response_model=StaffWritingPrompt,
     status_code=201,
     responses=error_responses(401, 403, 422),
     summary="Add a writing prompt (as a draft)",
 )
-async def staff_create_prompt(body: CreatePrompt, ctx: StaffDep) -> StaffPrompt:
+async def staff_create_prompt(body: CreateWritingPrompt, ctx: StaffDep) -> StaffWritingPrompt:
     """A prompt starts as a draft: add the picture, then publish it."""
     prompt_id: UUID = await ctx.db.fetchval(
         """
@@ -218,21 +218,23 @@ async def staff_create_prompt(body: CreatePrompt, ctx: StaffDep) -> StaffPrompt:
 
 @router.get(
     "/prompts/{prompt_id}",
-    response_model=StaffPrompt,
+    response_model=StaffWritingPrompt,
     responses=error_responses(401, 403, 404, 422),
     summary="One writing prompt with its reviewer notes",
 )
-async def staff_get_prompt(prompt_id: UUID, ctx: StaffDep) -> StaffPrompt:
+async def staff_get_prompt(prompt_id: UUID, ctx: StaffDep) -> StaffWritingPrompt:
     return await _one(ctx, prompt_id)
 
 
 @router.patch(
     "/prompts/{prompt_id}",
-    response_model=StaffPrompt,
+    response_model=StaffWritingPrompt,
     responses=error_responses(401, 403, 404, 409, 422),
     summary="Edit, publish or hide a writing prompt",
 )
-async def staff_update_prompt(prompt_id: UUID, body: UpdatePrompt, ctx: StaffDep) -> StaffPrompt:
+async def staff_update_prompt(
+    prompt_id: UUID, body: UpdateWritingPrompt, ctx: StaffDep
+) -> StaffWritingPrompt:
     """Errors: 409 `writing_prompt_needs_picture` (a PPDT is published only
     with a picture); 422 when the word range or the time limit does not fit."""
     sent = body.model_fields_set
@@ -316,11 +318,13 @@ async def admin_delete_prompt(prompt_id: UUID, ctx: AdminDep) -> Response:
 
 @router.put(
     "/prompts/{prompt_id}/picture",
-    response_model=StaffPrompt,
+    response_model=StaffWritingPrompt,
     responses=error_responses(401, 403, 404, 409, 422),
     summary="Put an uploaded picture on a prompt, replacing the one it had",
 )
-async def staff_attach_picture(prompt_id: UUID, body: AttachPicture, ctx: StaffDep) -> StaffPrompt:
+async def staff_attach_picture(
+    prompt_id: UUID, body: AttachWritingPicture, ctx: StaffDep
+) -> StaffWritingPrompt:
     """The upload must be a completed `prompt_image` upload of the caller's."""
     await ctx.db.execute("select app.attach_prompt_image($1, $2)", body.upload_id, prompt_id)
     await ctx.audit(
@@ -334,11 +338,11 @@ async def staff_attach_picture(prompt_id: UUID, body: AttachPicture, ctx: StaffD
 
 @router.delete(
     "/prompts/{prompt_id}/picture",
-    response_model=StaffPrompt,
+    response_model=StaffWritingPrompt,
     responses=error_responses(401, 403, 404, 409, 422),
     summary="Take the picture off a prompt",
 )
-async def staff_remove_picture(prompt_id: UUID, ctx: StaffDep) -> StaffPrompt:
+async def staff_remove_picture(prompt_id: UUID, ctx: StaffDep) -> StaffWritingPrompt:
     """409 `writing_prompt_needs_picture` for a published PPDT: unpublish it first."""
     removed = await ctx.db.fetchval("select app.remove_prompt_image($1)", prompt_id)
     if removed:
@@ -350,11 +354,13 @@ async def staff_remove_picture(prompt_id: UUID, ctx: StaffDep) -> StaffPrompt:
 
 @router.post(
     "/prompts/{prompt_id}/picture-link",
-    response_model=StaffPictureLink,
+    response_model=StaffWritingPictureLink,
     responses=error_responses(401, 403, 404, 422),
     summary="Get a short-lived link to preview a prompt's picture",
 )
-async def staff_picture_link(prompt_id: UUID, request: Request, ctx: StaffDep) -> StaffPictureLink:
+async def staff_picture_link(
+    prompt_id: UUID, request: Request, ctx: StaffDep
+) -> StaffWritingPictureLink:
     """Opens through the same checked media route students use."""
     has_picture = await ctx.db.fetchval(
         "select image_key is not null from app.writing_prompts where id = $1", prompt_id
@@ -369,7 +375,7 @@ async def staff_picture_link(prompt_id: UUID, request: Request, ctx: StaffDep) -
         state.settings.media_token_ttl_seconds,
         purpose="writing",
     )
-    return StaffPictureLink(
+    return StaffWritingPictureLink(
         url=f"/api/v1/writing/media?token={state.media_signer.encode(grant)}",
         expires_at=datetime.fromtimestamp(grant.expires_at, UTC),
     )
