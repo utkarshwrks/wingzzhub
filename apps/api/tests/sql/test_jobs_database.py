@@ -14,6 +14,7 @@ from uuid import uuid4
 
 import asyncpg
 import httpx
+import pytest
 import pytest_asyncio
 from fastapi import FastAPI
 
@@ -212,3 +213,42 @@ async def test_the_index_can_be_rebuilt_from_the_source_text_alone(
     await as_api.run(room.admin, "select app.rebuild_search_index()")
     await room.index()
     assert await room.db.fetchval("select count(*) from app.ai_chunks") == before
+
+
+async def test_a_replaced_reading_counts_for_the_day_and_can_hold_nothing(
+    client: httpx.AsyncClient, world: World, room: Desk, as_api: AsApi
+) -> None:
+    """Migration 803. The limit of 8 a day used to count rows that the same
+    function had just deleted."""
+    student = await make_student(world, client)
+    text = "Final-year student with Python, SQL and Excel projects. " * 6
+    ask = "select app.request_career_extraction(null, $1) as id"
+    first = (await as_api.run(student, ask, text))[0]["id"]
+    second = (await as_api.run(student, ask, text))[0]["id"]
+    rows = {
+        r["id"]: r
+        for r in await room.db.fetch(
+            "select id, status, error, resume_text from app.career_extractions where user_id = $1",
+            student.id,
+        )
+    }
+    assert rows[first]["status"] == "failed" and rows[first]["error"] == "replaced"
+    assert rows[first]["resume_text"] is None and rows[second]["status"] == "text_ready"
+    # the caller is shown the live one, never the emptied one
+    shown = await as_api.run(student, "select app.my_career_profile() -> 'reading' ->> 'id' as id")
+    assert shown[0]["id"] == str(second)
+
+    for _ in range(6):
+        await as_api.run(student, ask, text)
+    assert await sqlstate(as_api.run(student, ask, text)) == "WZ931"
+    await as_api.run(student, "select app.delete_my_career_profile()")
+    assert await sqlstate(as_api.run(student, ask, text)) == "WZ931"
+    shown = await as_api.run(student, "select app.my_career_profile() -> 'reading' as reading")
+    assert shown[0]["reading"] in (None, "null")
+
+    # an emptied row cannot be given anything back, by any writer
+    for change in ("resume_text = 'x'", "result = '{}'::jsonb", "status = 'text_ready'"):
+        with pytest.raises(asyncpg.CheckViolationError):
+            await room.db.execute(
+                f"update app.career_extractions set {change} where id = $1", first
+            )

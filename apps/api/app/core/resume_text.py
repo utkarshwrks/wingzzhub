@@ -10,13 +10,14 @@ A resume is a file from a student, so it is treated as hostile:
   one with no text layer (a scan) gives no text; nothing is OCR'd.
 - DOCX: read with the standard library only. The archive must hold
   `word/document.xml`, under 5 MB unpacked, with no DTD or entity
-  declarations; the text of its paragraphs is taken and nothing else is
-  opened.
+  declarations (the XML parser itself refuses them, whatever the encoding);
+  the text of its paragraphs is taken and nothing else is opened.
 - At most 30,000 characters come back.
 
 `read_resume` is what the API's worker calls. Run as a script this file is
 the child: bytes on standard input, text on standard output. It imports
-nothing from the application, so the child loads no settings and no secrets.
+nothing from the application and is started with an empty environment in an
+empty directory, so it holds no settings and no secrets.
 """
 
 from __future__ import annotations
@@ -24,8 +25,11 @@ from __future__ import annotations
 import asyncio
 import io
 import sys
+import tempfile
 import zipfile
+from typing import Any
 from xml.etree import ElementTree
+from xml.parsers import expat
 
 MAX_PAGES = 10
 MAX_CHARS = 30_000
@@ -64,6 +68,24 @@ def _pdf_text(data: bytes) -> str:
     return "\n\n".join(parts)
 
 
+def _refuse_declaration(*_: Any) -> None:
+    raise ResumeError("not_a_document")
+
+
+def _assert_no_declarations(xml: bytes) -> None:
+    """Refuses a document type or an entity declaration, as the parser sees
+    them. A search of the bytes is not enough: the same words in UTF-16 are
+    different bytes."""
+    parser = expat.ParserCreate()
+    parser.StartDoctypeDeclHandler = _refuse_declaration
+    parser.EntityDeclHandler = _refuse_declaration
+    parser.UnparsedEntityDeclHandler = _refuse_declaration
+    try:
+        parser.Parse(xml, True)
+    except expat.ExpatError as exc:
+        raise ResumeError("not_a_document") from exc
+
+
 def _docx_text(data: bytes) -> str:
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         try:
@@ -76,6 +98,7 @@ def _docx_text(data: bytes) -> str:
             xml = member.read(MAX_XML_BYTES + 1)
     if len(xml) > MAX_XML_BYTES or b"<!DOCTYPE" in xml or b"<!ENTITY" in xml:
         raise ResumeError("not_a_document")
+    _assert_no_declarations(xml)
     root = ElementTree.fromstring(xml)  # noqa: S314 - no DTD or entities, checked above
     lines: list[str] = []
     total = 0
@@ -124,7 +147,7 @@ def _limit_child() -> None:
 
         resource.setrlimit(resource.RLIMIT_CPU, (int(TIMEOUT_SECONDS), int(TIMEOUT_SECONDS) + 2))
         if sys.platform.startswith("linux"):
-            cap = 768 * 1024 * 1024
+            cap = 512 * 1024 * 1024
             resource.setrlimit(resource.RLIMIT_AS, (cap, cap))
     except Exception:  # noqa: S110 - a cap that cannot be set is not a reason to fail
         pass
@@ -138,22 +161,26 @@ async def read_resume(
         raise ResumeError("not_a_document")
     if not data or len(data) > MAX_FILE_BYTES:
         raise ResumeError("file_too_large")
-    process = await asyncio.create_subprocess_exec(
-        sys.executable, "-I", __file__, content_type,
-        stdin=asyncio.subprocess.PIPE,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.DEVNULL,
-    )  # fmt: skip
-    try:
-        out, _ = await asyncio.wait_for(process.communicate(data), timeout_seconds)
-    except TimeoutError as exc:
-        process.kill()
-        await process.wait()
-        raise ResumeError("took_too_long") from exc
-    except asyncio.CancelledError:
-        process.kill()
-        await process.wait()
-        raise
+    with tempfile.TemporaryDirectory(prefix="resume-") as empty:
+        # No environment: the child gets no database address, key or token.
+        process = await asyncio.create_subprocess_exec(
+            sys.executable, "-I", __file__, content_type,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+            env={},
+            cwd=empty,
+        )  # fmt: skip
+        try:
+            out, _ = await asyncio.wait_for(process.communicate(data), timeout_seconds)
+        except TimeoutError as exc:
+            process.kill()
+            await process.wait()
+            raise ResumeError("took_too_long") from exc
+        except asyncio.CancelledError:
+            process.kill()
+            await process.wait()
+            raise
     if process.returncode == 3:
         code = out.decode("ascii", "replace").strip()
         raise ResumeError(

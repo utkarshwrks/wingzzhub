@@ -359,13 +359,17 @@ async def start_resume_reading(body: StartReading, request: Request, ctx: CtxDep
     dependencies=_OPEN,
 )
 async def draft_career_profile(reading_id: UUID, request: Request, ctx: CtxDep) -> ResumeReading:
-    """One AI call, on the resume text with the caller's name, email, phone,
-    address and profile links removed. The draft is for the student to review
+    """One AI call, on the resume text with email addresses, phone numbers,
+    links, long numbers and the caller's own name removed. Other names and a
+    street address are not recognised and may remain (`app/core/ai_safety.py`).
+    The draft is for the student to review
     and edit: nothing is saved as their profile here. The resume text is
     cleared once the draft is made.
 
     Errors: 404 `not_found` (no reading of the caller's is ready),
-    429 `ai_daily_limit`, 503 `ai_busy` (nothing is used; try again).
+    429 `ai_daily_limit`, 503 `ai_busy` (try again). When the model did not
+    answer nothing is used; a reply that could not be read as a profile counts
+    as one of today's, so text written to fail cannot be sent without limit.
     """
     _limit(request, ctx, "draft")
     grounded.require_configured(request)
@@ -378,6 +382,7 @@ async def draft_career_profile(reading_id: UUID, request: Request, ctx: CtxDep) 
         prompt_version=career_profile.PROMPT_VERSION,
         prompt=career_profile.draft_prompt(text, grounded.identity_of(ctx)),
         validate=career_profile.validate_draft,
+        charge_unusable_reply=True,
     )
     await ctx.db.execute("select app.store_career_draft($1, $2::jsonb)", reading_id, result.value)
     state = await _state(request, ctx)
@@ -467,6 +472,7 @@ async def explain_opportunity(job_id: UUID, request: Request, ctx: CtxDep) -> Jo
         prompt_version=job_fit.PROMPT_VERSION,
         prompt=job_fit.explain_prompt(context, grounded.identity_of(ctx)),
         validate=job_fit.validate_explanation,
+        charge_unusable_reply=True,
     )
     stored = await ctx.db.fetchval(
         "select app.store_job_explanation($1, $2, $3::jsonb, $4, $5, $6)",

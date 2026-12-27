@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import io
 import zipfile
 
@@ -57,6 +58,44 @@ def test_a_docx_that_declares_entities_is_refused_before_it_is_parsed() -> None:
     with pytest.raises(ResumeError) as caught:
         extract(docx_bytes(LINES, extra=bomb), DOCX)
     assert caught.value.code == "not_a_document"
+
+
+def test_a_declaration_is_refused_in_any_encoding() -> None:
+    """Security review, L1: in UTF-16 the words are different bytes, so a
+    search of the bytes misses them. The parser itself refuses."""
+    ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    document = (
+        '<?xml version="1.0" encoding="UTF-16"?>'
+        '<!DOCTYPE lolz [<!ENTITY lol "lol"><!ENTITY lol2 "&lol;&lol;&lol;&lol;">]>'
+        f'<w:document xmlns:w="{ns}"><w:body><w:p><w:r><w:t>&lol2;</w:t></w:r></w:p>'
+        "</w:body></w:document>"
+    ).encode("utf-16")
+    assert b"<!DOCTYPE" not in document and b"<!ENTITY" not in document
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as archive:
+        archive.writestr("word/document.xml", document)
+    with pytest.raises(ResumeError) as caught:
+        extract(out.getvalue(), DOCX)
+    assert caught.value.code == "not_a_document"
+
+
+async def test_the_child_process_is_given_no_environment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Security review, L2: the reader must not hold the API's settings."""
+    monkeypatch.setenv("DATABASE_URL", "postgresql://secret")
+    started: dict[str, object] = {}
+    real = asyncio.create_subprocess_exec
+
+    async def spy(*args: object, **kwargs: object) -> object:
+        started.update(kwargs)
+        return await real(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", spy)
+    assert "Campus ambassador" in await read_resume(pdf_bytes(LINES), PDF)
+    assert started["env"] == {}
+    # an empty directory of its own, removed afterwards
+    assert "resume-" in str(started["cwd"])
 
 
 def test_a_docx_whose_document_unpacks_too_large_is_refused() -> None:

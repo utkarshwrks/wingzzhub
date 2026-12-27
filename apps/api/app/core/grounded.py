@@ -47,6 +47,7 @@ from app.core.ai_prompts import CANARY, Prompt
 from app.core.ai_safety import Identity
 from app.core.errors import DATABASE_RULES, AppError, conflict
 from app.integrations.ai.base import (
+    AiBadOutput,
     AiBlocked,
     AiBusy,
     AiError,
@@ -344,13 +345,18 @@ async def generate[T](
     prompt: Prompt,
     validate: Callable[[dict[str, Any]], T],
     notes: Sequence[Note] = (),
+    charge_unusable_reply: bool = False,
 ) -> AiResult[T]:
     """One counted, checked model call for `feature`.
 
     Raises AppError: 503 `ai_not_configured`, 429 when the caller's or the
     academy's allowance for today is used up, 422 `ai_rephrase` when a safety
     filter refused the text, 503 `ai_busy` (with Retry-After) when no usable
-    reply came back. In every failing case the allowance is not used.
+    reply came back. In every failing case the allowance is not used, with one
+    exception: with `charge_unusable_reply`, a reply the provider did send but
+    that failed the checks keeps its place in today's count. A feature whose
+    input the caller fully controls sets it, so that text written to make
+    every reply fail cannot spend the academy's provider budget without limit.
     """
     chain = get_chain(request.app.state)
     if not chain.configured:
@@ -387,7 +393,9 @@ async def generate[T](
                 ledger=_ProviderLedger(side),
             )
     except AiError as exc:
-        await side.quietly("select app.release_ai_call($1)", feature)
+        unusable = str(exc) == "bad_output" or isinstance(exc, AiBadOutput)
+        if not (charge_unusable_reply and unusable):
+            await side.quietly("select app.release_ai_call($1)", feature)
         reason = str(exc) if re.fullmatch(r"[a-z0-9_]{1,40}", str(exc)) else type(exc).__name__
         await side.log(
             feature, "", "", prompt_version, started, (tokens_in, 0), notes, reason.lower()

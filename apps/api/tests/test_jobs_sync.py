@@ -127,6 +127,13 @@ def test_a_malformed_job_is_rejected(broken: dict[str, Any]) -> None:
     assert normalise(raw(**broken)) is None
 
 
+def test_a_listing_address_with_anything_after_it_is_rejected() -> None:
+    good = "https://himalayas.app/companies/zq-analytics/jobs/analyst-1"
+    assert himalayas._GUID.match(good)
+    for tail in ("\n", "\n/../x", "?a=1", "/", " "):
+        assert himalayas._GUID.match(good + tail) is None, repr(tail)
+
+
 def test_what_is_not_an_object_is_rejected() -> None:
     for value in (None, "job", 3, ["job"], {}):
         assert normalise(value) is None

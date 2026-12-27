@@ -84,8 +84,10 @@ _PERIODS = {
     "monthly": "a month",
     "annual": "a year",
 }
+# A page of 20 listings is a few hundred kB; anything far larger is not one.
+MAX_RESPONSE_BYTES = 8 * 1024 * 1024
 _GUID = re.compile(
-    r"^https://himalayas\.app/companies/([a-z0-9][a-z0-9-]{0,150})/jobs/([a-z0-9][a-z0-9-]{0,150})$"
+    r"^https://himalayas\.app/companies/([a-z0-9][a-z0-9-]{0,150})/jobs/([a-z0-9][a-z0-9-]{0,150})\Z"
 )
 _COUNTRY = re.compile(r"^[A-Za-z][A-Za-z .'()&,-]{1,59}$")
 _CURRENCY = re.compile(r"^[A-Z]{3}$")
@@ -240,6 +242,8 @@ class HimalayasAdapter:
             raise SourceError("key_refused")
         if response.status_code != 200:
             raise SourceError(f"http_{response.status_code}")
+        if len(response.content) > MAX_RESPONSE_BYTES:
+            raise SourceError("too_large")
         try:
             body = response.json()
         except ValueError as exc:

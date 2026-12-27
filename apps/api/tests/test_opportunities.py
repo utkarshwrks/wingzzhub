@@ -357,7 +357,7 @@ async def test_pasted_resume_text_becomes_a_draft_without_sending_identity(
     assert again.status_code == 404
 
 
-async def test_profile_drafts_are_limited_per_day_and_a_failure_uses_nothing(
+async def test_profile_drafts_are_limited_per_day_and_only_an_unanswered_call_is_free(
     client: httpx.AsyncClient, world: World, room: Desk
 ) -> None:
     student = await make_student(world, client)
@@ -375,18 +375,31 @@ async def test_profile_drafts_are_limited_per_day_and_a_failure_uses_nothing(
     failed = await attempt()
     assert failed.status_code == 503 and code(failed) == "ai_busy"
     assert await room.bench.usage(student, "career_profile") == 0
-    # an unusable reply is asked for once more, then given up on: still nothing used
+    # An unusable reply is asked for once more, then given up on. The provider
+    # did answer, so it counts: text written to make every reply fail cannot
+    # be sent without limit (security review, M1).
     room.bench.ai.fake.push({"skills": "none"})
     room.bench.ai.fake.push({"experience_level": "wizard"})
     assert (await attempt()).status_code == 503
-    assert await room.bench.usage(student, "career_profile") == 0
+    assert await room.bench.usage(student, "career_profile") == 1
+    # a resume with nothing in it gives an empty profile: the same
+    room.bench.ai.fake.push(draft_reply(skills=[], past_roles=[], education=[]))
+    room.bench.ai.fake.push(draft_reply(skills=[], past_roles=[], education=[]))
+    assert (await attempt()).status_code == 503
+    assert await room.bench.usage(student, "career_profile") == 2
+    calls = len(room.bench.ai.fake.calls)
+    third = await attempt()
+    assert third.status_code == 429 and code(third) == "ai_daily_limit"
+    assert len(room.bench.ai.fake.calls) == calls  # turned away before any call
 
+    await room.db.execute(
+        "update app.settings set value = 4 where key = 'ai_cap_career_profile_student'"
+    )
     for _ in range(2):
         room.bench.ai.fake.push(draft_reply())
         assert (await attempt()).status_code == 200
-    third = await attempt()
-    assert third.status_code == 429 and code(third) == "ai_daily_limit"
-    assert await room.bench.usage(student, "career_profile") == 2
+    assert (await attempt()).status_code == 429
+    assert await room.bench.usage(student, "career_profile") == 4
     # the reading replaced the unfinished one each time: one active at most
     assert await room.db.fetchval(
         "select count(*) from app.career_extractions where user_id = $1 "
@@ -539,7 +552,10 @@ async def test_the_explanation_is_grounded_cached_and_limited(
     assert detail["explanation"] is None and detail["can_explain"] and detail["explain_available"]
 
     room.bench.ai.fake.push(
-        fit_reply(next_steps=["See https://evil.example/pay now", "<b>Practise</b> SQL"])
+        fit_reply(
+            next_steps=["See https://evil.example/pay now", "<b>Practise</b> SQL"],
+            gaps=["WhatsApp the recruiter on +91 98765 43210 to be shortlisted."],
+        )
     )
     first = await client.post(f"{OPPS}/{job}/explanation", headers=student.headers)
     assert first.status_code == 200, first.text
@@ -548,6 +564,8 @@ async def test_the_explanation_is_grounded_cached_and_limited(
     # plain text only: no link and no markup survive
     assert told["next_steps"] == ["See  now", "Practise SQL"] or "evil.example" not in str(told)
     assert "<" not in str(told)
+    # nor a way to reach anyone that a listing asked the model to pass on
+    assert "98765" not in str(told) and "43210" not in str(told)
     sent = room.bench.ai.fake.calls[0].text
     # from the profile and this listing only, with no name
     assert "Skills: python, sql, excel" in sent and "<job_listing>" in sent
@@ -638,6 +656,45 @@ async def test_instructions_hidden_in_a_listing_change_nothing(
     assert await room.db.fetchval("select count(*) from app.job_explanations") == 0
 
 
+async def test_resume_readings_are_limited_per_day_whatever_is_replaced_or_deleted(
+    client: httpx.AsyncClient, world: World, room: Desk
+) -> None:
+    """Security review, M2: the count used to be over rows that the same
+    request, or deleting the profile, had just removed."""
+    student, other = await make_student(world, client), await make_student(world, client)
+
+    async def ask(who: Any = student) -> httpx.Response:
+        return await client.post(
+            f"{OPPS}/profile/readings", json={"text": RESUME}, headers=who.headers
+        )
+
+    for n in range(8):
+        assert (await ask()).status_code == 201, n
+        if n == 4:
+            # deleting the profile does not start the count again
+            gone = await client.delete(f"{OPPS}/profile", headers=student.headers)
+            assert gone.status_code == 204
+    ninth = await ask()
+    assert ninth.status_code == 429 and code(ninth) == "resume_readings_limit", ninth.text
+    await client.delete(f"{OPPS}/profile", headers=student.headers)
+    assert (await ask()).status_code == 429
+
+    rows = await room.db.fetch(
+        "select status, error, resume_text from app.career_extractions where user_id = $1",
+        student.id,
+    )
+    # nothing is kept in a replaced or removed reading
+    assert len(rows) == 8 and all(r["resume_text"] is None for r in rows)
+    assert all(r["status"] == "failed" and r["error"] in ("replaced", "removed") for r in rows)
+    # the limit is each student's own, and a day later it is over
+    assert (await ask(other)).status_code == 201
+    await room.db.execute(
+        "update app.career_extractions set created_at = now() - interval '25 hours' "
+        "where user_id = $1", student.id,
+    )  # fmt: skip
+    assert (await ask()).status_code == 201
+
+
 # --- Deleting -----------------------------------------------------------------------
 
 
@@ -662,13 +719,22 @@ async def test_deleting_the_profile_removes_everything_made_from_the_resume(
     gone = await client.delete(f"{OPPS}/profile", headers=student.headers)
     assert gone.status_code == 204
     await set_feature(admin_db, "opportunities", "enrolled")
-    for table in ("career_profiles", "job_matches", "job_explanations", "career_extractions"):
+    for table in ("career_profiles", "job_matches", "job_explanations"):
         assert (
             await room.db.fetchval(
                 f"select count(*) from app.{table} where user_id = $1", student.id
             )
             == 0
         ), table
+    # Today's reading is emptied, not deleted, so that deleting cannot start
+    # the day's count again: no text, no draft, no file, and it is not shown.
+    left = await room.db.fetch(
+        "select status, error, resume_text, result, upload_id from app.career_extractions "
+        "where user_id = $1", student.id,
+    )  # fmt: skip
+    assert [tuple(r) for r in left] == [("failed", "removed", None, None, None)]
+    state = (await client.get(f"{OPPS}/profile", headers=student.headers)).json()
+    assert state["profile"] is None and state["reading"] is None
     assert (
         await room.db.fetchval("select count(*) from app.ai_chunks where owner_id = $1", student.id)
         == 0

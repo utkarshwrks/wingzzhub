@@ -103,17 +103,23 @@ def explain_prompt(context: dict[str, Any], identity: Identity) -> Prompt:
     )
 
 
+def _shown(value: Any, limit: int) -> str:
+    """Plain text with no way to reach anyone in it: a listing can ask the
+    model to pass on a phone number, and advice never needs one."""
+    return ai_safety.redact(ai_safety.plain_text(value, limit))
+
+
 def _points(raw: Any, most: int, what: str) -> list[str]:
     if not isinstance(raw, list):
         raise OutputError(f"bad_{what}")
-    return [t for item in raw[:10] if (t := ai_safety.plain_text(item, POINT_MAX))][:most]
+    return [t for item in raw[:10] if (t := _shown(item, POINT_MAX))][:most]
 
 
 def validate_explanation(raw: Any) -> dict[str, Any]:
     """The explanation to store and show. Raises OutputError when it cannot be used."""
     if not isinstance(raw, dict):
         raise OutputError("not_object")
-    summary = ai_safety.plain_text(raw.get("summary"), SUMMARY_MAX)
+    summary = _shown(raw.get("summary"), SUMMARY_MAX)
     if not summary:
         raise OutputError("empty_summary")
     fits = _points(raw.get("why_it_fits"), MAX_FITS, "fits")

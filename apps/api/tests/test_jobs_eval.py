@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 import asyncpg
+import pytest
 
 from app.integrations.ai.embeddings import FakeEmbedder
 from scripts import eval_jobs
@@ -63,3 +64,22 @@ async def test_without_vectors_matching_by_words_and_skills_still_holds(
     assert report.recall_at_10 >= MIN_RECALL_WORDS, report.weakest
     assert report.precision_at_5 >= MIN_PRECISION_WORDS, report.weakest
     assert report.bands() is None
+
+
+async def test_the_script_refuses_the_live_project_whatever_the_environment_is_called(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Security review, L5: the label ENVIRONMENT alone must not be the guard."""
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    monkeypatch.setenv("PRODUCTION_SUPABASE_REF", "zqliveprojectref")
+    monkeypatch.setenv(
+        "MIGRATION_DATABASE_URL",
+        "postgresql://postgres.zqliveprojectref:x@aws-0-ap-south-1.pooler.supabase.com:5432/postgres",
+    )
+    with pytest.raises(SystemExit) as refused:
+        await eval_jobs.main(["--fake"])
+    assert "live project" in str(refused.value)
+    # and a database off this machine that cannot be told apart from it
+    monkeypatch.delenv("PRODUCTION_SUPABASE_REF")
+    with pytest.raises(SystemExit):
+        await eval_jobs.main(["--fake"])

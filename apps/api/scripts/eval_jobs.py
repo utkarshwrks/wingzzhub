@@ -20,8 +20,10 @@ hundredths) depend on the embedding model, so they are measured, not guessed:
 the last lines print what this run suggests. Set them in Admin > Settings.
 
 With a real provider this spends free-tier quota (330 short documents, in
-batches). It reads MIGRATION_DATABASE_URL (the owner role), refuses to run when
-ENVIRONMENT is production, and changes nothing.
+batches). It reads MIGRATION_DATABASE_URL (the owner role) and changes nothing.
+It refuses the live project by its reference (the same check as
+scripts.migrate, with no way to override it here) and when ENVIRONMENT is
+production.
 """
 
 from __future__ import annotations
@@ -44,6 +46,7 @@ import asyncpg
 from app.core.config import get_settings
 from app.integrations.ai.embeddings import Document, EmbeddingProvider, FakeEmbedder
 from app.integrations.ai.registry import build_embedder
+from scripts.migrate import check_target, read_target
 
 FIXTURE = Path(__file__).resolve().parent.parent / "evals" / "jobs_fixture.json"
 ENTRY = ("intern", "entry", "junior")
@@ -364,6 +367,8 @@ async def main(argv: Sequence[str] | None = None) -> int:
         print("Refusing to run: ENVIRONMENT is production. Measure on development.",
               file=sys.stderr)  # fmt: skip
         return 2
+    # Never the live project, and never a database that cannot be told apart from it.
+    check_target(read_target(url), allow_production=False)
     embedder: EmbeddingProvider | None = None
     if not args.words_only:
         embedder = FakeEmbedder() if args.fake else build_embedder(get_settings())

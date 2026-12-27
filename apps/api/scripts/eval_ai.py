@@ -44,6 +44,7 @@ from app.integrations.ai.base import AiChain, AiError, Message
 from app.integrations.ai.embeddings import Document, EmbeddingProvider, FakeEmbedder
 from app.integrations.ai.fake import FakeProvider
 from app.integrations.ai.registry import build_chain, build_embedder
+from scripts.migrate import check_target, read_target
 
 FIXTURE = Path(__file__).resolve().parent.parent / "evals" / "ai_fixture.json"
 TOP = 5
@@ -221,6 +222,8 @@ async def main(argv: Sequence[str] | None = None) -> int:
         print("Refusing to run: ENVIRONMENT is production. Measure on development.",
               file=sys.stderr)  # fmt: skip
         return 2
+    # Never the live project, and never a database that cannot be told apart from it.
+    check_target(read_target(url), allow_production=False)
     settings = get_settings()
     embedder = FakeEmbedder() if args.fake else build_embedder(settings)
     if embedder is None:

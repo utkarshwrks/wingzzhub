@@ -4,9 +4,10 @@ Pure functions, no network or database. `draft_prompt` builds the one model
 call; `validate_draft` turns the reply into the draft the student reviews, or
 raises `OutputError`.
 
-What the model is given: the resume's text with the student's name, email,
-phone, address lines and profile links removed, inside a marked block that
-it is told to treat as data. What is taken back is a small set of plain
+What the model is given: the resume's text with email addresses, phone
+numbers, links, long numbers and the student's own name removed, inside a
+marked block that it is told to treat as data. Other people's names and a
+street address are not recognised and may remain. What is taken back is a small set of plain
 fields, each cut to length and counted. The draft is only a starting point:
 nothing is used for matching until the student has reviewed it, edited it
 and ticked the box.
