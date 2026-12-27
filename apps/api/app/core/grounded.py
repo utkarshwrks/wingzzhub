@@ -177,16 +177,16 @@ _WORDS = re.compile(r"[a-z0-9']+")
 _SHINGLE = 8
 
 
-def copies_notes(reply: str, private: Sequence[str]) -> bool:
-    """True when the reply repeats a run of 8 words from text students must not be shown."""
+def copies_notes(reply: str, private: Sequence[str], run: int = _SHINGLE) -> bool:
+    """True when the reply repeats `run` words in a row from text students must not be shown."""
     said = _WORDS.findall(reply.lower())
-    if len(said) < _SHINGLE:
+    if len(said) < run:
         return False
-    runs = {tuple(said[i : i + _SHINGLE]) for i in range(len(said) - _SHINGLE + 1)}
+    runs = {tuple(said[i : i + run]) for i in range(len(said) - run + 1)}
     for text in private:
         words = _WORDS.findall(text.lower())
-        for i in range(len(words) - _SHINGLE + 1):
-            if tuple(words[i : i + _SHINGLE]) in runs:
+        for i in range(len(words) - run + 1):
+            if tuple(words[i : i + run]) in runs:
                 return True
     return False
 

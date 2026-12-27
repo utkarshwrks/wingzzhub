@@ -50,6 +50,7 @@ from app.modules import (
     devices,
     fees,
     fun_fact,
+    gd,
     health,
     leaderboard,
     library,
@@ -68,7 +69,9 @@ from app.modules import (
     staff_practice,
     staff_question_bank,
     staff_words,
+    staff_writing,
     uploads,
+    writing,
 )
 
 API_PREFIX = "/api/v1"
@@ -241,6 +244,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         staff_mba,
         fun_fact,
         admin_ai,
+        writing,
+        staff_writing,
+        gd,
     ):
         v1.include_router(module.router)
     app.include_router(v1)

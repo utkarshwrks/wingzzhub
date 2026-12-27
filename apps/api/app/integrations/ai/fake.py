@@ -118,6 +118,16 @@ def _first_sentence(user_text: str) -> str:
     return speech.split(".")[0].strip()[:200] or "This is a sentence."
 
 
+def _student_sentence(user_text: str) -> str:
+    """The first sentence of the student's text in a grounded prompt."""
+    marker = "<student_text>"
+    if marker not in user_text:
+        return "Sample text."
+    written = user_text.split(marker, 1)[1].split("</student_text>", 1)[0]
+    written = written.split("Story:\n", 1)[-1].strip()
+    return written.split(".")[0].strip()[:160] or "Sample text."
+
+
 def _fill(schema: dict[str, Any], key: str, user_text: str) -> Any:
     kind = schema.get("type")
     value: Any
@@ -137,6 +147,10 @@ def _fill(schema: dict[str, Any], key: str, user_text: str) -> Any:
         value = True
     elif key == "original":
         value = _first_sentence(user_text)
+    elif key == "quote":
+        value = _student_sentence(user_text)
+    elif key == "ref":
+        value = "W1"
     else:
         value = _DEMO_TEXT.get(key, "Sample text.")
     return value
