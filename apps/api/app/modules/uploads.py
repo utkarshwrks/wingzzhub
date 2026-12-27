@@ -66,7 +66,7 @@ SNIFF_HEAD_BYTES = 512
 SNIFF_TAIL_BYTES = 64 * 1024
 MAX_ZIP_DIRECTORY_BYTES = 4 * MIB
 
-Purpose = Literal["lesson_asset", "resume"]
+Purpose = Literal["lesson_asset", "resume", "mba_document"]
 FileKind = Literal["video", "audio", "pdf", "file"]
 UploadStatusName = Literal["initiated", "completed", "attached", "discarded", "deleted"]
 
@@ -484,7 +484,7 @@ async def _reject(
     response_model=UploadStarted,
     status_code=201,
     responses=error_responses(401, 403, 404, 422, 429, 503),
-    summary="Start an upload (admins: lesson files; students: their resume)",
+    summary="Start an upload (lesson files, MBA corner PDFs, or your own resume)",
 )
 async def start_upload(body: StartUpload, request: Request, ctx: CtxDep) -> UploadStarted:
     """Registers the file and opens a multipart upload in storage.
@@ -493,6 +493,9 @@ async def start_upload(body: StartUpload, request: Request, ctx: CtxDep) -> Uplo
     """
     storage = _storage(request)
     if body.purpose == "lesson_asset" and ctx.principal.role != "admin":
+        log_denied(request, "role_required", ctx.principal.user_id)
+        raise forbidden()
+    if body.purpose == "mba_document" and ctx.principal.role not in ("admin", "trainer"):
         log_denied(request, "role_required", ctx.principal.user_id)
         raise forbidden()
     if ctx.principal.role != "admin":

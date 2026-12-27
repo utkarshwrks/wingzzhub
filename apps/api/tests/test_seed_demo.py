@@ -440,6 +440,9 @@ insert into app.notice_board_words (board_id, word_id, position)
 values ('00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-00000000000d', 1);
 insert into app.movies (title, year, genres, difficulty, why_watch, phrases)
 values ('QA film', 2001, '{Drama}', 'easy', 'QA', '{one,two,three,four,five}');
+insert into app.mba_case_studies (title, topic, summary, body) values ('QA case', 'QA', 'QA', 'QA');
+insert into app.mba_presentation_topics (title, category, brief) values ('QA topic', 'QA', 'QA');
+insert into app.mba_presentations (title, what_works) values ('QA deck', 'QA');
 """
 
 

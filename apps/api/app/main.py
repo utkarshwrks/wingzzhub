@@ -50,6 +50,7 @@ from app.modules import (
     health,
     leaderboard,
     library,
+    mba_corner,
     me,
     movies,
     notice_board,
@@ -59,6 +60,7 @@ from app.modules import (
     reviews,
     staff_counselling,
     staff_gd_topics,
+    staff_mba,
     staff_notice_board,
     staff_practice,
     staff_question_bank,
@@ -212,6 +214,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         cat_corner,
         movies,
         admin_movies,
+        mba_corner,
+        staff_mba,
     ):
         v1.include_router(module.router)
     app.include_router(v1)
