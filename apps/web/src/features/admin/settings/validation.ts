@@ -40,6 +40,7 @@ export const SETTING_TITLES: Record<string, string> = {
   ai_daily_mock_interview: "AI mock interviews a student can start in a day",
   ai_daily_extempore: "AI extempore rounds a student can start in a day",
   ai_max_turns: "Answers in one AI practice session",
+  fun_fact_max_rounds_per_day: "Fun Fact rounds a student can start in a day",
 };
 
 /**

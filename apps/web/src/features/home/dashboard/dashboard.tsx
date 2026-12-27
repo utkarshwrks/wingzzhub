@@ -324,6 +324,55 @@ function ComingUp({ upcoming }: { upcoming: DashboardData["upcoming"] }) {
   );
 }
 
+function TopicsOfWeek({ topics }: { topics: NonNullable<DashboardData["topics_of_week"]> }) {
+  const link = "block truncate font-semibold underline-offset-4 hover:underline";
+  return (
+    <Card>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className={sectionTitle}>Topics of the week</h2>
+        <Link
+          href="/notice-board"
+          className="text-accent flex min-h-11 shrink-0 items-center text-sm font-semibold underline-offset-4 hover:underline"
+        >
+          Open the notice board
+        </Link>
+      </div>
+      <ul className="divide-border divide-y">
+        {topics.gd_topics.map((topic) => (
+          <li key={topic.id} className={row}>
+            <span className="min-w-0">
+              <Link href={`/notice-board/gd-topics/${topic.id}`} className={link}>
+                {topic.title}
+              </Link>
+              <span className="text-muted block text-sm">GD topic</span>
+            </span>
+          </li>
+        ))}
+        {topics.rc_sets.map((set) => (
+          <li key={set.id} className={row}>
+            <span className="min-w-0">
+              <Link href={`/practice/${set.id}?from=notice-board`} className={link}>
+                {set.title}
+              </Link>
+              <span className="text-muted block text-sm">Reading practice</span>
+            </span>
+          </li>
+        ))}
+        {topics.word_count > 0 ? (
+          <li className={row}>
+            <span className="min-w-0">
+              <Link href={`/notice-board/words?week=${topics.week_start}`} className={link}>
+                {topics.word_count} new words
+              </Link>
+              <span className="text-muted block text-sm">Vocabulary</span>
+            </span>
+          </li>
+        ) : null}
+      </ul>
+    </Card>
+  );
+}
+
 /** The student's progress: what to do next, how it has gone, what is coming. */
 export function Dashboard({ data }: { data: DashboardData }) {
   const fresh = isUntouched(data);
@@ -363,6 +412,8 @@ export function Dashboard({ data }: { data: DashboardData }) {
           </Card>
         </div>
       )}
+
+      {data.topics_of_week ? <TopicsOfWeek topics={data.topics_of_week} /> : null}
 
       {data.courses.length > 0 ? <CourseCards courses={data.courses} /> : null}
 

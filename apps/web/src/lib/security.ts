@@ -164,6 +164,7 @@ export function isCrossSiteRequest(headers: HeaderReader): boolean {
 
 const TOKEN = "[A-Za-z0-9._~%=-]+";
 const MEDIA_LINK = new RegExp(`^/api/v1/media\\?token=${TOKEN}$`);
+const MBA_FILE_LINK = new RegExp(`^/api/v1/mba/media\\?token=${TOKEN}$`);
 const SUBMISSION_FILE_LINK = new RegExp(`^/api/v1/staff/submission-files\\?token=${TOKEN}$`);
 
 /**
@@ -173,6 +174,11 @@ const SUBMISSION_FILE_LINK = new RegExp(`^/api/v1/staff/submission-files\\?token
  */
 export function isMediaLink(url: unknown): url is string {
   return typeof url === "string" && url.length <= 4096 && MEDIA_LINK.test(url);
+}
+
+/** The same, for a PDF in the MBA corner. */
+export function isMbaFileLink(url: unknown): url is string {
+  return typeof url === "string" && url.length <= 4096 && MBA_FILE_LINK.test(url);
 }
 
 /** The same, for a student's submitted file opened by staff. */

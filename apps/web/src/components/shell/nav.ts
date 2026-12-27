@@ -1,14 +1,22 @@
 import {
   BookOpen,
+  BookOpenCheck,
+  BriefcaseBusiness,
   Building2,
   CalendarClock,
+  Clapperboard,
   ClipboardCheck,
   FileText,
+  Gamepad2,
   GraduationCap,
   House,
   IndianRupee,
   LayoutDashboard,
   Library,
+  Megaphone,
+  MessageCircleMore,
+  SpellCheck,
+  Target,
   UserRoundSearch,
   MessagesSquare,
   ScrollText,
@@ -50,6 +58,11 @@ const FEATURE_NAV: Record<
   companies: { href: "/companies", label: "Companies", icon: Building2 },
   question_bank: { href: "/question-bank", label: "Question bank", icon: MessagesSquare },
   ai_practice: { href: "/ai-practice", label: "AI practice", icon: Sparkles },
+  notice_board: { href: "/notice-board", label: "Notice board", icon: Megaphone },
+  cat_corner: { href: "/cat", label: "CAT corner", icon: Target },
+  mba_corner: { href: "/mba", label: "MBA corner", icon: BriefcaseBusiness },
+  movies: { href: "/movies", label: "Movies", icon: Clapperboard },
+  fun_fact: { href: "/fun-fact", label: "Fun Fact", icon: Gamepad2 },
 };
 
 export function featureIcon(key: string): LucideIcon {
@@ -93,15 +106,26 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/library", label: "Library", icon: Library },
   { href: "/admin/counselling", label: "Counselling", icon: CalendarClock },
   { href: "/admin/question-bank", label: "Question bank", icon: MessagesSquare },
+  { href: "/admin/notice-board", label: "Notice board", icon: Megaphone },
+  { href: "/admin/practice", label: "Practice sets", icon: BookOpenCheck },
+  { href: "/admin/gd-topics", label: "GD topics", icon: MessageCircleMore },
+  { href: "/admin/words", label: "Word bank", icon: SpellCheck },
+  { href: "/admin/mba", label: "MBA corner", icon: BriefcaseBusiness },
+  { href: "/admin/movies", label: "Movies", icon: Clapperboard },
   { href: "/admin/features", label: "Access", icon: SlidersHorizontal },
   { href: "/admin/team", label: "Team", icon: ShieldCheck },
   { href: "/admin/audit", label: "Audit log", icon: ScrollText },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ];
 
-/** Trainers review submissions, run their counselling sessions and review questions. */
+/** Trainers review submissions, run counselling, review questions and prepare weekly content. */
 export const TRAINER_NAV: NavItem[] = [
   { href: "/admin/reviews", label: "Reviews", icon: FileText, primary: true },
   { href: "/admin/counselling", label: "Counselling", icon: CalendarClock, primary: true },
   { href: "/admin/question-bank", label: "Question bank", icon: MessagesSquare, primary: true },
+  { href: "/admin/notice-board", label: "Notice board", icon: Megaphone },
+  { href: "/admin/practice", label: "Practice sets", icon: BookOpenCheck },
+  { href: "/admin/gd-topics", label: "GD topics", icon: MessageCircleMore },
+  { href: "/admin/words", label: "Word bank", icon: SpellCheck },
+  { href: "/admin/mba", label: "MBA corner", icon: BriefcaseBusiness },
 ];

@@ -2574,7 +2574,7 @@
         "properties": {
           "courses": {
             "items": {
-              "$ref": "#/components/schemas/app__modules__cat_corner__CornerCourse"
+              "$ref": "#/components/schemas/CatCourse"
             },
             "title": "Courses",
             "type": "array"
@@ -2600,6 +2600,57 @@
           "courses"
         ],
         "title": "CatCorner",
+        "type": "object"
+      },
+      "CatCourse": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "has_access": {
+            "title": "Has Access",
+            "type": "boolean"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lesson_count": {
+            "title": "Lesson Count",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "description",
+          "icon",
+          "lesson_count",
+          "has_access"
+        ],
+        "title": "CatCourse",
         "type": "object"
       },
       "CatProgress": {
@@ -6682,7 +6733,7 @@
           },
           "courses": {
             "items": {
-              "$ref": "#/components/schemas/app__modules__mba_corner__CornerCourse"
+              "$ref": "#/components/schemas/MbaCourse"
             },
             "title": "Courses",
             "type": "array"
@@ -6720,6 +6771,76 @@
           "courses"
         ],
         "title": "MbaCorner",
+        "type": "object"
+      },
+      "MbaCourse": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "has_access": {
+            "title": "Has Access",
+            "type": "boolean"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lesson_count": {
+            "title": "Lesson Count",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "description",
+          "icon",
+          "has_access",
+          "lesson_count"
+        ],
+        "title": "MbaCourse",
+        "type": "object"
+      },
+      "MbaFileLink": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "MbaFileLink",
         "type": "object"
       },
       "Me": {
@@ -10500,7 +10621,7 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/app__modules__quizzes__ReviewItem"
+              "$ref": "#/components/schemas/ReviewItem"
             },
             "title": "Items",
             "type": "array"
@@ -11556,6 +11677,86 @@
         "title": "Review",
         "type": "object"
       },
+      "ReviewItem": {
+        "properties": {
+          "correct_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Index"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "is_correct": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Correct"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "selected_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected Index"
+          }
+        },
+        "required": [
+          "question_id",
+          "position",
+          "prompt",
+          "options",
+          "selected_index",
+          "is_correct",
+          "correct_index",
+          "explanation"
+        ],
+        "title": "ReviewItem",
+        "type": "object"
+      },
       "ReviewResult": {
         "properties": {
           "hidden_by_company": {
@@ -11692,7 +11893,7 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/app__modules__fun_fact__ReviewItem"
+              "$ref": "#/components/schemas/RoundReviewItem"
             },
             "title": "Items",
             "type": "array"
@@ -11739,6 +11940,95 @@
           "items"
         ],
         "title": "RoundResult",
+        "type": "object"
+      },
+      "RoundReviewItem": {
+        "properties": {
+          "correct_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Index"
+          },
+          "example": {
+            "title": "Example",
+            "type": "string"
+          },
+          "given": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Given"
+          },
+          "is_correct": {
+            "title": "Is Correct",
+            "type": "boolean"
+          },
+          "meaning": {
+            "title": "Meaning",
+            "type": "string"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "scrambled": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scrambled"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "prompt",
+          "options",
+          "scrambled",
+          "given",
+          "is_correct",
+          "correct_index",
+          "word",
+          "meaning",
+          "example"
+        ],
+        "title": "RoundReviewItem",
         "type": "object"
       },
       "RoundSection": {
@@ -18018,197 +18308,6 @@
         "title": "NoBody",
         "type": "object"
       },
-      "app__modules__cat_corner__CornerCourse": {
-        "properties": {
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "has_access": {
-            "title": "Has Access",
-            "type": "boolean"
-          },
-          "icon": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Icon"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "lesson_count": {
-            "title": "Lesson Count",
-            "type": "integer"
-          },
-          "slug": {
-            "title": "Slug",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "slug",
-          "title",
-          "description",
-          "icon",
-          "lesson_count",
-          "has_access"
-        ],
-        "title": "CornerCourse",
-        "type": "object"
-      },
-      "app__modules__fun_fact__ReviewItem": {
-        "properties": {
-          "correct_index": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Correct Index"
-          },
-          "example": {
-            "title": "Example",
-            "type": "string"
-          },
-          "given": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Given"
-          },
-          "is_correct": {
-            "title": "Is Correct",
-            "type": "boolean"
-          },
-          "meaning": {
-            "title": "Meaning",
-            "type": "string"
-          },
-          "options": {
-            "anyOf": [
-              {
-                "items": {
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Options"
-          },
-          "position": {
-            "title": "Position",
-            "type": "integer"
-          },
-          "prompt": {
-            "title": "Prompt",
-            "type": "string"
-          },
-          "scrambled": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Scrambled"
-          },
-          "word": {
-            "title": "Word",
-            "type": "string"
-          }
-        },
-        "required": [
-          "position",
-          "prompt",
-          "options",
-          "scrambled",
-          "given",
-          "is_correct",
-          "correct_index",
-          "word",
-          "meaning",
-          "example"
-        ],
-        "title": "ReviewItem",
-        "type": "object"
-      },
-      "app__modules__mba_corner__CornerCourse": {
-        "properties": {
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "has_access": {
-            "title": "Has Access",
-            "type": "boolean"
-          },
-          "icon": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Icon"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "lesson_count": {
-            "title": "Lesson Count",
-            "type": "integer"
-          },
-          "slug": {
-            "title": "Slug",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "slug",
-          "title",
-          "description",
-          "icon",
-          "has_access",
-          "lesson_count"
-        ],
-        "title": "CornerCourse",
-        "type": "object"
-      },
       "app__modules__practice__NoBody": {
         "additionalProperties": false,
         "description": "Starting takes no input. Anything sent (a time, a score) is rejected.",
@@ -18221,86 +18320,6 @@
         "description": "These actions take no input. Anything sent (a score, a time) is rejected.",
         "properties": {},
         "title": "NoBody",
-        "type": "object"
-      },
-      "app__modules__quizzes__ReviewItem": {
-        "properties": {
-          "correct_index": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Correct Index"
-          },
-          "explanation": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Explanation"
-          },
-          "is_correct": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Is Correct"
-          },
-          "options": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Options",
-            "type": "array"
-          },
-          "position": {
-            "title": "Position",
-            "type": "integer"
-          },
-          "prompt": {
-            "title": "Prompt",
-            "type": "string"
-          },
-          "question_id": {
-            "format": "uuid",
-            "title": "Question Id",
-            "type": "string"
-          },
-          "selected_index": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Selected Index"
-          }
-        },
-        "required": [
-          "question_id",
-          "position",
-          "prompt",
-          "options",
-          "selected_index",
-          "is_correct",
-          "correct_index",
-          "explanation"
-        ],
-        "title": "ReviewItem",
         "type": "object"
       }
     },
@@ -31064,7 +31083,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MediaLink"
+                  "$ref": "#/components/schemas/MbaFileLink"
                 }
               }
             },

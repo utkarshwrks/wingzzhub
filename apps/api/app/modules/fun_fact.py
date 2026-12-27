@@ -77,7 +77,7 @@ class Round(ResponseModel):
     questions: list[Question]
 
 
-class ReviewItem(Question):
+class RoundReviewItem(Question):
     # what was sent; null when not answered
     given: str | None
     is_correct: bool
@@ -96,7 +96,7 @@ class RoundResult(ResponseModel):
     submitted_at: datetime
     # the score, or 0 once today's point rounds are used up
     points_earned: int
-    items: list[ReviewItem]
+    items: list[RoundReviewItem]
 
 
 class GameState(ResponseModel):

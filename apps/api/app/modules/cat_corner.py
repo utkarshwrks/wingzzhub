@@ -51,7 +51,7 @@ class CatSet(ResponseModel):
     last_attempt_at: datetime | None
 
 
-class CornerCourse(ResponseModel):
+class CatCourse(ResponseModel):
     id: UUID
     slug: str
     title: str
@@ -66,7 +66,7 @@ class CatCorner(ResponseModel):
     progress: CatProgress
     sets: list[CatSet]
     page: PageMeta
-    courses: list[CornerCourse]
+    courses: list[CatCourse]
 
 
 @router.get(

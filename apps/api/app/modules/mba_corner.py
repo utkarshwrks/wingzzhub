@@ -66,7 +66,7 @@ class Presentation(ResponseModel):
     pdf_size_bytes: int | None
 
 
-class CornerCourse(ResponseModel):
+class MbaCourse(ResponseModel):
     id: UUID
     slug: str
     title: str
@@ -85,7 +85,7 @@ class MbaCorner(ResponseModel):
     presentation_topics_total: int
     presentations: list[Presentation]
     presentations_total: int
-    courses: list[CornerCourse]
+    courses: list[MbaCourse]
 
 
 class CaseStudyPage(ResponseModel):
@@ -104,7 +104,7 @@ class PresentationPage(ResponseModel):
     page: PageMeta
 
 
-class MediaLink(ResponseModel):
+class MbaFileLink(ResponseModel):
     url: str
     expires_at: datetime
 
@@ -271,14 +271,14 @@ _DOCUMENT_TABLE = {"case-studies": "mba_case_studies", "presentations": "mba_pre
 
 @router.post(
     "/{kind}/{item_id}/document-link",
-    response_model=MediaLink,
+    response_model=MbaFileLink,
     responses=error_responses(401, 403, 404, 422),
     summary="Get a short-lived link to a case study's or a presentation's PDF",
     dependencies=_MBA,
 )
 async def create_document_link(
     kind: DocumentKind, item_id: UUID, request: Request, ctx: CtxDep
-) -> MediaLink:
+) -> MbaFileLink:
     """The link works only for this user, in this session, for a few minutes."""
     has_file = await ctx.db.fetchval(
         f"select storage_key is not null from app.{_DOCUMENT_TABLE[kind]} "  # noqa: S608
@@ -297,7 +297,7 @@ async def create_document_link(
     )
     ip = ctx.ip if ctx.ip and ctx.ip != "unknown" else None
     await ctx.db.execute("select app.log_access('asset', $1, $2::inet)", item_id, ip)
-    return MediaLink(
+    return MbaFileLink(
         url=f"/api/v1/mba/media?token={state.media_signer.encode(grant)}",
         expires_at=datetime.fromtimestamp(grant.expires_at, UTC),
     )

@@ -583,6 +583,62 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/movies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every film, hidden ones included, in the order students see */
+    get: operations["admin_list_movies"];
+    put?: never;
+    /** Add a film at the top of the list */
+    post: operations["admin_create_movie"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/movies/order": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Set the order of the films
+     * @description Featured films stay ahead of the rest; the order applies within each.
+     */
+    put: operations["admin_reorder_movies"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/movies/{movie_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a film */
+    delete: operations["admin_delete_movie"];
+    options?: never;
+    head?: never;
+    /** Edit, feature, publish or hide a film */
+    patch: operations["admin_update_movie"];
+    trace?: never;
+  };
   "/api/v1/admin/outbox": {
     parameters: {
       query?: never;
@@ -1773,6 +1829,69 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/fun-fact": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My Fun Fact page: games, points, streak, best and the weekly top 10 */
+    get: operations["fun_fact_home"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/fun-fact/rounds": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start a round, or get back the unfinished one
+     * @description Calling again within 30 minutes (a double tap, a reload) returns the
+     *     same round. Starting a different game closes the unfinished round unscored.
+     *
+     *     Errors: 409 `fun_fact_not_enough_words`, 409 `fun_fact_no_weekly_words`,
+     *     429 `fun_fact_daily_limit`.
+     */
+    post: operations["start_round"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/fun-fact/rounds/{round_id}/submit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Submit every answer and get the score and the right answers
+     * @description Scored by the database. Submitting again returns the stored result.
+     *
+     *     Errors: 404 `not_found` (not the caller's round), 409 `fun_fact_round_closed`.
+     */
+    post: operations["submit_round"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/health": {
     parameters: {
       query?: never;
@@ -1960,6 +2079,131 @@ export interface paths {
     get: operations["get_library"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/mba": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The MBA corner: its three sections and the MBA courses */
+    get: operations["mba_corner"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/mba/case-studies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Case studies, a page at a time */
+    get: operations["list_case_studies"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/mba/case-studies/{case_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One case study with its discussion questions */
+    get: operations["get_case_study"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/mba/media": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Open a PDF from an MBA corner link
+     * @description Checks the link again, then redirects to storage with a URL that lasts about a minute.
+     */
+    get: operations["open_document"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/mba/presentation-topics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Presentation topics, a page at a time */
+    get: operations["list_presentation_topics"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/mba/presentations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Effective presentations, a page at a time */
+    get: operations["list_presentations"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/mba/{kind}/{item_id}/document-link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Get a short-lived link to a case study's or a presentation's PDF
+     * @description The link works only for this user, in this session, for a few minutes.
+     */
+    post: operations["create_document_link"];
     delete?: never;
     options?: never;
     head?: never;
@@ -2160,6 +2404,43 @@ export interface paths {
      *     redirect, and storage answers it with just those bytes.
      */
     get: operations["open_media"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/movies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Recommended films: featured first, then the newest */
+    get: operations["list_movies"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/movies/{movie_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One recommended film
+     * @description 404 `not_found` for a film that is hidden, for everyone, staff included.
+     */
+    get: operations["get_movie"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2745,6 +3026,176 @@ export interface paths {
     head?: never;
     /** Edit, publish or hide a GD topic */
     patch: operations["staff_update_gd_topic"];
+    trace?: never;
+  };
+  "/api/v1/staff/mba/case-studies": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every case study, drafts included, in the order students see */
+    get: operations["staff_list_case_studies"];
+    put?: never;
+    /**
+     * Add a case study at the end of the list
+     * @description 409 `mba_case_study_not_ready`: published with no body (a PDF comes after creating).
+     */
+    post: operations["staff_create_case_study"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/mba/case-studies/{item_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Edit, publish or hide a case study */
+    patch: operations["staff_update_case_study"];
+    trace?: never;
+  };
+  "/api/v1/staff/mba/presentation-topics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every presentation topic, drafts included */
+    get: operations["staff_list_presentation_topics"];
+    put?: never;
+    /** Add a presentation topic at the end of the list */
+    post: operations["staff_create_presentation_topic"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/mba/presentation-topics/{item_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Edit, publish or hide a presentation topic */
+    patch: operations["staff_update_presentation_topic"];
+    trace?: never;
+  };
+  "/api/v1/staff/mba/presentations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every effective presentation, drafts included */
+    get: operations["staff_list_presentations"];
+    put?: never;
+    /** Add an effective presentation at the end of the list */
+    post: operations["staff_create_presentation"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/mba/presentations/{item_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Edit, publish or hide an effective presentation */
+    patch: operations["staff_update_presentation"];
+    trace?: never;
+  };
+  "/api/v1/staff/mba/{kind}/order": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Set the order of one of the three lists */
+    put: operations["staff_reorder_mba"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/mba/{kind}/{item_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete a row of one of the three lists (admins only)
+     * @description A PDF the row had is queued for deletion from storage.
+     */
+    delete: operations["admin_delete_mba"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/mba/{kind}/{item_id}/document": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Attach an uploaded PDF, replacing the one it had
+     * @description The upload must be your own, finished, and started with the purpose
+     *     `mba_document`. 409 `upload_state` otherwise.
+     */
+    put: operations["staff_attach_mba_document"];
+    post?: never;
+    /**
+     * Remove the PDF from a case study or a presentation
+     * @description 422 when a published case study has no body: it would have nothing to read.
+     */
+    delete: operations["staff_remove_mba_document"];
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api/v1/staff/notice-boards": {
@@ -3472,7 +3923,7 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Start an upload (admins: lesson files; students: their resume)
+     * Start an upload (lesson files, MBA corner PDFs, or your own resume)
      * @description Registers the file and opens a multipart upload in storage.
      *
      *     Next: ask for part URLs, PUT each part to its URL, then complete.
@@ -3971,6 +4422,55 @@ export interface components {
        */
       updated_at: string;
     };
+    /** AdminMovie */
+    AdminMovie: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Difficulty
+       * @enum {string}
+       */
+      difficulty: "easy" | "medium" | "hard";
+      /** Genres */
+      genres: string[];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Featured */
+      is_featured: boolean;
+      /** Is Published */
+      is_published: boolean;
+      /** Phrases */
+      phrases: string[];
+      /** Sort Order */
+      sort_order: number;
+      /** Task */
+      task: string | null;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Watch Url */
+      watch_url: string | null;
+      /** Why Watch */
+      why_watch: string;
+      /** Year */
+      year: number;
+    };
+    /** AdminMoviePage */
+    AdminMoviePage: {
+      /** Items */
+      items: components["schemas"]["AdminMovie"][];
+      page: components["schemas"]["PageMeta"];
+    };
     /** AiLimits */
     AiLimits: {
       /** Answer Max Chars */
@@ -4089,6 +4589,14 @@ export interface components {
       title?: string | null;
       /** Url */
       url?: string | null;
+    };
+    /** AttachDocument */
+    AttachDocument: {
+      /**
+       * Upload Id
+       * Format: uuid
+       */
+      upload_id: string;
     };
     /** AttachUpload */
     AttachUpload: {
@@ -4460,14 +4968,90 @@ export interface components {
       /** Reason */
       reason?: string | null;
     };
+    /** CaseStudy */
+    CaseStudy: {
+      /** Body */
+      body: string | null;
+      /** Has Body */
+      has_body: boolean;
+      /** Has Pdf */
+      has_pdf: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Pdf Name */
+      pdf_name: string | null;
+      /** Pdf Size Bytes */
+      pdf_size_bytes: number | null;
+      /** Question Count */
+      question_count: number;
+      /** Questions */
+      questions: string[];
+      /** Summary */
+      summary: string;
+      /** Title */
+      title: string;
+      /** Topic */
+      topic: string;
+    };
+    /** CaseStudyCard */
+    CaseStudyCard: {
+      /** Has Body */
+      has_body: boolean;
+      /** Has Pdf */
+      has_pdf: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Question Count */
+      question_count: number;
+      /** Summary */
+      summary: string;
+      /** Title */
+      title: string;
+      /** Topic */
+      topic: string;
+    };
+    /** CaseStudyPage */
+    CaseStudyPage: {
+      /** Items */
+      items: components["schemas"]["CaseStudyCard"][];
+      page: components["schemas"]["PageMeta"];
+      /** Topics */
+      topics: string[];
+    };
     /** CatCorner */
     CatCorner: {
       /** Courses */
-      courses: components["schemas"]["CornerCourse"][];
+      courses: components["schemas"]["CatCourse"][];
       page: components["schemas"]["PageMeta"];
       progress: components["schemas"]["CatProgress"];
       /** Sets */
       sets: components["schemas"]["CatSet"][];
+    };
+    /** CatCourse */
+    CatCourse: {
+      /** Description */
+      description: string;
+      /** Has Access */
+      has_access: boolean;
+      /** Icon */
+      icon: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Lesson Count */
+      lesson_count: number;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
     };
     /** CatProgress */
     CatProgress: {
@@ -4610,26 +5194,6 @@ export interface components {
       round_count: number;
       /** Slug */
       slug: string;
-    };
-    /** CornerCourse */
-    CornerCourse: {
-      /** Description */
-      description: string;
-      /** Has Access */
-      has_access: boolean;
-      /** Icon */
-      icon: string | null;
-      /**
-       * Id
-       * Format: uuid
-       */
-      id: string;
-      /** Lesson Count */
-      lesson_count: number;
-      /** Slug */
-      slug: string;
-      /** Title */
-      title: string;
     };
     /** Correction */
     Correction: {
@@ -4778,6 +5342,24 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** CreateCaseStudy */
+    CreateCaseStudy: {
+      /** Body */
+      body?: string | null;
+      /**
+       * Is Published
+       * @default false
+       */
+      is_published: boolean;
+      /** Questions */
+      questions?: string[];
+      /** Summary */
+      summary: string;
+      /** Title */
+      title: string;
+      /** Topic */
+      topic: string;
+    };
     /** CreateGdTopic */
     CreateGdTopic: {
       /**
@@ -4831,6 +5413,38 @@ export interface components {
       /** Url */
       url: string;
     };
+    /** CreateMovie */
+    CreateMovie: {
+      /**
+       * Difficulty
+       * @enum {string}
+       */
+      difficulty: "easy" | "medium" | "hard";
+      /** Genres */
+      genres: string[];
+      /**
+       * Is Featured
+       * @default false
+       */
+      is_featured: boolean;
+      /**
+       * Is Published
+       * @default false
+       */
+      is_published: boolean;
+      /** Phrases */
+      phrases: string[];
+      /** Task */
+      task?: string | null;
+      /** Title */
+      title: string;
+      /** Watch Url */
+      watch_url?: string | null;
+      /** Why Watch */
+      why_watch: string;
+      /** Year */
+      year: number;
+    };
     /** CreatePracticeSet */
     CreatePracticeSet: {
       /**
@@ -4858,6 +5472,40 @@ export interface components {
        * @enum {string}
        */
       track: "general" | "cat";
+    };
+    /** CreatePresentation */
+    CreatePresentation: {
+      /**
+       * Is Published
+       * @default false
+       */
+      is_published: boolean;
+      /** Slides Url */
+      slides_url?: string | null;
+      /** Tips */
+      tips?: string[];
+      /** Title */
+      title: string;
+      /** What Works */
+      what_works: string;
+    };
+    /** CreatePresentationTopic */
+    CreatePresentationTopic: {
+      /** Brief */
+      brief: string;
+      /** Category */
+      category: string;
+      /**
+       * Is Published
+       * @default false
+       */
+      is_published: boolean;
+      /** Points */
+      points?: string[];
+      /** Suggested Minutes */
+      suggested_minutes?: number | null;
+      /** Title */
+      title: string;
     };
     /**
      * CreateQuestion
@@ -5396,6 +6044,62 @@ export interface components {
       /** Topic */
       topic: string;
     };
+    /** FunFactHome */
+    FunFactHome: {
+      /** Best */
+      best: {
+        [key: string]: number;
+      };
+      /** Games */
+      games: components["schemas"]["GameState"][];
+      /** Has Week Words */
+      has_week_words: boolean;
+      /** Leaderboard */
+      leaderboard: components["schemas"]["LeaderboardRow"][];
+      open_round: components["schemas"]["OpenRound"] | null;
+      /** Point Rounds Left */
+      point_rounds_left: number;
+      /** Points Today */
+      points_today: number;
+      /** Points Total */
+      points_total: number;
+      /** Points Week */
+      points_week: number;
+      /** Rounds Left */
+      rounds_left: number;
+      /** Rounds Limit */
+      rounds_limit: number;
+      /** Rounds Today */
+      rounds_today: number;
+      /** Streak */
+      streak: number;
+      /**
+       * Today
+       * Format: date
+       */
+      today: string;
+      /**
+       * Week Start
+       * Format: date
+       */
+      week_start: string;
+    };
+    /** GameState */
+    GameState: {
+      /** Can Play */
+      can_play: boolean;
+      /** Can Play Week */
+      can_play_week: boolean;
+      /**
+       * Game
+       * @enum {string}
+       */
+      game: "meaning_match" | "fill_blank" | "scramble";
+      /** Week Words */
+      week_words: number;
+      /** Words */
+      words: number;
+    };
     /** GdTopicPage */
     GdTopicPage: {
       /** Background */
@@ -5674,6 +6378,17 @@ export interface components {
       items: components["schemas"]["LeaderboardQuiz"][];
       page: components["schemas"]["PageMeta"];
     };
+    /** LeaderboardRow */
+    LeaderboardRow: {
+      /** Display Name */
+      display_name: string;
+      /** Is Me */
+      is_me: boolean;
+      /** Points */
+      points: number;
+      /** Rank */
+      rank: number;
+    };
     /** LessonDetail */
     LessonDetail: {
       /** Assets */
@@ -5846,6 +6561,56 @@ export interface components {
       /** Url */
       url: string;
     };
+    /**
+     * MbaCorner
+     * @description The first `limit` rows of each section, with each section's total.
+     */
+    MbaCorner: {
+      /** Case Studies */
+      case_studies: components["schemas"]["CaseStudyCard"][];
+      /** Case Studies Total */
+      case_studies_total: number;
+      /** Courses */
+      courses: components["schemas"]["MbaCourse"][];
+      /** Presentation Topics */
+      presentation_topics: components["schemas"]["PresentationTopic"][];
+      /** Presentation Topics Total */
+      presentation_topics_total: number;
+      /** Presentations */
+      presentations: components["schemas"]["Presentation"][];
+      /** Presentations Total */
+      presentations_total: number;
+    };
+    /** MbaCourse */
+    MbaCourse: {
+      /** Description */
+      description: string;
+      /** Has Access */
+      has_access: boolean;
+      /** Icon */
+      icon: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Lesson Count */
+      lesson_count: number;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+    };
+    /** MbaFileLink */
+    MbaFileLink: {
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /** Url */
+      url: string;
+    };
     /** Me */
     Me: {
       /** Email */
@@ -5932,6 +6697,66 @@ export interface components {
       slug?: string | null;
       /** Title */
       title?: string | null;
+    };
+    /** Movie */
+    Movie: {
+      /**
+       * Difficulty
+       * @enum {string}
+       */
+      difficulty: "easy" | "medium" | "hard";
+      /** Genres */
+      genres: string[];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Featured */
+      is_featured: boolean;
+      /** Phrases */
+      phrases: string[];
+      /** Task */
+      task: string | null;
+      /** Title */
+      title: string;
+      /** Watch Url */
+      watch_url: string | null;
+      /** Why Watch */
+      why_watch: string;
+      /** Year */
+      year: number;
+    };
+    /** MovieCard */
+    MovieCard: {
+      /**
+       * Difficulty
+       * @enum {string}
+       */
+      difficulty: "easy" | "medium" | "hard";
+      /** Genres */
+      genres: string[];
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Featured */
+      is_featured: boolean;
+      /** Title */
+      title: string;
+      /** Why Watch */
+      why_watch: string;
+      /** Year */
+      year: number;
+    };
+    /** MoviePage */
+    MoviePage: {
+      /** Genres */
+      genres: string[];
+      /** Items */
+      items: components["schemas"]["MovieCard"][];
+      page: components["schemas"]["PageMeta"];
     };
     /** MyCourseFee */
     MyCourseFee: {
@@ -6147,6 +6972,24 @@ export interface components {
       id: string;
       /** Title */
       title: string;
+    };
+    /** OpenRound */
+    OpenRound: {
+      /**
+       * Game
+       * @enum {string}
+       */
+      game: "meaning_match" | "fill_blank" | "scramble";
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "all" | "week";
+      /**
+       * Round Id
+       * Format: uuid
+       */
+      round_id: string;
     };
     /** OutboxCounts */
     OutboxCounts: {
@@ -6583,6 +7426,58 @@ export interface components {
       /** Selected */
       selected: number | number[] | null;
     };
+    /** Presentation */
+    Presentation: {
+      /** Has Pdf */
+      has_pdf: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Pdf Name */
+      pdf_name: string | null;
+      /** Pdf Size Bytes */
+      pdf_size_bytes: number | null;
+      /** Slides Url */
+      slides_url: string | null;
+      /** Tips */
+      tips: string[];
+      /** Title */
+      title: string;
+      /** What Works */
+      what_works: string;
+    };
+    /** PresentationPage */
+    PresentationPage: {
+      /** Items */
+      items: components["schemas"]["Presentation"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** PresentationTopic */
+    PresentationTopic: {
+      /** Brief */
+      brief: string;
+      /** Category */
+      category: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Points */
+      points: string[];
+      /** Suggested Minutes */
+      suggested_minutes: number | null;
+      /** Title */
+      title: string;
+    };
+    /** PresentationTopicPage */
+    PresentationTopicPage: {
+      /** Items */
+      items: components["schemas"]["PresentationTopic"][];
+      page: components["schemas"]["PageMeta"];
+    };
     /** Progress */
     Progress: {
       /** Completed Lessons */
@@ -6601,6 +7496,17 @@ export interface components {
     PublishBoard: {
       /** Is Published */
       is_published: boolean;
+    };
+    /** Question */
+    Question: {
+      /** Options */
+      options: string[] | null;
+      /** Position */
+      position: number;
+      /** Prompt */
+      prompt: string;
+      /** Scrambled */
+      scrambled: string | null;
     };
     /** QuestionAdmin */
     QuestionAdmin: {
@@ -7365,6 +8271,11 @@ export interface components {
        */
       kind: "newsletter" | "article" | "youtube" | "novel";
     };
+    /** ReorderMovies */
+    ReorderMovies: {
+      /** Ids */
+      ids: string[];
+    };
     /** ReorderQuestions */
     ReorderQuestions: {
       /** Question Ids */
@@ -7505,6 +8416,87 @@ export interface components {
        * @enum {string}
        */
       role: "user" | "student" | "trainer" | "admin";
+    };
+    /** Round */
+    Round: {
+      /**
+       * Game
+       * @enum {string}
+       */
+      game: "meaning_match" | "fill_blank" | "scramble";
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "all" | "week";
+      /** Questions */
+      questions: components["schemas"]["Question"][];
+      /**
+       * Round Id
+       * Format: uuid
+       */
+      round_id: string;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /** Total */
+      total: number;
+    };
+    /** RoundResult */
+    RoundResult: {
+      /**
+       * Game
+       * @enum {string}
+       */
+      game: "meaning_match" | "fill_blank" | "scramble";
+      /** Items */
+      items: components["schemas"]["RoundReviewItem"][];
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "all" | "week";
+      /** Points Earned */
+      points_earned: number;
+      /**
+       * Round Id
+       * Format: uuid
+       */
+      round_id: string;
+      /** Score */
+      score: number;
+      /**
+       * Submitted At
+       * Format: date-time
+       */
+      submitted_at: string;
+      /** Total */
+      total: number;
+    };
+    /** RoundReviewItem */
+    RoundReviewItem: {
+      /** Correct Index */
+      correct_index: number | null;
+      /** Example */
+      example: string;
+      /** Given */
+      given: string | null;
+      /** Is Correct */
+      is_correct: boolean;
+      /** Meaning */
+      meaning: string;
+      /** Options */
+      options: string[] | null;
+      /** Position */
+      position: number;
+      /** Prompt */
+      prompt: string;
+      /** Scrambled */
+      scrambled: string | null;
+      /** Word */
+      word: string;
     };
     /** RoundSection */
     RoundSection: {
@@ -7938,6 +8930,50 @@ export interface components {
       /** Reason */
       reason: string;
     };
+    /** StaffCaseStudy */
+    StaffCaseStudy: {
+      /** Body */
+      body: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Has Pdf */
+      has_pdf: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /** Pdf Name */
+      pdf_name: string | null;
+      /** Pdf Size Bytes */
+      pdf_size_bytes: number | null;
+      /** Questions */
+      questions: string[];
+      /** Sort Order */
+      sort_order: number;
+      /** Summary */
+      summary: string;
+      /** Title */
+      title: string;
+      /** Topic */
+      topic: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** StaffCaseStudyPage */
+    StaffCaseStudyPage: {
+      /** Items */
+      items: components["schemas"]["StaffCaseStudy"][];
+      page: components["schemas"]["PageMeta"];
+    };
     /** StaffCompany */
     StaffCompany: {
       /** About */
@@ -8236,6 +9272,86 @@ export interface components {
       items: components["schemas"]["StaffPracticeSet"][];
       page: components["schemas"]["PageMeta"];
     };
+    /** StaffPresentation */
+    StaffPresentation: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Has Pdf */
+      has_pdf: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /** Pdf Name */
+      pdf_name: string | null;
+      /** Pdf Size Bytes */
+      pdf_size_bytes: number | null;
+      /** Slides Url */
+      slides_url: string | null;
+      /** Sort Order */
+      sort_order: number;
+      /** Tips */
+      tips: string[];
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** What Works */
+      what_works: string;
+    };
+    /** StaffPresentationPage */
+    StaffPresentationPage: {
+      /** Items */
+      items: components["schemas"]["StaffPresentation"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** StaffPresentationTopic */
+    StaffPresentationTopic: {
+      /** Brief */
+      brief: string;
+      /** Category */
+      category: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /** Points */
+      points: string[];
+      /** Sort Order */
+      sort_order: number;
+      /** Suggested Minutes */
+      suggested_minutes: number | null;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** StaffPresentationTopicPage */
+    StaffPresentationTopicPage: {
+      /** Items */
+      items: components["schemas"]["StaffPresentationTopic"][];
+      page: components["schemas"]["PageMeta"];
+    };
     /** StaffQuestion */
     StaffQuestion: {
       /** Company Id */
@@ -8481,6 +9597,20 @@ export interface components {
       /** Role Other */
       role_other?: string | null;
     };
+    /** StartRound */
+    StartRound: {
+      /**
+       * Game
+       * @enum {string}
+       */
+      game: "meaning_match" | "fill_blank" | "scramble";
+      /**
+       * Mode
+       * @default all
+       * @enum {string}
+       */
+      mode: "all" | "week";
+    };
     /** StartUpload */
     StartUpload: {
       /** Asset Kind */
@@ -8495,7 +9625,7 @@ export interface components {
        * Purpose
        * @enum {string}
        */
-      purpose: "lesson_asset" | "resume";
+      purpose: "lesson_asset" | "resume" | "mba_document";
       /** Size Bytes */
       size_bytes: number;
     };
@@ -8733,6 +9863,17 @@ export interface components {
        * Format: uuid
        */
       upload_id: string;
+    };
+    /**
+     * SubmitRound
+     * @description `answers` maps a question's position to the choice or the typed word.
+     *     A question left out is wrong.
+     */
+    SubmitRound: {
+      /** Answers */
+      answers: {
+        [key: string]: number | string;
+      };
     };
     /** SummaryCompany */
     SummaryCompany: {
@@ -9038,6 +10179,24 @@ export interface components {
       trainer_name: string;
     };
     /**
+     * UpdateCaseStudy
+     * @description Only the fields that are sent change. `body: null` clears the body.
+     */
+    UpdateCaseStudy: {
+      /** Body */
+      body?: string | null;
+      /** Is Published */
+      is_published?: boolean | null;
+      /** Questions */
+      questions?: string[] | null;
+      /** Summary */
+      summary?: string | null;
+      /** Title */
+      title?: string | null;
+      /** Topic */
+      topic?: string | null;
+    };
+    /**
      * UpdateCompany
      * @description Only the fields that are sent change. The slug and the review status
      *     cannot be changed here. `tips` is the whole list, one tip per entry.
@@ -9110,6 +10269,33 @@ export interface components {
       phone?: string | null;
     };
     /**
+     * UpdateMovie
+     * @description Only the fields that are sent change. `task: null` and `watch_url: null`
+     *     clear those fields.
+     */
+    UpdateMovie: {
+      /** Difficulty */
+      difficulty?: ("easy" | "medium" | "hard") | null;
+      /** Genres */
+      genres?: string[] | null;
+      /** Is Featured */
+      is_featured?: boolean | null;
+      /** Is Published */
+      is_published?: boolean | null;
+      /** Phrases */
+      phrases?: string[] | null;
+      /** Task */
+      task?: string | null;
+      /** Title */
+      title?: string | null;
+      /** Watch Url */
+      watch_url?: string | null;
+      /** Why Watch */
+      why_watch?: string | null;
+      /** Year */
+      year?: number | null;
+    };
+    /**
      * UpdatePracticeSet
      * @description Only the fields that are sent change. The kind of a set never changes.
      */
@@ -9126,6 +10312,40 @@ export interface components {
       title?: string | null;
       /** Track */
       track?: ("general" | "cat") | null;
+    };
+    /**
+     * UpdatePresentation
+     * @description Only the fields that are sent change. `slides_url: null` clears the link.
+     */
+    UpdatePresentation: {
+      /** Is Published */
+      is_published?: boolean | null;
+      /** Slides Url */
+      slides_url?: string | null;
+      /** Tips */
+      tips?: string[] | null;
+      /** Title */
+      title?: string | null;
+      /** What Works */
+      what_works?: string | null;
+    };
+    /**
+     * UpdatePresentationTopic
+     * @description Only the fields that are sent change. `suggested_minutes: null` clears it.
+     */
+    UpdatePresentationTopic: {
+      /** Brief */
+      brief?: string | null;
+      /** Category */
+      category?: string | null;
+      /** Is Published */
+      is_published?: boolean | null;
+      /** Points */
+      points?: string[] | null;
+      /** Suggested Minutes */
+      suggested_minutes?: number | null;
+      /** Title */
+      title?: string | null;
     };
     /**
      * UpdateQuestion
@@ -9345,7 +10565,7 @@ export interface components {
        * Purpose
        * @enum {string}
        */
-      purpose: "lesson_asset" | "resume";
+      purpose: "lesson_asset" | "resume" | "mba_document";
       /** Size Bytes */
       size_bytes: number;
       /**
@@ -12139,6 +13359,279 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_list_movies: {
+    parameters: {
+      query?: {
+        q?: string | null;
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminMoviePage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_create_movie: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateMovie"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminMovie"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_reorder_movies: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReorderMovies"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminMoviePage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_movie: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        movie_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_update_movie: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        movie_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateMovie"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AdminMovie"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -16371,6 +17864,208 @@ export interface operations {
       };
     };
   };
+  fun_fact_home: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FunFactHome"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  start_round: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StartRound"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Round"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  submit_round: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        round_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SubmitRound"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RoundResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   health: {
     parameters: {
       query?: never;
@@ -16862,6 +18557,409 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  mba_corner: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+      };
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MbaCorner"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_case_studies: {
+    parameters: {
+      query?: {
+        topic?: string | null;
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CaseStudyPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_case_study: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        case_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CaseStudy"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  open_document: {
+    parameters: {
+      query: {
+        token: string;
+      };
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_presentation_topics: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PresentationTopicPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_presentations: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PresentationPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_document_link: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        kind: "case-studies" | "presentations";
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MbaFileLink"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -17386,6 +19484,118 @@ export interface operations {
       };
       /** @description Service Unavailable */
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_movies: {
+    parameters: {
+      query?: {
+        difficulty?: ("easy" | "medium" | "hard") | null;
+        genre?: string | null;
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MoviePage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_movie: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        movie_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Movie"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };
@@ -19541,6 +21751,762 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["StaffGdTopic"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_case_studies: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffCaseStudyPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_create_case_study: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateCaseStudy"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffCaseStudy"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_update_case_study: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateCaseStudy"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffCaseStudy"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_presentation_topics: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPresentationTopicPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_create_presentation_topic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreatePresentationTopic"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPresentationTopic"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_update_presentation_topic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdatePresentationTopic"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPresentationTopic"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_presentations: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPresentationPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_create_presentation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreatePresentation"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPresentation"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_update_presentation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdatePresentation"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPresentation"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_reorder_mba: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: "case-studies" | "presentation-topics" | "presentations";
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Reorder"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Reordered"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_mba: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: "case-studies" | "presentation-topics" | "presentations";
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_attach_mba_document: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: "case-studies" | "presentations";
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AttachDocument"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            components["schemas"]["StaffCaseStudy"] | components["schemas"]["StaffPresentation"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_remove_mba_document: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        kind: "case-studies" | "presentations";
+        item_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json":
+            components["schemas"]["StaffCaseStudy"] | components["schemas"]["StaffPresentation"];
         };
       };
       /** @description Unauthorized */
