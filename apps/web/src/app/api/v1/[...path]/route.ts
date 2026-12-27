@@ -8,6 +8,7 @@ import {
   isAllowedRedirect,
   isCrossSiteRequest,
   isForwardablePath,
+  waitsOnModel,
   parseOrigins,
   passesCsrfCheck,
   readBodyCapped,
@@ -38,12 +39,13 @@ const UPSTREAM_TIMEOUT_MS = 15_000;
 const AI_UPSTREAM_TIMEOUT_MS = 25_000;
 
 /**
- * How long the API is given to answer. AI practice routes wait on a model
- * (the API allows one call 12 seconds, plus its own database work), so they
- * get longer; everything else keeps the short limit.
+ * How long the API is given to answer. Routes that wait on a model (the API
+ * allows one call 12 seconds, plus its own database work) get longer: AI
+ * practice, the writing review and the GD bot. Everything else keeps the
+ * short limit.
  */
-function upstreamTimeoutMs(path: readonly string[]): number {
-  return path[0] === "ai" ? AI_UPSTREAM_TIMEOUT_MS : UPSTREAM_TIMEOUT_MS;
+function upstreamTimeoutMs(path: readonly string[], method: string): number {
+  return waitsOnModel(path, method) ? AI_UPSTREAM_TIMEOUT_MS : UPSTREAM_TIMEOUT_MS;
 }
 
 function problem(status: number, code: string, message: string) {
@@ -110,7 +112,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
       body,
       redirect: "manual",
       cache: "no-store",
-      signal: AbortSignal.timeout(upstreamTimeoutMs(path)),
+      signal: AbortSignal.timeout(upstreamTimeoutMs(path, request.method)),
     });
   } catch {
     return problem(503, "api_unreachable", "We could not reach WINGZHub. Please try again.");

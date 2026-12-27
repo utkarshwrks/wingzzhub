@@ -11,6 +11,8 @@ import {
   isAllowedRedirect,
   isCrossSiteRequest,
   isForwardablePath,
+  isWritingPictureLink,
+  waitsOnModel,
   isIpAddress,
   isMediaLink,
   isSubmissionFileLink,
@@ -391,5 +393,30 @@ describe("maskEmail", () => {
     expect(maskEmail("a@example.com")).toBe("a***@example.com");
     expect(maskEmail("nonsense")).toBe("another account");
     expect(maskEmail(null)).toBe("another account");
+  });
+});
+
+describe("waitsOnModel", () => {
+  it("gives the AI routes longer, and nothing else", () => {
+    expect(waitsOnModel(["ai", "sessions"], "POST")).toBe(true);
+    expect(waitsOnModel(["writing", "attempts", "a1", "review"], "POST")).toBe(true);
+    expect(waitsOnModel(["gd", "sessions"], "POST")).toBe(true);
+    expect(waitsOnModel(["gd", "sessions", "s1", "turns"], "POST")).toBe(true);
+    expect(waitsOnModel(["gd", "sessions"], "GET")).toBe(false);
+    expect(waitsOnModel(["gd", "topics"], "GET")).toBe(false);
+    expect(waitsOnModel(["writing", "attempts", "a1", "submit"], "POST")).toBe(false);
+    expect(waitsOnModel(["writing", "attempts", "a1", "draft"], "PUT")).toBe(false);
+    expect(waitsOnModel(["quizzes"], "POST")).toBe(false);
+  });
+});
+
+describe("isWritingPictureLink", () => {
+  it("accepts only a picture link on our own site", () => {
+    expect(isWritingPictureLink("/api/v1/writing/media?token=abc.DEF-123_~")).toBe(true);
+    expect(isWritingPictureLink("https://evil.example/api/v1/writing/media?token=abc")).toBe(false);
+    expect(isWritingPictureLink("//evil.example/api/v1/writing/media?token=abc")).toBe(false);
+    expect(isWritingPictureLink("/api/v1/writing/media?token=abc&next=//evil")).toBe(false);
+    expect(isWritingPictureLink("/api/v1/mba/media?token=abc")).toBe(false);
+    expect(isWritingPictureLink(null)).toBe(false);
   });
 });

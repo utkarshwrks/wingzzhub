@@ -51,6 +51,23 @@ export function isForwardablePath(segments: readonly string[]): boolean {
   );
 }
 
+/**
+ * Whether a forwarded API call waits on an AI model, so the gateway gives it
+ * longer. `segments` is the path after /api/v1.
+ */
+export function waitsOnModel(segments: readonly string[], method: string): boolean {
+  if (segments[0] === "ai") return true;
+  if (method !== "POST") return false;
+  const [area, kind, , action] = segments;
+  if (area === "writing") {
+    return kind === "attempts" && action === "review" && segments.length === 4;
+  }
+  if (area === "gd" && kind === "sessions") {
+    return segments.length === 2 || (segments.length === 4 && action === "turns");
+  }
+  return false;
+}
+
 export interface CspOptions {
   nonce: string;
   isDev: boolean;
@@ -165,6 +182,7 @@ export function isCrossSiteRequest(headers: HeaderReader): boolean {
 const TOKEN = "[A-Za-z0-9._~%=-]+";
 const MEDIA_LINK = new RegExp(`^/api/v1/media\\?token=${TOKEN}$`);
 const MBA_FILE_LINK = new RegExp(`^/api/v1/mba/media\\?token=${TOKEN}$`);
+const WRITING_PICTURE_LINK = new RegExp(`^/api/v1/writing/media\\?token=${TOKEN}$`);
 const SUBMISSION_FILE_LINK = new RegExp(`^/api/v1/staff/submission-files\\?token=${TOKEN}$`);
 
 /**
@@ -179,6 +197,11 @@ export function isMediaLink(url: unknown): url is string {
 /** The same, for a PDF in the MBA corner. */
 export function isMbaFileLink(url: unknown): url is string {
   return typeof url === "string" && url.length <= 4096 && MBA_FILE_LINK.test(url);
+}
+
+/** The same, for a writing prompt's picture. */
+export function isWritingPictureLink(url: unknown): url is string {
+  return typeof url === "string" && url.length <= 4096 && WRITING_PICTURE_LINK.test(url);
 }
 
 /** The same, for a student's submitted file opened by staff. */

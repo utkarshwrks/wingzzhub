@@ -1,6 +1,8 @@
 import {
   BookOpen,
+  Activity,
   BookOpenCheck,
+  BotMessageSquare,
   BriefcaseBusiness,
   Building2,
   CalendarClock,
@@ -15,6 +17,7 @@ import {
   Library,
   Megaphone,
   MessageCircleMore,
+  PenLine,
   SpellCheck,
   Target,
   UserRoundSearch,
@@ -63,6 +66,9 @@ const FEATURE_NAV: Record<
   mba_corner: { href: "/mba", label: "MBA corner", icon: BriefcaseBusiness },
   movies: { href: "/movies", label: "Movies", icon: Clapperboard },
   fun_fact: { href: "/fun-fact", label: "Fun Fact", icon: Gamepad2 },
+  // PPDT is a tab of the Writing section, with its own access row and no menu entry.
+  writing: { href: "/writing", label: "Writing", icon: PenLine },
+  gd_brainstorm: { href: "/gd", label: "GD brainstorming", icon: BotMessageSquare },
 };
 
 export function featureIcon(key: string): LucideIcon {
@@ -110,8 +116,10 @@ export const ADMIN_NAV: NavItem[] = [
   { href: "/admin/practice", label: "Practice sets", icon: BookOpenCheck },
   { href: "/admin/gd-topics", label: "GD topics", icon: MessageCircleMore },
   { href: "/admin/words", label: "Word bank", icon: SpellCheck },
+  { href: "/admin/writing", label: "Writing prompts", icon: PenLine },
   { href: "/admin/mba", label: "MBA corner", icon: BriefcaseBusiness },
   { href: "/admin/movies", label: "Movies", icon: Clapperboard },
+  { href: "/admin/ai", label: "AI health", icon: Activity },
   { href: "/admin/features", label: "Access", icon: SlidersHorizontal },
   { href: "/admin/team", label: "Team", icon: ShieldCheck },
   { href: "/admin/audit", label: "Audit log", icon: ScrollText },
@@ -127,5 +135,6 @@ export const TRAINER_NAV: NavItem[] = [
   { href: "/admin/practice", label: "Practice sets", icon: BookOpenCheck },
   { href: "/admin/gd-topics", label: "GD topics", icon: MessageCircleMore },
   { href: "/admin/words", label: "Word bank", icon: SpellCheck },
+  { href: "/admin/writing", label: "Writing prompts", icon: PenLine },
   { href: "/admin/mba", label: "MBA corner", icon: BriefcaseBusiness },
 ];
