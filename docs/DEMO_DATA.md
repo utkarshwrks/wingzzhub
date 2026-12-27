@@ -49,10 +49,15 @@ The same people appear everywhere. The student who tops a quiz is also in the fe
 - **Question bank.** The imported company guides and questions are left exactly as they are, with their review state.
 - **Emails.** No mail about a demo session is queued, and a seed removes any mail still waiting for a demo account, so nothing is sent to `@wingzhub.dev` when email is switched on.
 - **College and year of study.** The profile has no field for them.
+- **Internships and jobs.** No listing and no academy opening is in the demo set, and none ever will be: listings must be genuine. Run a sync (Admin > Internships and jobs > Sync now, or `python -m scripts.sync_jobs`) to fetch real ones, or post a real opening. `seed_demo lint` refuses a demo file that carries a listing, and a reset removes fetched listings so the next sync brings current ones.
 
 ### Writing
 
 Five published essay and story prompts and one PPDT kept as a draft: the demo set carries no files, and a PPDT cannot be published without its picture. Attach one by hand in **Writing** to try the timed flow. Two students have three submitted attempts between them, each with a sample AI review. The reviews come from the stand-in provider through the same prompt and checks as a real review, so they have the real shape and their wording says they are samples; no AI provider is called by the seed. There are no demo GD brainstorming sessions.
+
+### Career profile
+
+The showcase student has a career profile as if filled in on the form (skills, education, target roles, places), ticked for matching. Their matches appear once real listings exist.
 
 ## Where the content lives
 
@@ -66,6 +71,7 @@ Five published essay and story prompts and one PPDT kept as a draft: the demo se
 - `weekly.json`: GD topics, words, practice sets with their questions and answers, and the weekly boards
 - `corners.json`: movies and the three MBA corner lists
 - `writing.json`: six writing prompts (three essays, two stories, one PPDT) with reviewer notes, and three submitted attempts
+- `career_profile.json`: the showcase student's career profile. Never a job or an opening
 
 In `weekly.json`, a reading question's `answer` is the place of the right option counting from 0, and a parajumble's `sentences` are written in the correct order (the seed stores them shuffled, the same way every run). A board's `week` is counted from this week: -1 is last week, 0 this week, 1 next week.
 

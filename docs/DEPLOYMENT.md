@@ -79,7 +79,10 @@ Do staging first, with its own Supabase project, then repeat for production.
 | `OUTBOX_WORKER_KEY` | 32 or more random characters, if the API should send waiting emails by itself |
 | `GROQ_API_KEY` | Optional |
 | `EMBEDDING_PROVIDER`, `GEMINI_API_KEY` | Optional. `gemini` with a key turns on meaning-based search for AI reviews; left out, search matches words only |
-| `INDEXER_WORKER_KEY` | 32 or more random characters, if the API should index staff notes by itself |
+| `INDEXER_WORKER_KEY` | 32 or more random characters, if the API should index staff notes, job listings and career-profile summaries by itself |
+| `JOBS_WORKER_KEY` | 32 or more random characters, if the API should fetch job listings on a schedule and read uploaded resumes |
+| `HIMALAYAS_API_KEY` | Optional. The jobs API works without a key at low volume |
+| `JOBS_SYNC_INTERVAL_SECONDS` | Optional. Seconds between syncs inside the API; 21600 (six hours) by default, 0 to use a scheduler instead |
 
 The API refuses to start in production if the origins are not https, if the shared secret is missing, or if the demo AI provider is selected. API documentation pages are off in production.
 
@@ -99,7 +102,17 @@ values ('indexer', encode(sha256(convert_to('<the key>', 'UTF8')), 'hex'))
 on conflict (name) do update set key_hash = excluded.key_hash;
 ```
 
-Migration `20261230000701` needs the `vector` extension, which Supabase provides. Without a worker key, an admin can press **Index now** on the AI health page.
+And for `JOBS_WORKER_KEY`, under the name `jobs`:
+
+```sql
+insert into app.service_keys (name, key_hash)
+values ('jobs', encode(sha256(convert_to('<the key>', 'UTF8')), 'hex'))
+on conflict (name) do update set key_hash = excluded.key_hash;
+```
+
+Migration `20261230000701` needs the `vector` extension, which Supabase provides. Without a worker key, an admin can press **Index now** on the AI health page and **Sync now** on the Internships and jobs page.
+
+**Job listings.** The API host must be allowed to call `https://himalayas.app`. The API calls only that host and the AI providers; the list is in `app/core/outbound.py`. On a host that sleeps when idle, the loop inside the API does not run: add a scheduled job that runs `python -m scripts.sync_jobs` every six hours and `python -m scripts.index_content --all` after it. The first sync fills the list; until then students see an empty list, never invented listings.
 
 Cloud Run stops idle instances, so the background email loop only runs while a request is being served. For reliable sending, add a Cloud Scheduler job (three are free) that runs `python -m scripts.send_outbox` every few minutes.
 

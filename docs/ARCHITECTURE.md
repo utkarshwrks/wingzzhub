@@ -123,6 +123,14 @@ Client features, phase 2 (`20261230000701` to `…704`):
 | `…703_writing.sql` | `writing_prompts`, `writing_prompt_notes` (reviewer notes and model answer: staff only), `writing_attempts`, `writing_reviews` (owner only); starting, autosaving, submitting and revising an attempt; the PPDT clock and the one release of its picture; the picture rule in the upload register; counts and averages for staff |
 | `…704_gd_brainstorm.sql` | `gd_sessions`, `gd_turns` (owner only); the weekly session limit, three turns a session, the grounding for a review and its storage |
 
+Client features, phase 3 (`20261231000801` to `…803`):
+
+| File | Contents |
+| --- | --- |
+| `…801_jobs.sql` | `job_sources` (Himalayas and the academy on, an empty slot off), `job_sync_runs`, `jobs` (one row per listing, plain text, https links, first seen, last seen, last confirmed, open or closed with a reason, hidden, duplicate of); the worker functions that begin a sync, upsert a page with per-row validation, re-confirm, tidy (closing date, 45 days, the cap, deletion after 30 days closed) and finish; duplicate marking across sources; hiding a listing and switching a source; the admin overview. Students have no policy on these tables |
+| `…802_career_profiles.sql` | the `opportunities` feature; `career_profiles`, `career_extractions`, `job_matches`, `job_explanations` (owner only, no staff policy); saving and deleting a profile; requesting, claiming and finishing a resume reading; `refresh_job_matches` (vector and full-text ranks joined by reciprocal rank fusion, strength bands); `my_opportunities` and `my_opportunity`; the job and career-profile source types in the index; `rebuild_search_index` |
+| `…803_career_reading_limit.sql` | fix from the security review: a replaced or removed resume reading is emptied and kept for the day, so the limit of 8 readings a day cannot be reset |
+
 Every one of these tables has row-level security on, is denied by default, and gives `wingz_api` only the rights its routes use. Tables that only database functions write (attempts, rounds, board parts, questions and keys) are read-only or closed to the API role. `tests/sql/test_client_features_database.py` checks the grants table by table.
 
 Business rules that must hold under concurrency (one quiz attempt, one booking per slot, daily limits, payment idempotency) live in database functions and constraints, not in the API or the browser. The API maps their error codes (`WZxxx`) to responses in `app/core/errors.py`.
@@ -146,6 +154,20 @@ Text generation stays on the provider chain used by AI practice (decision 32). P
 
 `uv run python -m scripts.eval_ai --fake` measures retrieval (recall at 5) and the share of schema-valid replies on the labelled set in `apps/api/evals/ai_fixture.json`; `tests/test_ai_eval.py` fails if either falls.
 
+## Internships and jobs
+
+Phase 3 of the client features. The full description is in [AI_AND_SEARCH.md](AI_AND_SEARCH.md); this is how the pieces connect.
+
+**Sources.** `app/integrations/jobs` has one adapter interface: `pages(budget)` yields normalised listings and `confirm(id)` says whether one is still open. Himalayas is the one outside adapter; the academy's own openings are rows staff write; a third slot is documented and switched off. The HTTP client in `app/core/outbound.py` can reach only an allow-list of hosts (the job sources and the AI providers) and follows no redirects. Nothing is scraped, and no address that comes from a listing or a student is ever fetched.
+
+**Sync.** `app/core/jobs_sync.py` runs from `python -m scripts.sync_jobs`, from a loop inside the API when `JOBS_WORKER_KEY` is set, or from **Sync now**. The database functions do the upsert, the validation, the closing rules and the cap, so two runs cannot overlap and a rerun changes nothing.
+
+**Resume.** An uploaded file is read by `app/core/careers_worker.py`, which hands the bytes to `resume_text.py` in a child process with an empty environment and hard limits. The draft profile is made in the student's own request through `grounded.generate`. The profile, its vector and everything derived from it are the owner's alone.
+
+**Matching.** One chunk per listing and one per profile go through the same index as everything else. `app.refresh_job_matches` ranks in the database and calls no model; `app.my_opportunities` returns a page with the profile state, the cards and the totals in one round trip.
+
+**Screens.** `/opportunities` (list, filters and tabs, all rendered on the server), `/opportunities/[id]` and `/opportunities/profile` for students; `/admin/opportunities` for staff, where trainers see the academy's openings and admins also see the sources and every listing.
+
 ## API layout
 
 ```
@@ -159,16 +181,17 @@ apps/api/app
                  quizzes, leaderboard, fees, reviews, library, counselling,
                  companies (guides and question bank), ai_practice,
                  notice_board, practice, cat_corner, mba_corner, movies,
-                 fun_fact, writing, gd, admin_ai, and the admin_* and staff_* files
+                 fun_fact, writing, gd, opportunities, admin_ai, and the admin_* and staff_* files
                  for the screens
                  behind them
 scripts/         migrate, export_openapi, import_question_bank, send_outbox,
-                 backup_db, restore_db, migrate_old_data, load_test
+                 backup_db, restore_db, migrate_old_data, load_test,
+                 index_content, sync_jobs, eval_ai, eval_jobs
 ```
 
 Route prefixes say who may call: `/admin/*` is admins only, `/staff/*` is admins and trainers, everything else is for the signed-in user and is checked against feature access, enrolment and, for paid content, the student's current device.
 
-Three things run outside a request: the email outbox sender (a loop in the API, or `scripts/send_outbox.py` on a schedule), the daily encrypted backup (`.github/workflows/backup.yml`), and the stale-upload sweep (piggybacks on admin requests).
+These run outside a request: the email outbox sender (a loop in the API, or `scripts/send_outbox.py` on a schedule), the search indexer (`scripts/index_content.py`), the job sync (`scripts/sync_jobs.py`) and the resume reader (loops in the API when their worker keys are set), the daily encrypted backup (`.github/workflows/backup.yml`), and the stale-upload sweep (piggybacks on admin requests).
 
 Each module owns its routes, its request and response models and its SQL. Modules do not import each other. Writes that touch several tables run in the request's single transaction, so they succeed or fail together. Lists are paginated with a capped page size. Creating a student is idempotent (an `Idempotency-Key` header), so a double tap on a slow connection cannot create two accounts.
 

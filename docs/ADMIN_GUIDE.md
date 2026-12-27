@@ -140,6 +140,28 @@ Trainers and admins write the prompts at **Writing** in the admin menu; only adm
 
 Students open a published GD topic, type or speak their point of view, and the bot replies with scores, strengths, missed angles, counter-arguments and a follow-up question. They can answer twice more. The bot works from the trainer notes on the topic, so fuller notes give better replies. A claim the notes do not cover is marked "check this" rather than corrected. A student's notes are private to them.
 
+## Internships and jobs
+
+Students add a resume and see current internships and jobs that fit it, at **Internships and jobs**. Every listing is real: it comes from an official jobs API (Himalayas) or from an opening the academy posts. Nothing is invented, and LinkedIn and Indeed are never copied; students get two plain links that open those sites' own search.
+
+Staff work at **Internships and jobs** in the staff menu.
+
+**Academy openings** (trainers and admins). Post an opening a company has shared with the academy: title, company, type, level, location, stipend or salary as the company states it, skills, a description, an https link or an email address to apply to, and a closing date. A new opening is a draft; publish it to show it. **Close** takes it away from students at once, and it disappears by itself after its closing date. Only admins delete. Post real openings only.
+
+**Sources and sync** (admins). Each source shows when it last synced and how many listings were added, updated, closed and rejected. A warning with the reason appears when the last run failed; the listings already there stay. **Sync now** fetches at once. Switch a source off to stop fetching from it. Listings already fetched stay until they close by age (45 days) or you hide them in **All listings**; they are no longer checked against the source while it is off. The third row is an empty slot for one more official jobs API and cannot be switched on from the screen (see `docs/AI_AND_SEARCH.md`).
+
+**All listings** (admins). Search by title or company and **Hide from students** anything that should not be shown. A hidden listing stays hidden through later syncs until you show it again.
+
+What happens without anyone doing anything: listings are fetched every six hours; one the source no longer has, one past its closing date and one older than 45 days are closed and disappear from students at once; closed listings are deleted after 30 days.
+
+**What students do.** They upload a resume (PDF or Word, 5 MB), paste its text or fill in a short form. An AI suggests a career profile from the text; the student corrects it, saves it and ticks **Use my resume to suggest opportunities**. Cards then show High, Medium or Low match, the skills they have and the skills to build, how long ago the listing was posted and where it came from. **Apply** opens the employer's own page in a new tab. WINGZHub never applies for a student and never sends a resume to anyone. Students can ask "Why this fits and how to improve my chances" for a listing a few times a day, and can delete their career profile at any time.
+
+**What staff can see.** How many students have a career profile and how many use it. Nobody but the student can read a career profile, a resume's text, the matches or the explanations.
+
+**Settings** (Admin > Settings): pages fetched in one sync, listings checked again in one sync, the most listings kept open, resume readings and explanations a student and the whole academy can have in a day, and the three similarity levels for Low, Medium and High. Change the three levels only to the values the evaluation prints (`docs/AI_AND_SEARCH.md`).
+
+Uploading a resume file uses the same rules as Resume review, so a student sees the upload box only if Resume review is open to them. Everyone else pastes the text or uses the form.
+
 ## AI health
 
 Admins only, at **AI health**. It shows whether an AI provider and meaning-based search are switched on, how much staff text is waiting to be indexed, anything that failed (with **Try again**), and today's AI use against each daily limit. The limits are in **Settings**: reviews and GD replies for each student a day, for the whole academy a day, and GD sessions for each student a week. The defaults are small because the free plan is small. With no AI key, Writing still works and the review shows "Coming soon".

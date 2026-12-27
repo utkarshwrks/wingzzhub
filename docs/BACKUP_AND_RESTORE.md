@@ -13,6 +13,10 @@ Why we do this ourselves: the Supabase free plan has no backups you can restore 
 | The list of applied migrations and a fingerprint of the table layout | The table definitions, functions and security policies. Those are `supabase/migrations` in git, and a restore applies them first |
 | | Anything else Supabase manages: Auth settings, email templates, API keys, storage buckets of Supabase itself |
 
+The backup takes every table in schema `app` without a list of names, so tables added later are included automatically. That covers job listings, sync history, career profiles, matches and explanations, and the search index (`ai_chunks`) with its vectors. `tests/test_backup_restore.py` fails if a table is not brought back.
+
+**The search index is derived data.** If a restore is missing it, or a backup predates a change of embedding model, rebuild it from the source text: `uv run python -m scripts.index_content --rebuild`. It queues every published source, open listing and career profile in use and embeds only what has no current vector. Job listings themselves can also be fetched again with `python -m scripts.sync_jobs`.
+
 The script prints whether sign-in accounts were included ("Sign-in accounts included: yes"). If it says NO, a restore into a new project brings back all the data but nobody can sign in until accounts are recreated. Check this line on the first real run.
 
 ## How it works

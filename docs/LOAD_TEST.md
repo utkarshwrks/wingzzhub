@@ -240,6 +240,28 @@ The indexes the busiest screens already rely on are now guarded by `apps/api/tes
 4. **`/staff/quizzes`**: four counted sub-selects for each of 25 quizzes, each reading about 1,000 attempts and joining `profiles`. 16 ms after finding 1.
 5. **A connection is held for the whole request**, and every request makes three to six round trips before its first real query (`BEGIN`, the caller lookup, `app.feature_allowed`, sometimes `app.device_is_current`, `COMMIT`, and the pool's reset). Locally a round trip is 0.2 ms. To Supabase in Mumbai from another region each one is the network latency. This test cannot measure that; see below.
 
+## Internships and jobs (28 Dec 2026)
+
+The seed now adds 5,000 open listings (the cap), each with a 768-number vector, and a career profile with its vector for every student. These rows exist only in the throwaway load database. Four student routes and three staff routes joined the mix. One run: 20 callers for 25 seconds, 16,742 requests, none failed, overall p50 25 ms and p95 79 ms.
+
+| Route | Calls | p50 | p95 | p99 |
+| --- | ---: | ---: | ---: | ---: |
+| S `GET /opportunities` | 595 | 32 ms | 86 ms | 108 ms |
+| S `GET /opportunities?tab=jobs` | 294 | 38 ms | 98 ms | 112 ms |
+| S `GET /opportunities?skill=` | 126 | 24 ms | 74 ms | 98 ms |
+| S `GET /opportunities/profile` | 151 | 20 ms | 35 ms | 42 ms |
+| A `GET /admin/opportunities/overview` | 46 | 34 ms | 54 ms | 81 ms |
+| A `GET /admin/opportunities/listings` | 38 | 23 ms | 58 ms | 77 ms |
+| T `GET /staff/opportunities/openings` | 30 | 21 ms | 56 ms | 59 ms |
+
+The whole list is one statement, `app.my_opportunities`: 20 ms on average and 100 ms at worst. The worst case is the first read after a sync or a profile edit, when the student's matches are worked out against all 5,000 listings; later reads use the stored matches.
+
+**Vector index.** Matching compares one profile vector with every open listing exactly and does not use the approximate (HNSW) index. At 5,000 listings the exact comparison costs about 100 ms once per student per sync, and an approximate index would return too few rows once the page's filters are applied. Revisit this if the cap is raised well past 20,000: the choices then are a larger `hnsw.ef_search` with iterative scans, or matching in the background after each sync.
+
+With the database 15 ms away (`scripts.latency_bench`), `/opportunities` takes 125 ms and `/opportunities/profile` 111 ms, each in six round trips, the same as the dashboard. Five of the six are the shared sign-in and access checks.
+
+`tests/test_query_plans.py` checks that a student's matches, the newest open listings and a single chunk are found by index.
+
 ## What this did not cover
 
 - **Network.** The caller, the API and Postgres were one machine. In production each SQL round trip crosses the network to Supabase (Mumbai), and a request makes five to ten. If the API host is not in the same region, that latency, multiplied, will be most of every response time.

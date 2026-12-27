@@ -77,6 +77,45 @@ All are inside the budget, the GD pages by about 1 kB. The editor and the PPDT f
 
 **To do by hand:** apply migrations `20261230000701` to `…704` to the hosted database; set `GROQ_API_KEY`; optionally `EMBEDDING_PROVIDER=gemini` with `GEMINI_API_KEY`; set `INDEXER_WORKER_KEY` and store its hash ([DEPLOYMENT.md](DEPLOYMENT.md)); attach a picture to the demo PPDT prompt and publish it.
 
+# Client features, phase 3 progress
+
+Internships and jobs matched to the resume, and hardening across the three phases. Rules: [CLIENT_FEATURES_RULES.md](CLIENT_FEATURES_RULES.md). Choices: decision 38. How it works: [AI_AND_SEARCH.md](AI_AND_SEARCH.md). Branch `client-features`.
+
+| # | Task | Status | Notes |
+| --- | --- | --- | --- |
+| 1 | Job sources behind one adapter interface | done | Himalayas (official API), academy openings, one documented empty slot switched off. No scraping; LinkedIn and Indeed are plain search links |
+| 2 | Outbound allow-list | done | `app/core/outbound.py`: job sources and AI providers only, no redirects |
+| 3 | Sync: budget, idempotent, backoff, closing rules, cap, dedupe | done | Migration 801; `app/core/jobs_sync.py`, `scripts/sync_jobs.py`, a loop in the API, **Sync now** |
+| 4 | Resume to career profile: upload, paste or form | done | Migration 802; `resume_text.py` (child process, `pypdf`), `careers_worker.py`, `career_profile.py` |
+| 5 | Matching: one chunk per listing and profile, hybrid rank, strength bands, Recent | done | `app.refresh_job_matches`; no model call |
+| 6 | "Why this fits" on demand | done | `job_fit.py`; grounded, schema-checked, stored once, limited |
+| 7 | Student screens | done | `/opportunities`, `/opportunities/[id]`, `/opportunities/profile` |
+| 8 | Staff and admin screen | done | `/admin/opportunities`: openings, sources and sync, all listings |
+| 9 | Feature access, navigation, settings, audit labels | done | Feature `opportunities` |
+| 10 | Demo data | done | The showcase student's career profile only. No listing is seeded, by the owner's instruction |
+| 11 | Evaluation | done | `evals/jobs_fixture.json`, `scripts/eval_jobs.py`, `tests/test_jobs_eval.py`: recall@10 1.00 and precision@5 1.00 with the stand-in embedder and with words alone |
+| 12 | Load, latency, query plans | done | `LOAD_TEST.md`: 5,000 listings, `/opportunities` p50 32 ms, p95 86 ms |
+| 13 | Backups and rebuild | done | New tables are in the backup; `index_content --rebuild` rebuilds the index from source text |
+| 14 | Security review of the three phases | done | 0 Critical, 0 High, 2 Medium and 5 Low, all fixed (migration 803). `SECURITY.md` section 12 |
+
+**Feature and its default mode.** Internships and jobs (`opportunities`): enrolled students.
+
+**Tests.** API: 1,414 before, 1,507 after. Web unit: 1,742 before, 1,784 after. End-to-end smoke: 38 before, 44 after.
+
+**JavaScript on each new student page** (gzip of the built files a first load requests, against the 170 kB budget):
+
+| Page | Size |
+| --- | --- |
+| `/opportunities` | 157.6 kB |
+| `/opportunities/[id]` | 165.7 kB |
+| `/opportunities/profile` | 168.3 kB |
+
+The uploader on the profile page loads only when a student chooses a file.
+
+**Not verified:** the Himalayas API over the real network (tests use scripted responses); the similarity bands with a real embedding model (no key in development); resume upload against real Cloudflare R2; the migrations on a hosted database.
+
+**To do by hand:** check Himalayas' terms; apply migrations `20261231000801` to `…803` to the hosted database; set `JOBS_WORKER_KEY` and store its hash under the name `jobs` (`DEPLOYMENT.md`); optionally `HIMALAYAS_API_KEY`; schedule `python -m scripts.sync_jobs` if the API host sleeps; with embeddings on, run `python -m scripts.eval_jobs` and enter the three values it prints in Settings; run one sync on staging and read the counts.
+
 # Client features, phase 1 progress
 
 Content sections, their staff screens and the vocabulary games. No AI. Rules: [CLIENT_FEATURES_RULES.md](CLIENT_FEATURES_RULES.md). Choices: decision 36. Branch `client-features`.

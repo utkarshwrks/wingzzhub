@@ -187,6 +187,7 @@ Interactive screens call the same API from the browser through the same-origin g
 | MBA corner | Case studies, presentation topics and effective presentations, with PDFs through signed links; only for students of the course an admin picks |
 | Movies | Recommended films with phrases to notice and a task; featured first; filters |
 | Fun Fact | Meaning Match, Fill the Blank and Word Scramble on the word bank; points, streak, personal best and a weekly top ten, separate from quiz rankings |
+| Internships and jobs | Real, current listings from an official jobs API and from the academy, matched to a career profile made from the student's resume; High, Medium or Low match, skills they have and skills to build, an on-demand explanation; Apply opens the employer's page |
 
 Student routes: `ai-practice`, `cat`, `companies`, `counselling`, `courses`, `fees`, `fun-fact`, `leaderboard`, `library`, `linkedin-review`, `mba`, `movies`, `notice-board`, `practice`, `question-bank`, `quizzes`, `resume-review`.
 
@@ -236,6 +237,7 @@ Phase 3 dropped seven empty first-draft tables. Four are gone for good (`ai_mess
 | Speed and dashboard | `20261227000401` to `…403` | `request_context`, student dashboard function, asked-features variant |
 | Referrals | `20261228000501` | Referral codes and redemptions |
 | Client features, phase 1 | `20261229000601` to `…608` | GD topics, word bank, practice sets, notice board, CAT corner and `courses.corner`, movies, MBA corner with its upload purpose, Fun Fact |
+| Client features, phase 3 | `20261231000801` to `…803` | Job sources, listings and sync history; career profiles, resume readings, matches and explanations (owner only); matching and the opportunities read functions; index rebuild |
 | Client features, phase 2 | `20261230000701` to `…704` | pgvector chunks, indexing outbox, retrieval, AI limits and call log; writing prompts, attempts and reviews with the prompt-picture upload purpose; GD brainstorming sessions |
 
 **Design rules in the schema**
@@ -482,6 +484,9 @@ Run from `apps/api`. Each prints the database host and project it is about to us
 | `uv run python -m scripts.migrate_old_data` | Copy old-app data; dry run by default |
 | `uv run python -m scripts.seed_demo seed` / `lint` | Demo data; never for the live project |
 | `uv run python -m scripts.load_test` | Load test |
+| `uv run python -m scripts.index_content --all` / `--rebuild` | Work the search index queue; rebuild the index from source text |
+| `uv run python -m scripts.sync_jobs` | Fetch job listings once |
+| `uv run python -m scripts.eval_ai --fake` / `scripts.eval_jobs --fake` | Measure retrieval, reply shape and job matching |
 | `uv run python -m scripts.latency_bench --rtt-ms 20` | Model round-trip latency locally |
 
 ## 20. Backups and restore
@@ -588,6 +593,7 @@ Full detail and reasons: `docs/DECISIONS.md`.
 - **After Phase 3:** new visual identity and public landing page, API round-trip reductions, student progress dashboard, staging deployment.
 - **Client features, phase 1** (notice board, practice sets, CAT and MBA corners, movies, Fun Fact, with their staff screens): done on branch `client-features`. Eight migrations, twelve API modules, ten student routes and six staff routes. Detail in `docs/PROGRESS.md` and decision 36. Phase 2 (Writing section, GD brainstorming with AI review) and phase 3 (internships and jobs) are not started.
 - **Client features, phase 2** (AI foundation with embeddings, indexing and retrieval; Writing with Essay, Story and timed PPDT; GD brainstorming; staff writing prompts; AI health): done on branch `client-features`. Four migrations, four API modules, four student routes and two staff routes. Detail in [PROGRESS.md](PROGRESS.md) and decision 37.
+- **Client features, phase 3** (internships and jobs matched to the resume: job sources and sync, career profile from a resume, matching, on-demand explanation, staff openings and admin sources; evaluation, load test and a security review across the three phases): done on branch `client-features`. Three migrations, three API modules, three student routes and one staff route. Decision 38; `docs/AI_AND_SEARCH.md`.
 - **Referral codes** (committed on branch `client-features`). 22 modified files and 10 new ones (about 2,186 lines added): migration `20261228000501`, `referrals.py`, `admin_referrals.py`, `test_referrals.py`, the admin referrals screen, the sign-up form, and docs.
 
 **How referral codes work**
@@ -696,6 +702,7 @@ Never point local work at the live Supabase project; use the development project
 | `docs/DEMO_DATA.md` | The demo academy |
 | `docs/E2E_TESTS.md` | End-to-end flows |
 | `docs/LOAD_TEST.md` | Load test method and results |
+| `docs/AI_AND_SEARCH.md` | Embeddings, retrieval, job sources and matching, limits, evaluation, changing a provider or model |
 | `docs/PERFORMANCE_API.md` | Where a request's time goes |
 | `docs/OLD_APP_OVERVIEW.md` | The old app and its risks |
 | `content/question-bank/README.md` | Where the interview questions came from |
