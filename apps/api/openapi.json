@@ -38243,7 +38243,7 @@
     },
     "/api/v1/opportunities/profile/readings/{reading_id}/draft": {
       "post": {
-        "description": "One AI call, on the resume text with the caller's name, email, phone,\naddress and profile links removed. The draft is for the student to review\nand edit: nothing is saved as their profile here. The resume text is\ncleared once the draft is made.\n\nErrors: 404 `not_found` (no reading of the caller's is ready),\n429 `ai_daily_limit`, 503 `ai_busy` (nothing is used; try again).",
+        "description": "One AI call, on the resume text with email addresses, phone numbers,\nlinks, long numbers and the caller's own name removed. Other names and a\nstreet address are not recognised and may remain (`app/core/ai_safety.py`).\nThe draft is for the student to review\nand edit: nothing is saved as their profile here. The resume text is\ncleared once the draft is made.\n\nErrors: 404 `not_found` (no reading of the caller's is ready),\n429 `ai_daily_limit`, 503 `ai_busy` (try again). When the model did not\nanswer nothing is used; a reply that could not be read as a profile counts\nas one of today's, so text written to fail cannot be sent without limit.",
         "operationId": "draft_career_profile",
         "parameters": [
           {

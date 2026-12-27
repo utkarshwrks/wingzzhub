@@ -2808,13 +2808,17 @@ export interface paths {
     put?: never;
     /**
      * Turn the text of my resume into a profile draft to review
-     * @description One AI call, on the resume text with the caller's name, email, phone,
-     *     address and profile links removed. The draft is for the student to review
+     * @description One AI call, on the resume text with email addresses, phone numbers,
+     *     links, long numbers and the caller's own name removed. Other names and a
+     *     street address are not recognised and may remain (`app/core/ai_safety.py`).
+     *     The draft is for the student to review
      *     and edit: nothing is saved as their profile here. The resume text is
      *     cleared once the draft is made.
      *
      *     Errors: 404 `not_found` (no reading of the caller's is ready),
-     *     429 `ai_daily_limit`, 503 `ai_busy` (nothing is used; try again).
+     *     429 `ai_daily_limit`, 503 `ai_busy` (try again). When the model did not
+     *     answer nothing is used; a reply that could not be read as a profile counts
+     *     as one of today's, so text written to fail cannot be sent without limit.
      */
     post: operations["draft_career_profile"];
     delete?: never;
