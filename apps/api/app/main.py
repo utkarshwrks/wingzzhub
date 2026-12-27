@@ -13,7 +13,7 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 
-from app.core import indexer, outbox
+from app.core import careers_worker, indexer, jobs_sync, outbox
 from app.core.config import Settings, get_settings
 from app.core.db import create_pool, keep_warm
 from app.core.error_tracking import ErrorTrackingMiddleware, init_error_tracking
@@ -25,6 +25,7 @@ from app.core.ratelimit import RateLimiter
 from app.core.security import TokenVerifier
 from app.integrations.ai.registry import get_embedder
 from app.integrations.email import build_email_sender
+from app.integrations.jobs import registry as job_sources
 from app.integrations.storage import StaleUploadSweeper, build_storage
 from app.integrations.supabase_admin import SupabaseAuthAdmin
 from app.modules import (
@@ -35,6 +36,7 @@ from app.modules import (
     admin_fees,
     admin_library,
     admin_movies,
+    admin_opportunities,
     admin_quizzes,
     admin_referrals,
     admin_reviews,
@@ -58,6 +60,7 @@ from app.modules import (
     me,
     movies,
     notice_board,
+    opportunities,
     practice,
     quizzes,
     referrals,
@@ -66,6 +69,7 @@ from app.modules import (
     staff_gd_topics,
     staff_mba,
     staff_notice_board,
+    staff_opportunities,
     staff_practice,
     staff_question_bank,
     staff_words,
@@ -79,6 +83,39 @@ API_PREFIX = "/api/v1"
 
 def _operation_id(route: APIRoute) -> str:
     return route.name
+
+
+def _start_jobs_tasks(
+    app: FastAPI, settings: Settings, adapters: list[Any]
+) -> list[asyncio.Task[None]]:
+    """Job sync and resume reading, with a key of their own. Nothing starts without it."""
+    key = settings.jobs_worker_key.get_secret_value() if settings.jobs_worker_key else ""
+    tasks: list[asyncio.Task[None]] = []
+    if len(key) < 32:
+        return tasks
+    if settings.jobs_sync_interval_seconds > 0:
+        tasks.append(
+            asyncio.create_task(
+                jobs_sync.run_loop(
+                    app.state.pool, adapters, key, settings.jobs_sync_interval_seconds
+                )
+            )
+        )
+    if settings.careers_interval_seconds > 0:
+        tasks.append(
+            asyncio.create_task(
+                careers_worker.run_loop(
+                    app.state.pool, app.state.storage, key, settings.careers_interval_seconds
+                )
+            )
+        )
+    return tasks
+
+
+async def _close_adapters(adapters: list[Any]) -> None:
+    for adapter in adapters:
+        with contextlib.suppress(Exception):
+            await adapter.aclose()
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -138,10 +175,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         settings.indexer_interval_seconds,
                     )
                 )
+            job_adapters = job_sources.build(settings)
+            app.state.job_adapters = job_adapters
+            jobs_tasks = _start_jobs_tasks(app, settings, job_adapters)
             try:
                 yield
             finally:
-                for task in (outbox_task, index_task):
+                await _close_adapters(job_adapters)
+                for task in (outbox_task, index_task, *jobs_tasks):
                     if task is not None:
                         task.cancel()
                         with contextlib.suppress(asyncio.CancelledError):
@@ -247,6 +288,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         writing,
         staff_writing,
         gd,
+        opportunities,
+        staff_opportunities,
+        admin_opportunities,
     ):
         v1.include_router(module.router)
     app.include_router(v1)

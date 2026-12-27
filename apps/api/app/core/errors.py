@@ -224,6 +224,21 @@ DATABASE_RULES: dict[str, tuple[int, str, str]] = {
         "You have used this week's brainstorming sessions. A new week starts on Monday.",
     ),
     "WZ922": (409, "gd_session_complete", "This session is complete. Start a new one."),
+    "WZ931": (
+        429,
+        "resume_readings_limit",
+        "You have asked for too many resume readings today. Please try again tomorrow.",
+    ),
+    "WZ932": (
+        422,
+        "resume_file_unusable",
+        "This file cannot be read. Upload a PDF or DOCX resume of up to 5 MB, or paste the text.",
+    ),
+    "WZ933": (
+        409,
+        "career_profile_needed",
+        "Add your career profile and tick the box to use it first.",
+    ),
     "WZ901": (429, "ai_daily_limit", "You have used today's AI reviews. Come back tomorrow."),
     "WZ902": (
         429,

@@ -101,6 +101,17 @@ class Settings(BaseSettings):
     # must also be stored in app.service_keys under the name 'indexer'.
     indexer_worker_key: SecretStr | None = None
     indexer_interval_seconds: int = Field(default=60, ge=0, le=3600)
+
+    # Internships and jobs. The sync and the resume reader prove themselves to
+    # the database with JOBS_WORKER_KEY (its hash is in app.service_keys under
+    # the name "jobs"). Without it both are worked by hand: an admin presses
+    # "Sync now", and students paste their resume or fill in the form.
+    # HIMALAYAS_API_KEY is optional: the source answers without a key at low volume.
+    jobs_worker_key: SecretStr | None = None
+    himalayas_api_key: SecretStr | None = None
+    # Their responses are cached for an hour or more; 0 turns the loop off.
+    jobs_sync_interval_seconds: int = Field(default=21600, ge=0, le=604800)
+    careers_interval_seconds: int = Field(default=15, ge=0, le=3600)
     ai_groq_question_model: str = "openai/gpt-oss-20b"
     ai_groq_feedback_model: str = "openai/gpt-oss-120b"
     ai_gemini_model: str = "gemini-3.5-flash-lite"
