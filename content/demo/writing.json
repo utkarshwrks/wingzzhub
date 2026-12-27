@@ -1,0 +1,95 @@
+{
+  "prompts": [
+    {
+      "kind": "essay",
+      "title": "Should mobile phones be allowed in classrooms?",
+      "level": "intermediate",
+      "min_words": 150,
+      "max_words": 300,
+      "time_limit_minutes": 20,
+      "published": true,
+      "instructions": "Give your view with reasons. Use at least one example from your own school or college, and end with a clear conclusion.",
+      "reviewer_notes": "Look for a clear stand in the first two sentences, at least one concrete example from an Indian classroom, and a conclusion that does more than repeat the opening. A balanced answer mentions both learning uses (dictionary, quick search, recorded lectures) and the distraction of games and messages. Common errors at this level: subject and verb agreement, missing articles, and 'informations' or 'advices' as plurals.",
+      "model_answer": "Mobile phones should be allowed in classrooms, but only for tasks the teacher sets. In my college, our English teacher asks us to look up new words during reading practice, and the lesson moves faster because nobody waits for a dictionary. The same phone becomes a problem when it is used for games or messages, because one distracted student disturbs the row around them. A simple rule works: phones stay face down unless the teacher asks for them. In this way students learn to use technology with discipline, which is what a workplace will expect from them."
+    },
+    {
+      "kind": "essay",
+      "title": "A skill every graduate should learn before the first job",
+      "level": "basic",
+      "min_words": 120,
+      "max_words": 250,
+      "time_limit_minutes": null,
+      "published": true,
+      "instructions": "Choose one skill. Explain why it matters at work and how a student can practise it.",
+      "reviewer_notes": "Any one skill is acceptable (speaking clearly, writing emails, managing time, working in a team). Reward answers that stay with one skill, give a reason an employer would recognise, and describe a practical way to practise. Penalise lists of many skills with no depth. Watch for tense shifts and very long sentences joined with 'and'.",
+      "model_answer": ""
+    },
+    {
+      "kind": "essay",
+      "title": "Is working from home good for people starting their careers?",
+      "level": "advanced",
+      "min_words": 200,
+      "max_words": 350,
+      "time_limit_minutes": 30,
+      "published": true,
+      "instructions": "Discuss both sides and give your own opinion. Support it with reasons.",
+      "reviewer_notes": "A strong answer weighs both sides: saved travel time and wider hiring against slower learning from seniors, weaker networks and blurred working hours. The opinion should follow from the reasons given. Look for paragraphing (introduction, each side, opinion), linking words used correctly, and a formal register. Do not reward statistics that are stated without a source.",
+      "model_answer": ""
+    },
+    {
+      "kind": "story",
+      "title": "The last bus had already left",
+      "level": "basic",
+      "min_words": 120,
+      "max_words": 300,
+      "time_limit_minutes": null,
+      "published": true,
+      "instructions": "Write a short story that begins with the sentence: The last bus had already left.",
+      "reviewer_notes": "Reward a clear beginning, a problem and an ending. The story should stay in the past tense. Dialogue is welcome but not required. At this level look for simple past forms (stood, asked, went) and for sentences that end where they should. A positive, practical ending is preferred over a dramatic one.",
+      "model_answer": "The last bus had already left. Meera stood alone at the stop with her heavy bag and looked at the empty road. A shopkeeper who was closing his shop asked where she had to go. When she told him, he called his brother, who drove an auto in that area. Meera reached home late but safe. The next morning she went back with a box of sweets and thanked them both."
+    },
+    {
+      "kind": "story",
+      "title": "A letter that arrived ten years late",
+      "level": "intermediate",
+      "min_words": 150,
+      "max_words": 350,
+      "time_limit_minutes": 25,
+      "published": true,
+      "instructions": "Write a story about a letter that reaches someone ten years after it was posted. Who wrote it, and what changes when it is read?",
+      "reviewer_notes": "Look for a story with a turning point caused by the letter, not only a description of it. Good answers make the reader care about one character and keep the time order clear (then and now). Check past perfect for the earlier time ('had written', 'had moved'). Vocabulary for feelings should go beyond 'happy' and 'sad'.",
+      "model_answer": ""
+    },
+    {
+      "kind": "ppdt",
+      "title": "PPDT practice 1: a scene on a village road",
+      "level": "intermediate",
+      "min_words": 60,
+      "max_words": 250,
+      "published": false,
+      "instructions": "Look at the picture, note the characters and the action, then write a story: what led to this scene, what is happening now, and what happens next.",
+      "reviewer_notes": "Describe the picture here before publishing, because the AI reviewer never sees it. Suggested picture: two young men beside a bicycle with a broken chain on a village road at dusk, one kneeling at the wheel and one holding a torch. A good story names a main character, gives a reason for the situation, shows practical action and ends with a constructive outcome. Perception: two characters, both male, about 18 to 25 years, moods neutral to positive.",
+      "model_answer": ""
+    }
+  ],
+  "attempts": [
+    {
+      "student": "student@wingzhub.dev",
+      "prompt": "Should mobile phones be allowed in classrooms?",
+      "days_ago": 3,
+      "body": "Mobile phones is useful for students because they can search informations quickly. In my college, our teacher ask us to find the meaning of new words and it save time. However many student use it for games during the class and they disturb others. I think phones should be allow only when the teacher ask. This way the class remain focused and technology also help us to learn. In conclusion, phones are good servant but bad master in the classroom."
+    },
+    {
+      "student": "student@wingzhub.dev",
+      "prompt": "The last bus had already left",
+      "days_ago": 1,
+      "body": "The last bus had already left. Arjun look at his watch and it was ten thirty. He had only twenty rupees in his pocket. An old man who sell tea near the stop told him that a milk van goes to his village every night. Arjun waited for one hour and helped the tea seller to close his stall. When the van came, the driver agreed to take him. Arjun reached home at midnight and next week he brought his mother to meet the tea seller."
+    },
+    {
+      "student": "karthik.subramanian@wingzhub.dev",
+      "prompt": "Should mobile phones be allowed in classrooms?",
+      "days_ago": 2,
+      "body": "In my opinion mobile phones should not be allowed in classrooms. Students cannot control themselves when a message comes. Last year in our class two students were watching a cricket match during the lecture and the whole row was disturbed. Teachers also lose time in checking who is using the phone. If a student needs to search something, the college library has computers. Therefore phones should stay in the bag until the class is over."
+    }
+  ]
+}

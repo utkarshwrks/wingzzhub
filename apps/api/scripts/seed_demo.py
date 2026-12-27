@@ -68,6 +68,10 @@ from zoneinfo import ZoneInfo
 import asyncpg
 import httpx
 
+from app.core import writing_review
+from app.core.ai_safety import Identity
+from app.integrations.ai.base import Message
+from app.integrations.ai.fake import FakeProvider
 from scripts.migrate import (
     Target,
     TargetRefusedError,
@@ -214,6 +218,8 @@ LIBRARY_KINDS = ("newsletter", "article", "youtube", "novel")
 QUIZ_STATES = ("closed", "open", "scheduled", "draft")
 PARTS_OF_SPEECH = ("noun", "verb", "adjective", "adverb", "phrase", "idiom", "other")
 MOVIE_DIFFICULTIES = ("easy", "medium", "hard")
+WRITING_KINDS = ("essay", "story", "ppdt")
+WRITING_PROMPTS = 6
 QUESTION_RANGE = {"rc": (3, 8), "parajumble": (5, 20)}
 BOOKING_STATES = ("upcoming", "completed", "cancelled_by_student", "cancelled_by_trainer")
 # Days in a row, ending today, on which the showcase student opened a lesson;
@@ -249,6 +255,7 @@ class Content:
     counselling: dict[str, Any]
     weekly: dict[str, Any]
     corners: dict[str, Any]
+    writing: dict[str, Any]
 
     @property
     def students(self) -> list[dict[str, Any]]:
@@ -293,6 +300,7 @@ def load_content(directory: Path = CONTENT) -> Content:
         counselling=read("counselling.json"),
         weekly=read("weekly.json"),
         corners=read("corners.json"),
+        writing=read("writing.json"),
     )
 
 
@@ -443,6 +451,53 @@ def _lint_weekly(weekly: Mapping[str, Any], say: Any) -> None:  # noqa: PLR0912
             say(f"{where}: week must be within 8 weeks of this one")
         if int(board.get("week", 0)) <= 0 and not board.get("published"):
             say(f"{where}: this week's board and the past ones are published")
+
+
+def _lint_writing(content: Content, say: Any) -> None:  # noqa: PLR0912 - one rule after another
+    prompts = content.writing["prompts"]
+    titles = [p.get("title") for p in prompts]
+    if len(set(titles)) != len(titles):
+        say("writing.json: a prompt title appears twice")
+    if len(prompts) != WRITING_PROMPTS or {p.get("kind") for p in prompts} != set(WRITING_KINDS):
+        say(f"writing.json: {WRITING_PROMPTS} prompts are expected, with every kind among them")
+    for prompt in prompts:
+        where = f"writing prompt '{prompt.get('title', '?')}'"
+        if prompt.get("kind") not in WRITING_KINDS or prompt.get("level") not in LEVELS:
+            say(f"{where}: a kind and a level are required")
+        if not _text_ok(prompt.get("title"), 1, 200) or not _text_ok(
+            prompt.get("instructions"), 1, 2000
+        ):
+            say(f"{where}: a title and instructions are required")
+        if not _text_ok(prompt.get("reviewer_notes"), 40, 4000):
+            say(f"{where}: reviewer notes of 40 to 4,000 characters are required")
+        if len(str(prompt.get("model_answer", ""))) > 6000:
+            say(f"{where}: the model answer is too long")
+        if not 1 <= int(prompt.get("min_words", 0)) <= int(prompt.get("max_words", 0)) <= 1500:
+            say(f"{where}: the word range must run from 1 up to at most 1,500")
+        limit = prompt.get("time_limit_minutes")
+        if limit is not None and (prompt.get("kind") == "ppdt" or not 1 <= int(limit) <= 180):
+            say(f"{where}: a time limit is 1 to 180 minutes, and a PPDT has none")
+        # The demo set carries no files, and a PPDT cannot be published without its picture.
+        if prompt.get("kind") == "ppdt" and prompt.get("published"):
+            say(f"{where}: a PPDT stays a draft until a picture is attached by hand")
+    by_title = {p.get("title"): p for p in prompts}
+    enrolled = {s["email"] for s in content.students if s.get("enrollments")}
+    seen: set[tuple[str, str]] = set()
+    for attempt in content.writing["attempts"]:
+        where = f"writing attempt by {attempt.get('student', '?')}"
+        prompt = by_title.get(attempt.get("prompt"))
+        if prompt is None or not prompt.get("published") or prompt.get("kind") == "ppdt":
+            say(f"{where}: it must be for a published essay or story prompt")
+        if attempt.get("student") not in enrolled:
+            say(f"{where}: the student must be an enrolled demo student")
+        if not _text_ok(attempt.get("body"), 100, 6000):
+            say(f"{where}: the text must be 100 to 6,000 characters")
+        if not 0 <= int(attempt.get("days_ago", -1)) <= 60:
+            say(f"{where}: days_ago must be 0 to 60")
+        key = (str(attempt.get("student")), str(attempt.get("prompt")))
+        if key in seen:
+            say(f"{where}: one attempt for each prompt")
+        seen.add(key)
 
 
 def _lint_corners(corners: Mapping[str, Any], say: Any) -> None:  # noqa: PLR0912
@@ -673,6 +728,7 @@ def lint_content(content: Content) -> list[str]:  # noqa: PLR0912 - one rule aft
 
     _lint_weekly(content.weekly, say)
     _lint_corners(content.corners, say)
+    _lint_writing(content, say)
 
     # Counselling.
     trainers = {t["email"]: t for t in content.counselling["trainers"]}
@@ -1087,6 +1143,10 @@ SEEDED_TABLES: tuple[str, ...] = (
     "mba_case_studies",
     "mba_presentation_topics",
     "mba_presentations",
+    "writing_prompts",
+    "writing_prompt_notes",
+    "writing_attempts",
+    "writing_reviews",
     "email_outbox",
     "access_log",
     "audit_log",
@@ -1294,6 +1354,127 @@ async def _seed_weekly(
             )
             record(f"board:{board['week']}", built, author, "admin", "notice_board.published",
                    "notice_board", board_id, {"week_start": week.isoformat()})  # fmt: skip
+
+
+async def _seed_writing(
+    conn: asyncpg.Connection[Any],
+    content: Content,
+    clock: Clock,
+    author: UUID,
+    ids: Mapping[str, UUID],
+) -> None:
+    """Writing prompts with reviewer notes, and a few submitted attempts with sample reviews.
+
+    The reviews are what the stand-in provider returns, passed through the same
+    prompt builder and checks as a real review, so they have the real shape and
+    say plainly that they are samples. No AI provider is called.
+    """
+    prompts = content.writing["prompts"]
+    for index, prompt in enumerate(prompts):
+        prompt_id = uid("writing_prompt", prompt["title"])
+        at = _moment(clock, 20 - index, f"writing_prompt:{prompt['title']}")
+        await conn.execute(
+            """
+            insert into app.writing_prompts
+              (id, kind, title, instructions, min_words, max_words, time_limit_minutes, level,
+               is_published, created_by, created_at, updated_at)
+            values ($1, $2::app.writing_kind, $3, $4, $5, $6, $7, $8::app.level, $9, $10, $11, $11)
+            on conflict (id) do update
+              set kind = excluded.kind, title = excluded.title,
+                  instructions = excluded.instructions, min_words = excluded.min_words,
+                  max_words = excluded.max_words,
+                  time_limit_minutes = excluded.time_limit_minutes, level = excluded.level,
+                  is_published = excluded.is_published, created_at = excluded.created_at,
+                  updated_at = excluded.updated_at
+            """,
+            prompt_id,
+            prompt["kind"],
+            prompt["title"],
+            prompt["instructions"],
+            int(prompt["min_words"]),
+            int(prompt["max_words"]),
+            prompt.get("time_limit_minutes"),
+            prompt["level"],
+            bool(prompt.get("published")),
+            author,
+            at,
+        )
+        await conn.execute(
+            """
+            insert into app.writing_prompt_notes (prompt_id, reviewer_notes, model_answer)
+            values ($1, $2, $3)
+            on conflict (prompt_id) do update
+              set reviewer_notes = excluded.reviewer_notes, model_answer = excluded.model_answer
+            """,
+            prompt_id,
+            prompt["reviewer_notes"],
+            prompt.get("model_answer", ""),
+        )
+
+    by_title = {p["title"]: p for p in prompts}
+    word = content.weekly["words"][0]
+    bank = [
+        writing_review.BankWord("W1", word["word"], word.get("part_of_speech", ""), word["meaning"])
+    ]
+    fake = FakeProvider()
+    for attempt in content.writing["attempts"]:
+        prompt = by_title[attempt["prompt"]]
+        prompt_id = uid("writing_prompt", prompt["title"])
+        attempt_id = uid("writing_attempt", attempt["student"], prompt["title"])
+        user_id = ids[attempt["student"]]
+        body = attempt["body"].strip()
+        at = _waking(_moment(clock, int(attempt["days_ago"]), f"writing_attempt:{attempt_id}"))
+        await conn.execute(
+            """
+            insert into app.writing_attempts
+              (id, user_id, prompt_id, kind, status, body, word_count, started_at, saved_at,
+               submitted_at)
+            values ($1, $2, $3, $4::app.writing_kind, 'submitted', $5, app.count_words($5),
+                    $6::timestamptz - interval '18 minutes', $6, $6)
+            on conflict (id) do update
+              set body = excluded.body, word_count = excluded.word_count,
+                  started_at = excluded.started_at, saved_at = excluded.saved_at,
+                  submitted_at = excluded.submitted_at
+            """,
+            attempt_id,
+            user_id,
+            prompt_id,
+            prompt["kind"],
+            body,
+            at,
+        )
+        context = {**prompt, "body": body, "word_count": len(body.split()), "is_revision": False}
+        request, sent = writing_review.review_prompt(context, bank, Identity())
+        raw = await fake.complete(
+            [Message("system", request.system), Message("user", request.user)],
+            request.schema,
+            request.max_output_tokens,
+            request.temperature,
+        )
+        review = writing_review.validate_review(
+            raw,
+            kind=prompt["kind"],
+            sent_text=sent,
+            words=bank,
+            private=[prompt["reviewer_notes"], prompt.get("model_answer", "")],
+        )
+        await conn.execute(
+            """
+            insert into app.writing_reviews
+              (attempt_id, user_id, review, provider, model, prompt_version, created_at)
+            values ($1, $2, $3::jsonb, $4, $5, $6, $7::timestamptz + interval '1 minute')
+            on conflict (attempt_id) do update
+              set review = excluded.review, provider = excluded.provider, model = excluded.model,
+                  prompt_version = excluded.prompt_version, created_at = excluded.created_at
+            """,
+            attempt_id,
+            user_id,
+            json.dumps(review),
+            fake.name,
+            fake.model,
+            writing_review.PROMPT_VERSION,
+            at,
+        )
 
 
 async def _seed_corners(
@@ -1952,6 +2133,7 @@ async def seed(  # noqa: PLR0912 - one table after another
         # --- Weekly content, movies and the MBA corner ---------------------------
         await _seed_weekly(conn, content.weekly, clock, admin, record)
         await _seed_corners(conn, content.corners, clock, admin)
+        await _seed_writing(conn, content, clock, admin, ids)
 
         # --- Counselling ---------------------------------------------------------
         trainers = {t["email"]: t for t in content.counselling["trainers"]}

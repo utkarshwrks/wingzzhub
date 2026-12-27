@@ -47,7 +47,7 @@ from app.integrations.ai.registry import build_chain, build_embedder
 
 FIXTURE = Path(__file__).resolve().parent.parent / "evals" / "ai_fixture.json"
 TOP = 5
-NOBODY = Identity(full_name="", email="", phone="")
+NOBODY = Identity()
 
 
 @dataclass(frozen=True)

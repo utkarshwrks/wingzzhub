@@ -1142,3 +1142,52 @@ async def test_reset_then_seed_again_brings_the_same_set_back(
     again = await counts(demo_db)
     # The demo lessons sit under kept topics, so a reset leaves them; the rest is rebuilt.
     assert again == seeded["counts"]
+
+
+async def test_the_writing_section_has_prompts_with_reviewer_notes_and_sample_reviews(
+    demo_db: asyncpg.Connection[Any], seeded: dict[str, Any], content: Content
+) -> None:
+    found = seeded["counts"]
+    assert (found["writing_prompts"], found["writing_prompt_notes"]) == (6, 6)
+    assert found["writing_attempts"] == found["writing_reviews"] == 3
+    prompts = await demo_db.fetch(
+        "select p.kind::text as kind, p.is_published, p.image_key, "
+        "char_length(n.reviewer_notes) as notes "
+        "from app.writing_prompts p join app.writing_prompt_notes n on n.prompt_id = p.id"
+    )
+    assert sorted(r["kind"] for r in prompts) == ["essay"] * 3 + ["ppdt"] + ["story"] * 2
+    assert all(r["notes"] >= 40 for r in prompts)
+    # The demo set carries no files, so the PPDT waits as a draft for its picture.
+    assert [(r["is_published"], r["image_key"]) for r in prompts if r["kind"] == "ppdt"] == [
+        (False, None)
+    ]
+    assert all(r["is_published"] for r in prompts if r["kind"] != "ppdt")
+
+    reviews = await demo_db.fetch(
+        "select r.provider, r.prompt_version, r.review, a.status, a.word_count, a.body, "
+        "a.user_id = r.user_id as same_owner "
+        "from app.writing_reviews r join app.writing_attempts a on a.id = r.attempt_id"
+    )
+    for row in reviews:
+        review = json.loads(row["review"])
+        # From the stand-in provider, through the real checks: the real shape.
+        assert (row["provider"], row["prompt_version"]) == ("fake", "writing-1")
+        assert row["status"] == "submitted" and row["same_owner"] and row["word_count"] > 40
+        assert set(review["scores"]) == {"content", "structure", "grammar", "vocabulary"}
+        assert all(1 <= s["score"] <= 5 for s in review["scores"].values())
+        assert all(fix["quote"] in row["body"] for fix in review["improvements"])
+        assert review["summary"]
+        # Reviewer notes never reach what a student is shown.
+        for prompt in content.writing["prompts"]:
+            assert prompt["reviewer_notes"][:60] not in row["review"]
+
+
+def test_the_writing_demo_rules_are_checked(content: Content) -> None:
+    broken = copy.deepcopy(content)
+    broken.writing["prompts"][5]["published"] = True
+    broken.writing["prompts"][0]["reviewer_notes"] = "short"
+    broken.writing["attempts"][0]["prompt"] = broken.writing["prompts"][5]["title"]
+    problems = "\n".join(lint_content(broken))
+    assert "a PPDT stays a draft until a picture is attached by hand" in problems
+    assert "reviewer notes of 40 to 4,000 characters are required" in problems
+    assert "it must be for a published essay or story prompt" in problems
