@@ -192,7 +192,7 @@ class PasteWordsResult(ResponseModel):
 
 _SELECT = """
     select w.id, w.word, w.part_of_speech, w.meaning, w.example, w.level, w.is_published,
-           position(lower(w.word) in lower(w.example)) > 0 as usable_in_fill_blank,
+           app.word_blank(w.word, w.example) is not null as usable_in_fill_blank,
            (select count(*) from app.notice_board_words x where x.word_id = w.id) as board_count,
            w.created_at, w.updated_at
     from app.words w

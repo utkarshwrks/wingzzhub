@@ -47,6 +47,7 @@ from app.modules import (
     dashboard,
     devices,
     fees,
+    fun_fact,
     health,
     leaderboard,
     library,
@@ -216,6 +217,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         admin_movies,
         mba_corner,
         staff_mba,
+        fun_fact,
     ):
         v1.include_router(module.router)
     app.include_router(v1)

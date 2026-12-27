@@ -189,6 +189,18 @@ DATABASE_RULES: dict[str, tuple[int, str, str]] = {
         "practice_set_too_small",
         "A published set cannot be left with too few questions. Unpublish it first.",
     ),
+    "WZ821": (
+        409,
+        "fun_fact_not_enough_words",
+        "There are not enough words for this game yet. Try another game.",
+    ),
+    "WZ822": (
+        409,
+        "fun_fact_no_weekly_words",
+        "This week's words are not out yet. Play with all words instead.",
+    ),
+    "WZ823": (429, "fun_fact_daily_limit", "That is all of today's rounds. Come back tomorrow."),
+    "WZ824": (409, "fun_fact_round_closed", "This round was closed. Start a new one."),
     "WZ811": (
         409,
         "notice_board_not_ready",

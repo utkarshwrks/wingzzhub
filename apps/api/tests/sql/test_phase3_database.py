@@ -234,6 +234,7 @@ async def test_settings_are_admin_only_and_range_checked(
     }
     assert defaults == {
         "counselling_max_upcoming": 2,
+        "fun_fact_max_rounds_per_day": 30,
         "counselling_max_per_week": 2,
         "counselling_min_notice_minutes": 120,
         "counselling_cancel_cutoff_minutes": 240,

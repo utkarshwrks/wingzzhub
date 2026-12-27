@@ -443,6 +443,11 @@ values ('QA film', 2001, '{Drama}', 'easy', 'QA', '{one,two,three,four,five}');
 insert into app.mba_case_studies (title, topic, summary, body) values ('QA case', 'QA', 'QA', 'QA');
 insert into app.mba_presentation_topics (title, category, brief) values ('QA topic', 'QA', 'QA');
 insert into app.mba_presentations (title, what_works) values ('QA deck', 'QA');
+insert into app.game_rounds (id, user_id, game, day, total)
+values ('00000000-0000-4000-8000-000000000011', $1, 'scramble', current_date, 1);
+insert into app.game_round_items (round_id, position, word_id, prompt, scrambled, answer)
+values ('00000000-0000-4000-8000-000000000011', 1, '00000000-0000-4000-8000-00000000000d',
+        'a QA word', 'drowaq', 'qaword');
 """
 
 
