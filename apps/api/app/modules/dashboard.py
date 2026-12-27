@@ -135,6 +135,20 @@ class WeekActivity(ResponseModel):
     counselling: int
 
 
+class WeekTopic(ResponseModel):
+    id: UUID
+    title: str
+
+
+class TopicsOfWeek(ResponseModel):
+    """This week's notice board, in brief, for the home page card."""
+
+    week_start: date = Field(description="The Monday of this week, India time")
+    gd_topics: list[WeekTopic]
+    rc_sets: list[WeekTopic]
+    word_count: int = Field(description="Words in the weekly vocabulary")
+
+
 class Dashboard(ResponseModel):
     today: date = Field(description="Today in India")
     activity_from: date = Field(
@@ -155,6 +169,13 @@ class Dashboard(ResponseModel):
     upcoming: Upcoming
     weekly: list[WeekActivity] = Field(
         description="The last 8 weeks, oldest first, this week last; always 8 entries"
+    )
+    topics_of_week: TopicsOfWeek | None = Field(
+        default=None,
+        description=(
+            "Null when the notice board is not open to the caller or this week "
+            "has no published board"
+        ),
     )
 
 

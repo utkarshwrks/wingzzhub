@@ -27,7 +27,7 @@ URL = "/api/v1/me/dashboard"
 
 TOP_LEVEL = {
     "today", "activity_from", "activity", "streak", "totals", "courses", "recent_quizzes",
-    "upcoming", "weekly",
+    "upcoming", "weekly", "topics_of_week",
 }  # fmt: skip
 
 
