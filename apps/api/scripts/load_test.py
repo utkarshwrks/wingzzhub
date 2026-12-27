@@ -65,6 +65,15 @@ JWT_SECRET = "load-test-jwt-secret-that-is-long-enough-123456"  # noqa: S105 - l
 SUPABASE_URL = "http://supabase.test"
 API_ROLE_PASSWORD = "load-test-only-password"  # noqa: S105 - local only
 LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
+JOB_TITLES = [
+    "Data Analyst", "Marketing Associate", "Sales Associate", "Content Writer",
+    "Frontend Developer", "Backend Developer", "HR Associate", "Finance Associate",
+    "Support Associate", "QA Engineer", "Business Analyst", "Operations Associate",
+]  # fmt: skip
+JOB_SKILLS = [
+    "sql", "excel", "python", "seo", "communication", "javascript", "recruitment", "accounting",
+    "customer service", "testing", "powerpoint", "logistics",
+]  # fmt: skip
 
 # How much data. "A few thousand students" after a year or two of use.
 SIZES = {
@@ -81,6 +90,7 @@ SIZES = {
     "ai_sessions": 3000,
     "submissions": 2000,
     "library_items": 60,
+    "jobs": 5000,  # the cap on open listings
 }
 
 FIRST_NAMES = [
@@ -541,6 +551,63 @@ def seed_statements(z: dict[str, int]) -> list[tuple[str, str]]:
             join s on s.n = x.n cross join a;
             """,
         ),
+        (
+            "jobs and career profiles",
+            # Listings for the throwaway load database only, each with a random
+            # vector, and a career profile with its vector for every student:
+            # the worst case for the matches query.
+            f"""
+            insert into app.jobs (source, external_id, title, company, kind, seniority, worldwide,
+                                  is_remote, skills, description, apply_url, posted_at)
+            select 'himalayas', 'load-' || g,
+                   ({_sql_array(JOB_TITLES)})[1 + g % 12] || ' ' || g, 'Load Co ' || (g % 400),
+                   (array['internship','internship','full_time','full_time','part_time',
+                          'contract'])[1 + g % 6]::app.job_kind,
+                   case when g % 6 < 2 then array['intern'] when g % 9 = 0 then array['senior']
+                        else array['entry'] end,
+                   true, true,
+                   array[({_sql_array(JOB_SKILLS)})[1 + g % 12],
+                         ({_sql_array(JOB_SKILLS)})[1 + (g / 12 + 5) % 12],
+                         ({_sql_array(JOB_SKILLS)})[1 + (g / 144 + 9) % 12]],
+                   'Work with a small team on reports, customers and delivery. ' || g,
+                   'https://example.org/load/' || g, now() - (g % 40) * interval '1 day'
+            from generate_series(1, {z.get("jobs", 0)}) g;
+            with s as {students}
+            insert into app.career_profiles (user_id, source, use_for_matching, skills,
+                                             experience_level, target_roles, wants)
+            select s.id, 'form', true,
+                   array[({_sql_array(JOB_SKILLS)})[1 + s.n % 12],
+                         ({_sql_array(JOB_SKILLS)})[1 + (s.n / 12 + 5) % 12]],
+                   'student', array[({_sql_array(JOB_TITLES)})[1 + s.n % 12]], 'both'
+            from s where {z.get("jobs", 0)} > 0;
+            insert into app.ai_index_state (active_model, active_version, target_model,
+                                            target_version)
+            select 'load-model', 1, 'load-model', 1
+            where not exists (select 1 from app.ai_index_state);
+            insert into app.ai_chunks (source_type, source_id, chunk_no, visibility, title, body,
+                                       content_hash, embedding, embedding_model, embedding_version)
+            select 'job', j.id, 0, 'students', j.title,
+                   j.title || ' ' || array_to_string(j.skills, ' ') || ' ' || j.description,
+                   md5(j.id::text) || md5(j.title),
+                   (select array_agg(random() - 0.5) from generate_series(1, 768)
+                    where j.id is not null)::extensions.vector,
+                   'load-model', 1
+            from app.jobs j;
+            insert into app.ai_chunks (source_type, source_id, chunk_no, visibility, owner_id,
+                                       title, body, content_hash, embedding, embedding_model,
+                                       embedding_version)
+            select 'career_profile', p.id, 0, 'owner', p.user_id, 'Career profile',
+                   app.career_summary(p), md5(p.id::text) || md5(p.user_id::text),
+                   (select array_agg(random() - 0.5) from generate_series(1, 768)
+                    where p.id is not null)::extensions.vector,
+                   'load-model', 1
+            from app.career_profiles p;
+            delete from app.ai_index_jobs where source_type in ('job', 'career_profile');
+            update app.job_sources set last_finished_at = now() - interval '1 hour',
+                                       last_ok_at = now() - interval '1 hour'
+            where key = 'himalayas';
+            """,
+        ),
     ]
 
 
@@ -564,7 +631,7 @@ async def seed(
         "lesson_progress", "access_log", "quizzes", "quiz_questions", "quiz_attempts",
         "quiz_attempt_answers", "payments", "submissions", "trainer_availability", "bookings",
         "companies", "company_rounds", "questions", "question_progress", "ai_sessions", "ai_turns",
-        "audit_log", "email_outbox", "library_items", "user_devices",
+        "audit_log", "email_outbox", "library_items", "user_devices", "jobs", "career_profiles",
     ):  # fmt: skip
         counts[table] = await conn.fetchval(f"select count(*) from app.{table}")
     return counts
@@ -848,6 +915,16 @@ def scenarios() -> list[tuple[str, int, Build]]:
     return [
         # Students.
         ("student: GET /me", 14, student(fixed("/me"))),
+        # Internships and jobs: the list (matches are worked out on the first read after a
+        # sync, then kept), the jobs tab, and the career profile.
+        ("student: GET /opportunities", 4, student(fixed("/opportunities"))),
+        ("student: GET /opportunities?tab=jobs", 2, student(fixed("/opportunities"), tab="jobs")),
+        (
+            "student: GET /opportunities?skill=",
+            1,
+            student(fixed("/opportunities"), skill=lambda f, r: r.choice(JOB_SKILLS)),
+        ),
+        ("student: GET /opportunities/profile", 1, student(fixed("/opportunities/profile"))),
         ("student: GET /courses", 8, student(fixed("/courses"))),
         ("student: GET /courses/{id}", 8, student(lambda w, f, r: f"/courses/{a_course(w, f, r)}")),
         (
@@ -1074,6 +1151,21 @@ def scenarios() -> list[tuple[str, int, Build]]:
             staff("admin", fixed("/staff/question-bank/counts")),
         ),
         ("admin: GET /admin/outbox", 1, staff("admin", fixed("/admin/outbox"))),
+        (
+            "admin: GET /admin/opportunities/overview",
+            1,
+            staff("admin", fixed("/admin/opportunities/overview")),
+        ),
+        (
+            "admin: GET /admin/opportunities/listings",
+            1,
+            staff("admin", fixed("/admin/opportunities/listings")),
+        ),
+        (
+            "trainer: GET /staff/opportunities/openings",
+            1,
+            staff("trainer", fixed("/staff/opportunities/openings")),
+        ),
         (
             "admin: GET /admin/outbox?status=failed",
             1,

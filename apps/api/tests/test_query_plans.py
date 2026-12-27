@@ -51,6 +51,7 @@ SIZES = {
     "ai_sessions": 300,
     "submissions": 200,
     "library_items": 20,
+    "jobs": 400,
 }
 
 
@@ -330,3 +331,54 @@ async def test_database_functions_find_their_rows_by_index(seeded: Seeded) -> No
         "question_progress_pkey",
         "question_progress_recent_idx",
     }
+
+
+async def test_opportunities_read_one_persons_matches_and_the_open_listings_by_index(
+    seeded: Seeded,
+) -> None:
+    """The list is built inside a database function. These are its lookups, written out."""
+
+    async def plan(sql: str, *args: Any) -> list[dict[str, Any]]:
+        document = await seeded.owner.fetchval(f"explain (format json) {sql}", *args)
+        parsed = json.loads(document) if isinstance(document, str) else document
+        return list(nodes(parsed[0]["Plan"]))
+
+    student = seeded.people.students[0]
+    # The route works, and a second read reuses the stored matches.
+    for _ in range(2):
+        page = await seeded.client.get("/api/v1/opportunities", headers=student.headers)
+        assert page.status_code == 200, page.text
+    assert page.json()["profile_state"] == "ready" and page.json()["page"]["total"] > 0
+    assert (
+        await seeded.owner.fetchval(
+            "select count(*) from app.job_matches where user_id = $1", uuid.UUID(student.id)
+        )
+        > 0
+    )
+
+    # Enough people have matches for the planner to have a real choice.
+    for other in seeded.people.students[1:25]:
+        await seeded.client.get("/api/v1/opportunities", headers=other.headers)
+    await seeded.owner.execute("analyze app.job_matches")
+    mine = await plan(
+        "select job_id, strength from app.job_matches where user_id = $1", uuid.UUID(student.id)
+    )
+    assert "job_matches_pkey" in indexes_used(mine, "job_matches")
+    assert_no_full_scan(mine, "job_matches")
+    newest = await plan(
+        "select id from app.jobs where status = 'open' order by posted_at desc limit 20"
+    )
+    assert "jobs_open" in indexes_used(newest, "jobs")
+    assert not [n for n in newest if n["Node Type"] == "Sort"]
+    profile_chunk = await plan(
+        "select embedding from app.ai_chunks where source_type = 'career_profile' "
+        "and source_id = $1 and chunk_no = 0",
+        uuid.uuid4(),
+    )
+    assert_no_full_scan(profile_chunk, "ai_chunks")
+    one_job_chunk = await plan(
+        "select embedding from app.ai_chunks where source_type = 'job' and source_id = $1 "
+        "and chunk_no = 0",
+        uuid.uuid4(),
+    )
+    assert_no_full_scan(one_job_chunk, "ai_chunks")

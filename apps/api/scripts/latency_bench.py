@@ -180,6 +180,8 @@ async def run(args: argparse.Namespace) -> dict[str, Any]:
                     "/api/v1/courses",
                     "/api/v1/leaderboard/toppers",
                     "/api/v1/quizzes",
+                    "/api/v1/opportunities",
+                    "/api/v1/opportunities/profile",
                     *(["/api/v1/me/dashboard"] if has_dashboard else []),
                 ]
                 admin_paths = ["/api/v1/me", "/api/v1/admin/overview", "/api/v1/admin/students"]
