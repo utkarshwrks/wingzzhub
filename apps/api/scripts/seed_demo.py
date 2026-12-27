@@ -177,6 +177,14 @@ EMPTIED_TABLES: tuple[str, ...] = (
     "access_log",
     "security_flags",
     "audit_log",
+    # The search index is rebuilt from what is seeded. Last, so that the jobs
+    # queued by the deletes above go too.
+    "ai_chunks",
+    "ai_index_jobs",
+    "ai_index_state",
+    "ai_feature_usage",
+    "ai_daily_totals",
+    "ai_call_log",
 )
 # reset: kept whole.
 KEPT_TABLES: tuple[str, ...] = (

@@ -146,8 +146,17 @@ async def test_phase1_placeholders_are_replaced(admin_db: asyncpg.Pool[Any]) -> 
 
 
 async def test_no_extension_is_needed(admin_db: asyncpg.Pool[Any]) -> None:
+    # pgvector is the one extension the schema uses (the AI search index,
+    # migration 20261230000701). Anything else still fails here.
     extensions = {r["extname"] for r in await admin_db.fetch("select extname from pg_extension")}
-    assert extensions <= {"plpgsql"}
+    assert extensions <= {"plpgsql", "vector"}
+    assert (
+        await admin_db.fetchval(
+            "select n.nspname from pg_extension e join pg_namespace n on n.oid = e.extnamespace "
+            "where e.extname = 'vector'"
+        )
+        == "extensions"
+    )
 
 
 @pytest.mark.parametrize("role", ["anon", "authenticated"])
@@ -243,6 +252,14 @@ async def test_settings_are_admin_only_and_range_checked(
         "counselling_max_bookings_per_day": 6,
         "ai_daily_mock_interview": 3,
         "ai_daily_extempore": 5,
+        # The AI foundation (migration 20261230000701): small, for the free plans.
+        "ai_index_max_attempts": 5,
+        "ai_cap_embedding_student": 20,
+        "ai_cap_embedding_academy": 1000,
+        "ai_cap_writing_review_student": 2,
+        "ai_cap_writing_review_academy": 30,
+        "ai_cap_gd_review_student": 6,
+        "ai_cap_gd_review_academy": 30,
     }
 
 

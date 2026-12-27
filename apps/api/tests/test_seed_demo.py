@@ -470,6 +470,16 @@ values ('00000000-0000-4000-8000-000000000011', $1, 'scramble', current_date, 1)
 insert into app.game_round_items (round_id, position, word_id, prompt, scrambled, answer)
 values ('00000000-0000-4000-8000-000000000011', 1, '00000000-0000-4000-8000-00000000000d',
         'a QA word', 'drowaq', 'qaword');
+insert into app.ai_chunks (source_type, source_id, chunk_no, visibility, body, content_hash)
+values ('word', '00000000-0000-4000-8000-00000000000d', 0, 'students', 'QA', repeat('a', 64));
+insert into app.ai_index_jobs (source_type, source_id, status)
+values ('word', '00000000-0000-4000-8000-00000000000d', 'failed');
+insert into app.ai_index_state (active_model, active_version, target_model, target_version)
+values ('qa-model', 1, 'qa-model', 1);
+insert into app.ai_feature_usage (user_id, day, feature, calls)
+values ($1, current_date, 'gd_review', 1);
+insert into app.ai_daily_totals (day, feature, calls) values (current_date, 'gd_review', 1);
+insert into app.ai_call_log (feature, outcome) values ('gd_review', 'ok');
 """
 
 
