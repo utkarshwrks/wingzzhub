@@ -1952,6 +1952,89 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/gd/sessions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My GD notes: my sessions with the bot, newest first */
+    get: operations["my_gd_sessions"];
+    put?: never;
+    /**
+     * Start a session: my point of view on a topic, reviewed by the bot
+     * @description Errors: 404 (no such published topic); 409 `ai_in_progress`; 422
+     *     `ai_rephrase`; 429 `gd_weekly_limit`, `ai_daily_limit`,
+     *     `ai_academy_limit`; 503 `ai_not_configured`, `ai_busy`.
+     *
+     *     When the bot is busy nothing is kept and nothing is used: send it again.
+     */
+    post: operations["start_gd_session"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/gd/sessions/{session_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One of my sessions with its turns and reviews */
+    get: operations["get_gd_session"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/gd/sessions/{session_id}/turns": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Answer the bot or revise my point of view (two more turns a session)
+     * @description Errors: 409 `gd_session_complete` after the third turn; otherwise as for
+     *     starting a session. When the bot is busy the turn is not kept: send it again.
+     */
+    post: operations["add_gd_turn"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/gd/topics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Published GD topics, this week's first, and my sessions left this week
+     * @description One round trip. Never the trainer notes.
+     */
+    get: operations["list_gd_topics_for_me"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/health": {
     parameters: {
       query?: never;
@@ -3973,6 +4056,97 @@ export interface paths {
     patch: operations["staff_update_word"];
     trace?: never;
   };
+  "/api/v1/staff/writing/prompts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Writing prompts, drafts included, newest first, with attempt counts */
+    get: operations["staff_list_prompts"];
+    put?: never;
+    /**
+     * Add a writing prompt (as a draft)
+     * @description A prompt starts as a draft: add the picture, then publish it.
+     */
+    post: operations["staff_create_prompt"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/writing/prompts/{prompt_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One writing prompt with its reviewer notes */
+    get: operations["staff_get_prompt"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete a writing prompt (admins only)
+     * @description 409 `writing_prompt_in_use` once a student has started it: unpublish it instead.
+     */
+    delete: operations["admin_delete_prompt"];
+    options?: never;
+    head?: never;
+    /**
+     * Edit, publish or hide a writing prompt
+     * @description Errors: 409 `writing_prompt_needs_picture` (a PPDT is published only
+     *     with a picture); 422 when the word range or the time limit does not fit.
+     */
+    patch: operations["staff_update_prompt"];
+    trace?: never;
+  };
+  "/api/v1/staff/writing/prompts/{prompt_id}/picture": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Put an uploaded picture on a prompt, replacing the one it had
+     * @description The upload must be a completed `prompt_image` upload of the caller's.
+     */
+    put: operations["staff_attach_picture"];
+    post?: never;
+    /**
+     * Take the picture off a prompt
+     * @description 409 `writing_prompt_needs_picture` for a published PPDT: unpublish it first.
+     */
+    delete: operations["staff_remove_picture"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/writing/prompts/{prompt_id}/picture-link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Get a short-lived link to preview a prompt's picture
+     * @description Opens through the same checked media route students use.
+     */
+    post: operations["staff_picture_link"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/uploads": {
     parameters: {
       query?: never;
@@ -3983,7 +4157,7 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Start an upload (lesson files, MBA corner PDFs, or your own resume)
+     * Start an upload (lesson files, MBA corner PDFs, prompt pictures, or your own resume)
      * @description Registers the file and opens a multipart upload in storage.
      *
      *     Next: ask for part URLs, PUT each part to its URL, then complete.
@@ -4050,6 +4224,234 @@ export interface paths {
      * @description Each URL accepts one PUT of that part's bytes, straight to storage.
      */
     post: operations["create_part_urls"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/writing/attempts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** My writing: attempts, revisions and whether each has a review */
+    get: operations["my_writing"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/writing/attempts/{attempt_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One of my attempts, with its review and, once submitted, the model answer */
+    get: operations["get_attempt"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/writing/attempts/{attempt_id}/draft": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Autosave my draft
+     * @description Errors: 409 `writing_already_submitted`, `ppdt_picture_not_opened`,
+     *     `writing_time_up` (the last save stands: submit now).
+     */
+    put: operations["save_draft"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/writing/attempts/{attempt_id}/picture": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Open the picture of a PPDT attempt: once, and the clock starts
+     * @description The link is made once per attempt and works for under a minute, for this
+     *     user in this session. Errors: 409 `ppdt_picture_already_shown`.
+     */
+    post: operations["open_ppdt_picture"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/writing/attempts/{attempt_id}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Get the AI review of my submitted attempt (made once, then stored)
+     * @description Asking again returns the stored review and uses no allowance.
+     *
+     *     Errors: 409 `writing_not_submitted`, `ai_in_progress`; 422
+     *     `writing_too_short`, `ai_rephrase`; 429 `ai_daily_limit`,
+     *     `ai_academy_limit`; 503 `ai_not_configured`, `ai_busy` (try again later:
+     *     nothing was used).
+     */
+    post: operations["review_writing_attempt"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/writing/attempts/{attempt_id}/revision": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start my one revision of a reviewed attempt
+     * @description The revision starts with the text of the first attempt. Errors: 409
+     *     `writing_review_first`, `writing_revision_used`.
+     */
+    post: operations["start_revision"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/writing/attempts/{attempt_id}/submit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Submit my attempt: the server counts the words and locks the text
+     * @description Inside the time limit the text sent here is saved first. After it, what
+     *     is sent is ignored and the last autosave is the answer. Submitting twice
+     *     returns the same attempt.
+     */
+    post: operations["submit_attempt"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/writing/media": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Open a prompt picture from a link
+     * @description Checks the link again, then redirects to storage with a URL that lasts under a minute.
+     *
+     *     The database decides whether the caller may see this picture now: staff,
+     *     a student the section is open to, and for a PPDT only just after their own
+     *     attempt's picture was released.
+     */
+    get: operations["open_picture"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/writing/prompts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Published prompts of one kind, each with the state of my attempt
+     * @description One round trip. `kind=ppdt` is refused (403) while PPDT is not open to the caller.
+     */
+    get: operations["list_prompts"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/writing/prompts/{prompt_id}/attempt": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start my attempt at a prompt, or get the one I have
+     * @description One attempt per prompt: calling again returns the same attempt.
+     */
+    post: operations["start_attempt"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/writing/prompts/{prompt_id}/picture-link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Get a short-lived link to the picture of an essay or story prompt
+     * @description Not for a PPDT: its picture opens once, through the attempt.
+     */
+    post: operations["create_picture_link"];
     delete?: never;
     options?: never;
     head?: never;
@@ -4685,6 +5087,14 @@ export interface components {
        */
       upload_id: string;
     };
+    /** AttachPicture */
+    AttachPicture: {
+      /**
+       * Upload Id
+       * Format: uuid
+       */
+      upload_id: string;
+    };
     /** AttachUpload */
     AttachUpload: {
       /** Duration Seconds */
@@ -4696,6 +5106,104 @@ export interface components {
        * Format: uuid
        */
       upload_id: string;
+    };
+    /** Attempt */
+    Attempt: {
+      /** Action */
+      action: string;
+      /** Body */
+      body: string;
+      /** Characters */
+      characters: components["schemas"]["SeenCharacter"][];
+      clock: components["schemas"]["PpdtClock"] | null;
+      /** Closes At */
+      closes_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "essay" | "story" | "ppdt";
+      /** Late */
+      late: boolean;
+      /** Picture Issued */
+      picture_issued: boolean;
+      /**
+       * Prompt Id
+       * Format: uuid
+       */
+      prompt_id: string;
+      /** Revision Of */
+      revision_of: string | null;
+      /** Saved At */
+      saved_at: string | null;
+      /**
+       * Server Now
+       * Format: date-time
+       */
+      server_now: string;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "draft" | "submitted";
+      /** Submitted At */
+      submitted_at: string | null;
+      /** Word Count */
+      word_count: number | null;
+    };
+    /** AttemptDetail */
+    AttemptDetail: {
+      /** Ai Review Available */
+      ai_review_available: boolean;
+      attempt: components["schemas"]["Attempt"];
+      /** Min Review Words */
+      min_review_words: number;
+      /** Model Answer */
+      model_answer: string | null;
+      prompt: components["schemas"]["AttemptPrompt"];
+      review: components["schemas"]["Review-Output"] | null;
+      /** Revision Id */
+      revision_id: string | null;
+    };
+    /** AttemptPrompt */
+    AttemptPrompt: {
+      /** Has Picture */
+      has_picture: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Instructions */
+      instructions: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "essay" | "story" | "ppdt";
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Max Words */
+      max_words: number;
+      /** Min Words */
+      min_words: number;
+      /** Time Limit Minutes */
+      time_limit_minutes: number | null;
+      /** Title */
+      title: string;
     };
     /** AttemptResult */
     AttemptResult: {
@@ -4722,6 +5230,27 @@ export interface components {
       time_seconds: number;
       /** Total */
       total: number;
+    };
+    /** AttemptSummary */
+    AttemptSummary: {
+      /** Has Review */
+      has_review: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Revision Id */
+      revision_id: string | null;
+      /** Revision Status */
+      revision_status: ("draft" | "submitted") | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "draft" | "submitted";
+      /** Submitted At */
+      submitted_at: string | null;
     };
     /** AuditEntry */
     AuditEntry: {
@@ -5191,6 +5720,21 @@ export interface components {
       /** New Password */
       new_password: string;
     };
+    /** Character */
+    Character: {
+      /** Age */
+      age: number;
+      /**
+       * Mood
+       * @enum {string}
+       */
+      mood: "positive" | "negative" | "neutral";
+      /**
+       * Sex
+       * @enum {string}
+       */
+      sex: "male" | "female" | "unclear";
+    };
     /** CheckCode */
     CheckCode: {
       /** Code */
@@ -5614,6 +6158,46 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** CreatePrompt */
+    CreatePrompt: {
+      /** Instructions */
+      instructions: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "essay" | "story" | "ppdt";
+      /**
+       * Level
+       * @default basic
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /**
+       * Max Words
+       * @default 300
+       */
+      max_words: number;
+      /**
+       * Min Words
+       * @default 150
+       */
+      min_words: number;
+      /**
+       * Model Answer
+       * @default
+       */
+      model_answer: string;
+      /**
+       * Reviewer Notes
+       * @default
+       */
+      reviewer_notes: string;
+      /** Time Limit Minutes */
+      time_limit_minutes?: number | null;
+      /** Title */
+      title: string;
+    };
     /**
      * CreateQuestion
      * @description One question added by hand. It is saved as a draft, whoever sends it.
@@ -5814,6 +6398,21 @@ export interface components {
        */
       ok: true;
     };
+    /** DraftSaved */
+    DraftSaved: {
+      /** Closes At */
+      closes_at: string | null;
+      /**
+       * Saved At
+       * Format: date-time
+       */
+      saved_at: string;
+      /**
+       * Server Now
+       * Format: date-time
+       */
+      server_now: string;
+    };
     /** EmbeddingState */
     EmbeddingState: {
       /** Active Model */
@@ -5954,8 +6553,8 @@ export interface components {
     };
     /** ExtemporeFeedback */
     ExtemporeFeedback: {
-      clarity: components["schemas"]["Scored"];
-      content: components["schemas"]["Scored"];
+      clarity: components["schemas"]["app__modules__ai_practice__Scored"];
+      content: components["schemas"]["app__modules__ai_practice__Scored"];
       /** Corrections */
       corrections: components["schemas"]["Correction"][];
       /** Improvements */
@@ -6258,8 +6857,95 @@ export interface components {
       /** Words */
       words: number;
     };
-    /** GdTopicPage */
-    GdTopicPage: {
+    /**
+     * GdReview
+     * @description An AI review. It can be wrong: the interface says so next to it.
+     */
+    GdReview: {
+      /** Check These */
+      check_these: string[];
+      /** Counter Arguments */
+      counter_arguments?: string[];
+      effectiveness: components["schemas"]["app__modules__gd__Scored"];
+      /** Follow Up Question */
+      follow_up_question?: string | null;
+      /** Improved */
+      improved?: string[];
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "full" | "follow_up";
+      /** Missed Angles */
+      missed_angles?: components["schemas"]["MissedAngle"][];
+      /** Next Step */
+      next_step?: string | null;
+      /** Opening Line */
+      opening_line?: string | null;
+      /** Still Missing */
+      still_missing?: string[];
+      /** Strengths */
+      strengths?: string[];
+      validity: components["schemas"]["app__modules__gd__Scored"];
+    };
+    /** GdSession */
+    GdSession: {
+      /** Can Continue */
+      can_continue: boolean;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Max Turns */
+      max_turns: number;
+      /** Review Pending */
+      review_pending: boolean;
+      /** Topic Id */
+      topic_id: string | null;
+      /** Topic Title */
+      topic_title: string;
+      /** Turns */
+      turns: components["schemas"]["GdTurn"][];
+    };
+    /** GdSessionCard */
+    GdSessionCard: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Effectiveness */
+      effectiveness: number | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Reviews */
+      reviews: number;
+      /** Topic Id */
+      topic_id: string | null;
+      /** Topic Title */
+      topic_title: string;
+      /** Turns */
+      turns: number;
+      /** Validity */
+      validity: number | null;
+    };
+    /** GdSessionPage */
+    GdSessionPage: {
+      /** Items */
+      items: components["schemas"]["GdSessionCard"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** GdTopic */
+    GdTopic: {
       /** Background */
       background: string;
       /** Category */
@@ -6269,10 +6955,25 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /** This Week */
+      this_week: boolean;
       /** Title */
       title: string;
-      /** Weeks */
-      weeks: string[];
+    };
+    /** GdTurn */
+    GdTurn: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Point */
+      point: string;
+      review: components["schemas"]["GdReview"] | null;
+      /** Reviewed At */
+      reviewed_at: string | null;
+      /** Turn No */
+      turn_no: number;
     };
     /** GeneralUser */
     GeneralUser: {
@@ -6411,16 +7112,25 @@ export interface components {
       refused: components["schemas"]["RefusedRow"][];
       rounds: components["schemas"]["ImportCounts"];
     };
+    /** Improvement */
+    Improvement: {
+      /** Better */
+      better: string;
+      /** Problem */
+      problem: string;
+      /** Quote */
+      quote: string;
+    };
     /** InterviewFeedback */
     InterviewFeedback: {
       better_answer: components["schemas"]["BetterAnswer"];
-      clarity: components["schemas"]["Scored"];
-      content: components["schemas"]["Scored"];
+      clarity: components["schemas"]["app__modules__ai_practice__Scored"];
+      content: components["schemas"]["app__modules__ai_practice__Scored"];
       /** Improvements */
       improvements: string[];
       /** Strengths */
       strengths: string[];
-      structure: components["schemas"]["Scored"];
+      structure: components["schemas"]["app__modules__ai_practice__Scored"];
       /** Summary */
       summary: string;
     };
@@ -6804,6 +7514,16 @@ export interface components {
       /** Url */
       url: string;
     };
+    /** MissedAngle */
+    MissedAngle: {
+      /** Point */
+      point: string;
+      /**
+       * Side
+       * @enum {string}
+       */
+      side: "for" | "against" | "other";
+    };
     /** ModuleIn */
     ModuleIn: {
       /**
@@ -7078,6 +7798,52 @@ export interface components {
       status: "pending" | "in_review" | "reviewed";
       /** Url */
       url: string | null;
+    };
+    /** MyWritingItem */
+    MyWritingItem: {
+      /** Average Score */
+      average_score: number | null;
+      /** Has Review */
+      has_review: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Revision */
+      is_revision: boolean;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "essay" | "story" | "ppdt";
+      /**
+       * Prompt Id
+       * Format: uuid
+       */
+      prompt_id: string;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "draft" | "submitted";
+      /** Submitted At */
+      submitted_at: string | null;
+      /** Title */
+      title: string;
+      /** Word Count */
+      word_count: number | null;
+    };
+    /** MyWritingPage */
+    MyWritingPage: {
+      /** Items */
+      items: components["schemas"]["MyWritingItem"][];
+      page: components["schemas"]["PageMeta"];
     };
     /** NextLesson */
     NextLesson: {
@@ -7469,6 +8235,68 @@ export interface components {
       /** Total Paid */
       total_paid: string;
     };
+    /** PictureLink */
+    PictureLink: {
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /** Url */
+      url: string;
+    };
+    /** PointOfView */
+    PointOfView: {
+      /** Point */
+      point: string;
+    };
+    /**
+     * PpdtClock
+     * @description When each stage of a PPDT ends, by the server's clock.
+     */
+    PpdtClock: {
+      /** Grace Seconds */
+      grace_seconds: number;
+      /**
+       * Notes End At
+       * Format: date-time
+       */
+      notes_end_at: string;
+      /**
+       * Starts At
+       * Format: date-time
+       */
+      starts_at: string;
+      /**
+       * Story Ends At
+       * Format: date-time
+       */
+      story_ends_at: string;
+      /**
+       * View Ends At
+       * Format: date-time
+       */
+      view_ends_at: string;
+    };
+    /**
+     * PpdtPicture
+     * @description The one link to the picture of this attempt, and the clock it started.
+     */
+    PpdtPicture: {
+      clock: components["schemas"]["PpdtClock"];
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /**
+       * Server Now
+       * Format: date-time
+       */
+      server_now: string;
+      /** Url */
+      url: string;
+    };
     /** PracticeAttempt */
     PracticeAttempt: {
       /**
@@ -7644,6 +8472,45 @@ export interface components {
       percent: number;
       /** Total Lessons */
       total_lessons: number;
+    };
+    /** PromptCard */
+    PromptCard: {
+      attempt: components["schemas"]["AttemptSummary"] | null;
+      /** Has Picture */
+      has_picture: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Instructions */
+      instructions: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "essay" | "story" | "ppdt";
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Max Words */
+      max_words: number;
+      /** Min Words */
+      min_words: number;
+      /** Time Limit Minutes */
+      time_limit_minutes: number | null;
+      /** Title */
+      title: string;
+    };
+    /** PromptPage */
+    PromptPage: {
+      /** Ai Review Available */
+      ai_review_available: boolean;
+      /** Items */
+      items: components["schemas"]["PromptCard"][];
+      page: components["schemas"]["PageMeta"];
     };
     /** ProviderUsage */
     ProviderUsage: {
@@ -8530,7 +9397,7 @@ export interface components {
      * Review
      * @description Approve, reject or send back to draft. All of the ids, or none.
      */
-    Review: {
+    "Review-Input": {
       /** Ids */
       ids: string[];
       /** Note */
@@ -8540,6 +9407,29 @@ export interface components {
        * @enum {string}
        */
       status: "draft" | "approved" | "rejected";
+    };
+    /**
+     * Review
+     * @description An AI review. It can be wrong: the interface says so next to it.
+     */
+    "Review-Output": {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Improvements */
+      improvements: components["schemas"]["Improvement"][];
+      /** Scores */
+      scores: {
+        [key: string]: components["schemas"]["Score"];
+      };
+      /** Strengths */
+      strengths: string[];
+      /** Summary */
+      summary: string;
+      /** Vocabulary */
+      vocabulary: components["schemas"]["VocabularySuggestion"][];
     };
     /** ReviewItem */
     ReviewItem: {
@@ -8728,6 +9618,15 @@ export interface components {
       /** Word Ids */
       word_ids?: string[];
     };
+    /** SaveDraft */
+    SaveDraft: {
+      /** Action */
+      action?: string | null;
+      /** Body */
+      body: string;
+      /** Characters */
+      characters?: components["schemas"]["Character"][] | null;
+    };
     /** SavePosition */
     SavePosition: {
       /** Position Seconds */
@@ -8764,8 +9663,8 @@ export interface components {
       /** Position Seconds */
       position_seconds: number;
     };
-    /** Scored */
-    Scored: {
+    /** Score */
+    Score: {
       /** Comment */
       comment: string;
       /** Score */
@@ -8788,6 +9687,15 @@ export interface components {
       name: string;
       /** Questions */
       questions?: number | null;
+    };
+    /** SeenCharacter */
+    SeenCharacter: {
+      /** Age */
+      age: number;
+      /** Mood */
+      mood: string;
+      /** Sex */
+      sex: string;
     };
     /** SendOutbox */
     SendOutbox: {
@@ -9343,6 +10251,16 @@ export interface components {
       items: components["schemas"]["StaffGdTopic"][];
       page: components["schemas"]["PageMeta"];
     };
+    /** StaffPictureLink */
+    StaffPictureLink: {
+      /**
+       * Expires At
+       * Format: date-time
+       */
+      expires_at: string;
+      /** Url */
+      url: string;
+    };
     /** StaffPracticeQuestion */
     StaffPracticeQuestion: {
       /** Correct Index */
@@ -9553,6 +10471,68 @@ export interface components {
     StaffPresentationTopicPage: {
       /** Items */
       items: components["schemas"]["StaffPresentationTopic"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** StaffPrompt */
+    StaffPrompt: {
+      /** Attempts */
+      attempts: number;
+      /** Average Score */
+      average_score: number | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Has Picture */
+      has_picture: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Instructions */
+      instructions: string;
+      /** Is Published */
+      is_published: boolean;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "essay" | "story" | "ppdt";
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Max Words */
+      max_words: number;
+      /** Min Words */
+      min_words: number;
+      /** Model Answer */
+      model_answer: string;
+      /** Picture Name */
+      picture_name: string | null;
+      /** Reviewer Notes */
+      reviewer_notes: string;
+      /** Reviews */
+      reviews: number;
+      /** Submitted */
+      submitted: number;
+      /** Time Limit Minutes */
+      time_limit_minutes: number | null;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** StaffPromptPage */
+    StaffPromptPage: {
+      /** Items */
+      items: components["schemas"]["StaffPrompt"][];
       page: components["schemas"]["PageMeta"];
     };
     /** StaffQuestion */
@@ -9814,6 +10794,16 @@ export interface components {
        */
       mode: "all" | "week";
     };
+    /** StartSession */
+    StartSession: {
+      /** Point */
+      point: string;
+      /**
+       * Topic Id
+       * Format: uuid
+       */
+      topic_id: string;
+    };
     /** StartUpload */
     StartUpload: {
       /** Asset Kind */
@@ -9828,7 +10818,7 @@ export interface components {
        * Purpose
        * @enum {string}
        */
-      purpose: "lesson_asset" | "resume" | "mba_document";
+      purpose: "lesson_asset" | "resume" | "mba_document" | "prompt_image";
       /** Size Bytes */
       size_bytes: number;
     };
@@ -10035,6 +11025,18 @@ export interface components {
       total_fee: string;
       /** Total Paid */
       total_paid: string;
+    };
+    /**
+     * SubmitAttempt
+     * @description The text on screen when Submit was pressed. Leave empty to submit the last save.
+     */
+    SubmitAttempt: {
+      /** Action */
+      action?: string | null;
+      /** Body */
+      body?: string | null;
+      /** Characters */
+      characters?: components["schemas"]["Character"][] | null;
     };
     /** SubmitLinkedIn */
     SubmitLinkedIn: {
@@ -10551,6 +11553,32 @@ export interface components {
       title?: string | null;
     };
     /**
+     * UpdatePrompt
+     * @description Only the fields that are sent change. The kind cannot change once there are attempts.
+     */
+    UpdatePrompt: {
+      /** Instructions */
+      instructions?: string | null;
+      /** Is Published */
+      is_published?: boolean | null;
+      /** Kind */
+      kind?: ("essay" | "story" | "ppdt") | null;
+      /** Level */
+      level?: ("basic" | "intermediate" | "advanced") | null;
+      /** Max Words */
+      max_words?: number | null;
+      /** Min Words */
+      min_words?: number | null;
+      /** Model Answer */
+      model_answer?: string | null;
+      /** Reviewer Notes */
+      reviewer_notes?: string | null;
+      /** Time Limit Minutes */
+      time_limit_minutes?: number | null;
+      /** Title */
+      title?: string | null;
+    };
+    /**
      * UpdateQuestion
      * @description Only the fields that are sent change.
      *
@@ -10768,7 +11796,7 @@ export interface components {
        * Purpose
        * @enum {string}
        */
-      purpose: "lesson_asset" | "resume" | "mba_document";
+      purpose: "lesson_asset" | "resume" | "mba_document" | "prompt_image";
       /** Size Bytes */
       size_bytes: number;
       /**
@@ -10808,6 +11836,17 @@ export interface components {
       msg: string;
       /** Error Type */
       type: string;
+    };
+    /** VocabularySuggestion */
+    VocabularySuggestion: {
+      /** Meaning */
+      meaning: string;
+      /** Part Of Speech */
+      part_of_speech: string;
+      /** Why */
+      why: string;
+      /** Word */
+      word: string;
     };
     /** VoidPayment */
     VoidPayment: {
@@ -10897,6 +11936,48 @@ export interface components {
      * @description These actions take no input. Anything sent is rejected.
      */
     app__modules__ai_practice__NoBody: Record<string, never>;
+    /** Scored */
+    app__modules__ai_practice__Scored: {
+      /** Comment */
+      comment: string;
+      /** Score */
+      score: number;
+    };
+    /** GdTopicPage */
+    app__modules__gd__GdTopicPage: {
+      /** Bot Available */
+      bot_available: boolean;
+      /** Items */
+      items: components["schemas"]["GdTopic"][];
+      page: components["schemas"]["PageMeta"];
+      /** Sessions This Week */
+      sessions_this_week: number;
+      /** Weekly Limit */
+      weekly_limit: number;
+    };
+    /** Scored */
+    app__modules__gd__Scored: {
+      /** Reasons */
+      reasons: string[];
+      /** Score */
+      score: number;
+    };
+    /** GdTopicPage */
+    app__modules__notice_board__GdTopicPage: {
+      /** Background */
+      background: string;
+      /** Category */
+      category: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+      /** Weeks */
+      weeks: string[];
+    };
     /**
      * NoBody
      * @description Starting takes no input. Anything sent (a time, a score) is rejected.
@@ -18432,6 +19513,354 @@ export interface operations {
       };
     };
   };
+  my_gd_sessions: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GdSessionPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  start_gd_session: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StartSession"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GdSession"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_gd_session: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GdSession"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  add_gd_turn: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        session_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PointOfView"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GdSession"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_gd_topics_for_me: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["app__modules__gd__GdTopicPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   health: {
     parameters: {
       query?: never;
@@ -20045,7 +21474,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["GdTopicPage"];
+          "application/json": components["schemas"]["app__modules__notice_board__GdTopicPage"];
         };
       };
       /** @description Unauthorized */
@@ -23796,7 +25225,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["Review"];
+        "application/json": components["schemas"]["Review-Input"];
       };
     };
     responses: {
@@ -24150,7 +25579,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["Review"];
+        "application/json": components["schemas"]["Review-Input"];
       };
     };
     responses: {
@@ -24385,7 +25814,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["Review"];
+        "application/json": components["schemas"]["Review-Input"];
       };
     };
     responses: {
@@ -25859,6 +27288,502 @@ export interface operations {
       };
     };
   };
+  staff_list_prompts: {
+    parameters: {
+      query?: {
+        q?: string | null;
+        kind?: ("essay" | "story" | "ppdt") | null;
+        published?: boolean | null;
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPromptPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_create_prompt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreatePrompt"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPrompt"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_get_prompt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        prompt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPrompt"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_prompt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        prompt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_update_prompt: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        prompt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdatePrompt"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPrompt"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_attach_picture: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        prompt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["AttachPicture"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPrompt"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_remove_picture: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        prompt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPrompt"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_picture_link: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        prompt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPictureLink"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   start_upload: {
     parameters: {
       query?: never;
@@ -26227,6 +28152,778 @@ export interface operations {
       };
       /** @description Service Unavailable */
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  my_writing: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MyWritingPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_attempt: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        attempt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AttemptDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  save_draft: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        attempt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveDraft"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DraftSaved"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  open_ppdt_picture: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        attempt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PpdtPicture"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  review_writing_attempt: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        attempt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Review-Output"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  start_revision: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        attempt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AttemptDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  submit_attempt: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        attempt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["SubmitAttempt"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AttemptDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  open_picture: {
+    parameters: {
+      query: {
+        token: string;
+      };
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      307: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Service Unavailable */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  list_prompts: {
+    parameters: {
+      query: {
+        kind: "essay" | "story" | "ppdt";
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PromptPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  start_attempt: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        prompt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AttemptDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  create_picture_link: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        prompt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PictureLink"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
         headers: {
           [name: string]: unknown;
         };
