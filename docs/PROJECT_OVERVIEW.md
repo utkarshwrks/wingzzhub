@@ -376,7 +376,7 @@ Full detail: `docs/SECURITY.md` (threat model, every control, its location and i
 | --- | --- |
 | `ci.yml` | Secret scan (gitleaks, whole history and working tree); API lint, format, types, tests, OpenAPI freshness, `pip-audit`; API Docker image build; web typed-client freshness, lint, format, types, unit tests, `pnpm audit`, smoke test, check for secrets and source maps in the bundle |
 | `backup.yml` | Daily at 20:30 UTC: back up the database, upload, verify, prune. Never run on GitHub in its current form |
-| `uptime.yml` | Health check every five minutes during student hours, to keep the free staging API awake |
+| `uptime.yml` | Health check every five minutes, day and night, to keep the free staging API awake |
 | Dependabot | Dependency update alerts |
 
 A `pg_cron` job in the development database (`wingzhub-api-uptime-check`) runs the same health check, because GitHub's scheduler proved unreliable.
@@ -424,7 +424,7 @@ Full detail: `docs/DEPLOYMENT.md`, decisions 29, 31, 34 and 35.
 | Database and sign-in | Development Supabase project (Ireland) | |
 
 - The web app is deployed by hand with `vercel deploy --prod` in `apps/web`; the API redeploys on every push to `main`.
-- Render stops a free service after 15 minutes idle; the uptime checks keep it awake during student hours.
+- Render stops a free service after 15 minutes idle; the uptime check keeps it awake day and night, and every page opened on the web app nudges it.
 - Not connected on staging: file storage, email, AI practice, CAPTCHA.
 - Still to do: set the Supabase Site URL and redirect list to the Vercel address.
 

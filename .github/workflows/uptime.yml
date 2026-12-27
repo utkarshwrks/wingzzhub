@@ -1,13 +1,12 @@
 name: Uptime check
 
-# Asks the staging API's health address every five minutes during the hours
-# students use the site (05:30 to 01:30 India time). It is a plain, labelled
-# health check. On a host that stops idle services it also means the API is
+# Asks the staging API's health address every five minutes, day and night.
+# It is a plain, labelled health check. On a host that stops idle services it also means the API is
 # running when someone arrives. Remove this file when the API moves to a host
 # that does not stop idle services.
 on:
   schedule:
-    - cron: "*/5 0-19 * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 permissions: {}
