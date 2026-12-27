@@ -17,6 +17,7 @@ dependencies = [
   "boto3>=1.35",
   # Error tracking, off until SENTRY_DSN is set. app/core/error_tracking.py uses the 3.x options.
   "sentry-sdk>=3.1,<4",
+  "pypdf>=7.4.2",
 ]
 
 [dependency-groups]
