@@ -347,6 +347,15 @@
       },
       "AdminCourse": {
         "properties": {
+          "corner": {
+            "enum": [
+              "none",
+              "cat",
+              "mba"
+            ],
+            "title": "Corner",
+            "type": "string"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -397,6 +406,7 @@
           "icon",
           "sort_order",
           "is_published",
+          "corner",
           "updated_at"
         ],
         "title": "AdminCourse",
@@ -404,6 +414,15 @@
       },
       "AdminCourseCard": {
         "properties": {
+          "corner": {
+            "enum": [
+              "none",
+              "cat",
+              "mba"
+            ],
+            "title": "Corner",
+            "type": "string"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -466,6 +485,7 @@
           "icon",
           "sort_order",
           "is_published",
+          "corner",
           "updated_at",
           "module_count",
           "lesson_count",
@@ -476,6 +496,15 @@
       },
       "AdminCourseTree": {
         "properties": {
+          "corner": {
+            "enum": [
+              "none",
+              "cat",
+              "mba"
+            ],
+            "title": "Corner",
+            "type": "string"
+          },
           "description": {
             "title": "Description",
             "type": "string"
@@ -533,6 +562,7 @@
           "icon",
           "sort_order",
           "is_published",
+          "corner",
           "updated_at",
           "modules"
         ],
@@ -1630,6 +1660,258 @@
         "title": "BlockStudent",
         "type": "object"
       },
+      "Board": {
+        "properties": {
+          "gd_topics": {
+            "items": {
+              "$ref": "#/components/schemas/BoardGdTopic"
+            },
+            "title": "Gd Topics",
+            "type": "array"
+          },
+          "rc_sets": {
+            "items": {
+              "$ref": "#/components/schemas/BoardRcSet"
+            },
+            "title": "Rc Sets",
+            "type": "array"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/BoardWord"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "gd_topics",
+          "rc_sets",
+          "words"
+        ],
+        "title": "Board",
+        "type": "object"
+      },
+      "BoardGdTopic": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category"
+        ],
+        "title": "BoardGdTopic",
+        "type": "object"
+      },
+      "BoardPage": {
+        "properties": {
+          "current_week": {
+            "format": "date",
+            "title": "Current Week",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BoardSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "current_week"
+        ],
+        "title": "BoardPage",
+        "type": "object"
+      },
+      "BoardRcSet": {
+        "properties": {
+          "best_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Percent"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "question_count": {
+            "title": "Question Count",
+            "type": "integer"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "track": {
+            "enum": [
+              "general",
+              "cat"
+            ],
+            "title": "Track",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "level",
+          "track",
+          "time_limit_minutes",
+          "question_count",
+          "best_percent"
+        ],
+        "title": "BoardRcSet",
+        "type": "object"
+      },
+      "BoardSummary": {
+        "properties": {
+          "gd_topic_count": {
+            "title": "Gd Topic Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_published": {
+            "title": "Is Published",
+            "type": "boolean"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "rc_set_count": {
+            "title": "Rc Set Count",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          },
+          "word_count": {
+            "title": "Word Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "week_start",
+          "is_published",
+          "published_at",
+          "gd_topic_count",
+          "rc_set_count",
+          "word_count",
+          "updated_at"
+        ],
+        "title": "BoardSummary",
+        "type": "object"
+      },
+      "BoardWord": {
+        "properties": {
+          "example": {
+            "title": "Example",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "meaning": {
+            "title": "Meaning",
+            "type": "string"
+          },
+          "part_of_speech": {
+            "title": "Part Of Speech",
+            "type": "string"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "word",
+          "part_of_speech",
+          "meaning",
+          "example",
+          "level"
+        ],
+        "title": "BoardWord",
+        "type": "object"
+      },
       "BookSlot": {
         "additionalProperties": false,
         "properties": {
@@ -1987,6 +2269,139 @@
         "title": "CancelBooking",
         "type": "object"
       },
+      "CatCorner": {
+        "properties": {
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/CornerCourse"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/CatProgress"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/CatSet"
+            },
+            "title": "Sets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "progress",
+          "sets",
+          "page",
+          "courses"
+        ],
+        "title": "CatCorner",
+        "type": "object"
+      },
+      "CatProgress": {
+        "properties": {
+          "parajumble": {
+            "$ref": "#/components/schemas/KindProgress"
+          },
+          "rc": {
+            "$ref": "#/components/schemas/KindProgress"
+          }
+        },
+        "required": [
+          "rc",
+          "parajumble"
+        ],
+        "title": "CatProgress",
+        "type": "object"
+      },
+      "CatSet": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "best_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Percent"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "rc",
+              "parajumble"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_attempt_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Attempt At"
+          },
+          "level": {
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "question_count": {
+            "title": "Question Count",
+            "type": "integer"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "level",
+          "time_limit_minutes",
+          "question_count",
+          "attempts",
+          "best_percent",
+          "last_attempt_at"
+        ],
+        "title": "CatSet",
+        "type": "object"
+      },
       "ChangePassword": {
         "additionalProperties": false,
         "properties": {
@@ -2291,6 +2706,57 @@
         "title": "CompanySummary",
         "type": "object"
       },
+      "CornerCourse": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "has_access": {
+            "title": "Has Access",
+            "type": "boolean"
+          },
+          "icon": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lesson_count": {
+            "title": "Lesson Count",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title",
+          "description",
+          "icon",
+          "lesson_count",
+          "has_access"
+        ],
+        "title": "CornerCourse",
+        "type": "object"
+      },
       "Correction": {
         "properties": {
           "corrected": {
@@ -2438,6 +2904,16 @@
       "CourseIn": {
         "additionalProperties": false,
         "properties": {
+          "corner": {
+            "default": "none",
+            "enum": [
+              "none",
+              "cat",
+              "mba"
+            ],
+            "title": "Corner",
+            "type": "string"
+          },
           "description": {
             "default": "",
             "maxLength": 2000,
@@ -2544,6 +3020,22 @@
       "CoursePatch": {
         "additionalProperties": false,
         "properties": {
+          "corner": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "cat",
+                  "mba"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corner"
+          },
           "description": {
             "anyOf": [
               {
@@ -2714,6 +3206,62 @@
         "title": "CourseProgress",
         "type": "object"
       },
+      "CreateGdTopic": {
+        "additionalProperties": false,
+        "properties": {
+          "arguments_against": {
+            "default": "",
+            "maxLength": 4000,
+            "minLength": 0,
+            "title": "Arguments Against",
+            "type": "string"
+          },
+          "arguments_for": {
+            "default": "",
+            "maxLength": 4000,
+            "minLength": 0,
+            "title": "Arguments For",
+            "type": "string"
+          },
+          "background": {
+            "default": "",
+            "maxLength": 1000,
+            "minLength": 0,
+            "title": "Background",
+            "type": "string"
+          },
+          "category": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Category",
+            "type": "string"
+          },
+          "facts": {
+            "default": "",
+            "maxLength": 4000,
+            "minLength": 0,
+            "title": "Facts",
+            "type": "string"
+          },
+          "is_published": {
+            "default": false,
+            "title": "Is Published",
+            "type": "boolean"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "category"
+        ],
+        "title": "CreateGdTopic",
+        "type": "object"
+      },
       "CreateLibraryItem": {
         "additionalProperties": false,
         "properties": {
@@ -2777,6 +3325,89 @@
           "url"
         ],
         "title": "CreateLibraryItem",
+        "type": "object"
+      },
+      "CreatePracticeSet": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "rc",
+              "parajumble"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "default": "basic",
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "passage": {
+            "anyOf": [
+              {
+                "maxLength": 8000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage"
+          },
+          "source_credit": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Credit"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "track": {
+            "default": "general",
+            "enum": [
+              "general",
+              "cat"
+            ],
+            "title": "Track",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title"
+        ],
+        "title": "CreatePracticeSet",
         "type": "object"
       },
       "CreateQuestion": {
@@ -3105,6 +3736,65 @@
         "title": "CreateTeamMember",
         "type": "object"
       },
+      "CreateWord": {
+        "additionalProperties": false,
+        "properties": {
+          "example": {
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Example",
+            "type": "string"
+          },
+          "is_published": {
+            "default": false,
+            "title": "Is Published",
+            "type": "boolean"
+          },
+          "level": {
+            "default": "basic",
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "meaning": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Meaning",
+            "type": "string"
+          },
+          "part_of_speech": {
+            "enum": [
+              "noun",
+              "verb",
+              "adjective",
+              "adverb",
+              "phrase",
+              "idiom",
+              "other"
+            ],
+            "title": "Part Of Speech",
+            "type": "string"
+          },
+          "word": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "word",
+          "part_of_speech",
+          "meaning",
+          "example"
+        ],
+        "title": "CreateWord",
+        "type": "object"
+      },
       "Dashboard": {
         "properties": {
           "activity": {
@@ -3145,6 +3835,17 @@
             "format": "date",
             "title": "Today",
             "type": "string"
+          },
+          "topics_of_week": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TopicsOfWeek"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the notice board is not open to the caller or this week has no published board"
           },
           "totals": {
             "$ref": "#/components/schemas/Totals"
@@ -4087,6 +4788,44 @@
         "title": "FilterTopic",
         "type": "object"
       },
+      "GdTopicPage": {
+        "properties": {
+          "background": {
+            "title": "Background",
+            "type": "string"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "weeks": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Weeks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "background",
+          "weeks"
+        ],
+        "title": "GdTopicPage",
+        "type": "object"
+      },
       "GeneralUser": {
         "properties": {
           "created_at": {
@@ -4606,6 +5345,36 @@
           "remaining_today"
         ],
         "title": "InterviewStarted",
+        "type": "object"
+      },
+      "KindProgress": {
+        "properties": {
+          "average_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Percent"
+          },
+          "sets_attempted": {
+            "title": "Sets Attempted",
+            "type": "integer"
+          },
+          "sets_total": {
+            "title": "Sets Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sets_total",
+          "sets_attempted",
+          "average_percent"
+        ],
+        "title": "KindProgress",
         "type": "object"
       },
       "LeaderboardEntry": {
@@ -5945,6 +6714,51 @@
         "title": "NextLesson",
         "type": "object"
       },
+      "NoticeBoard": {
+        "properties": {
+          "board": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Board"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_week": {
+            "format": "date",
+            "title": "Current Week",
+            "type": "string"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          },
+          "weeks": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Weeks",
+            "type": "array"
+          },
+          "weeks_total": {
+            "title": "Weeks Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "current_week",
+          "week_start",
+          "board",
+          "weeks",
+          "weeks_total"
+        ],
+        "title": "NoticeBoard",
+        "type": "object"
+      },
       "OpenQuiz": {
         "properties": {
           "closes_at": {
@@ -6246,6 +7060,34 @@
         "title": "PageMeta",
         "type": "object"
       },
+      "ParajumbleQuestionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "explanation": {
+            "default": "",
+            "maxLength": 2000,
+            "minLength": 0,
+            "title": "Explanation",
+            "type": "string"
+          },
+          "sentences": {
+            "items": {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 4,
+            "title": "Sentences",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sentences"
+        ],
+        "title": "ParajumbleQuestionIn",
+        "type": "object"
+      },
       "PartUrl": {
         "properties": {
           "offset_bytes": {
@@ -6363,6 +7205,116 @@
           "message"
         ],
         "title": "PasteProblem",
+        "type": "object"
+      },
+      "PasteQuestions": {
+        "additionalProperties": false,
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "replace": {
+            "default": false,
+            "title": "Replace",
+            "type": "boolean"
+          },
+          "text": {
+            "maxLength": 100000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "PasteQuestions",
+        "type": "object"
+      },
+      "PasteQuestionsResult": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "parsed": {
+            "title": "Parsed",
+            "type": "integer"
+          },
+          "set": {
+            "$ref": "#/components/schemas/StaffPracticeSetDetail"
+          }
+        },
+        "required": [
+          "dry_run",
+          "parsed",
+          "added",
+          "set"
+        ],
+        "title": "PasteQuestionsResult",
+        "type": "object"
+      },
+      "PasteWords": {
+        "additionalProperties": false,
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "is_published": {
+            "default": false,
+            "title": "Is Published",
+            "type": "boolean"
+          },
+          "text": {
+            "maxLength": 200000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "PasteWords",
+        "type": "object"
+      },
+      "PasteWordsResult": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "dry_run": {
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "duplicates": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Duplicates",
+            "type": "array"
+          },
+          "parsed": {
+            "title": "Parsed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dry_run",
+          "parsed",
+          "added",
+          "duplicates"
+        ],
+        "title": "PasteWordsResult",
         "type": "object"
       },
       "PastedQuestion": {
@@ -6672,6 +7624,319 @@
         "title": "PendingDue",
         "type": "object"
       },
+      "PracticeAttempt": {
+        "properties": {
+          "attempt_id": {
+            "format": "uuid",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline At"
+          },
+          "is_new": {
+            "title": "Is New",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "rc",
+              "parajumble"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "passage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "remaining_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Seconds"
+          },
+          "set_id": {
+            "format": "uuid",
+            "title": "Set Id",
+            "type": "string"
+          },
+          "source_credit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Credit"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "track": {
+            "enum": [
+              "general",
+              "cat"
+            ],
+            "title": "Track",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "set_id",
+          "kind",
+          "track",
+          "title",
+          "level",
+          "passage",
+          "source_credit",
+          "time_limit_minutes",
+          "started_at",
+          "deadline_at",
+          "remaining_seconds",
+          "is_new",
+          "questions"
+        ],
+        "title": "PracticeAttempt",
+        "type": "object"
+      },
+      "PracticeQuestion": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "prompt",
+          "options"
+        ],
+        "title": "PracticeQuestion",
+        "type": "object"
+      },
+      "PracticeResult": {
+        "properties": {
+          "attempt_id": {
+            "format": "uuid",
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeReviewItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "set_id": {
+            "format": "uuid",
+            "title": "Set Id",
+            "type": "string"
+          },
+          "submitted_at": {
+            "format": "date-time",
+            "title": "Submitted At",
+            "type": "string"
+          },
+          "time_seconds": {
+            "title": "Time Seconds",
+            "type": "integer"
+          },
+          "timed_out": {
+            "title": "Timed Out",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "set_id",
+          "score",
+          "total",
+          "time_seconds",
+          "submitted_at",
+          "timed_out",
+          "items"
+        ],
+        "title": "PracticeResult",
+        "type": "object"
+      },
+      "PracticeReviewItem": {
+        "properties": {
+          "correct_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Index"
+          },
+          "correct_order": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Order"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "is_correct": {
+            "title": "Is Correct",
+            "type": "boolean"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "selected": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selected"
+          }
+        },
+        "required": [
+          "question_id",
+          "position",
+          "prompt",
+          "options",
+          "selected",
+          "is_correct",
+          "correct_index",
+          "correct_order",
+          "explanation"
+        ],
+        "title": "PracticeReviewItem",
+        "type": "object"
+      },
       "Progress": {
         "properties": {
           "completed_lessons": {
@@ -6693,6 +7958,34 @@
           "percent"
         ],
         "title": "Progress",
+        "type": "object"
+      },
+      "Publish": {
+        "additionalProperties": false,
+        "properties": {
+          "is_published": {
+            "title": "Is Published",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_published"
+        ],
+        "title": "Publish",
+        "type": "object"
+      },
+      "PublishBoard": {
+        "additionalProperties": false,
+        "properties": {
+          "is_published": {
+            "title": "Is Published",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_published"
+        ],
+        "title": "PublishBoard",
         "type": "object"
       },
       "QuestionAdmin": {
@@ -8203,6 +9496,48 @@
         "title": "QuizToppers",
         "type": "object"
       },
+      "RcQuestionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "correct_index": {
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Correct Index",
+            "type": "integer"
+          },
+          "explanation": {
+            "default": "",
+            "maxLength": 2000,
+            "minLength": 0,
+            "title": "Explanation",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 4,
+            "minItems": 4,
+            "title": "Options",
+            "type": "array"
+          },
+          "prompt": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "prompt",
+          "options",
+          "correct_index"
+        ],
+        "title": "RcQuestionIn",
+        "type": "object"
+      },
       "RecentQuiz": {
         "properties": {
           "course_title": {
@@ -9260,6 +10595,41 @@
         "title": "SaveAnswer",
         "type": "object"
       },
+      "SaveBoard": {
+        "additionalProperties": false,
+        "description": "The three lists are the whole board, in display order. A draft may be\nincomplete; a published board must stay complete.",
+        "properties": {
+          "gd_topic_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Gd Topic Ids",
+            "type": "array"
+          },
+          "rc_set_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Rc Set Ids",
+            "type": "array"
+          },
+          "word_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 30,
+            "title": "Word Ids",
+            "type": "array"
+          }
+        },
+        "title": "SaveBoard",
+        "type": "object"
+      },
       "SavePosition": {
         "additionalProperties": false,
         "properties": {
@@ -9274,6 +10644,30 @@
           "position_seconds"
         ],
         "title": "SavePosition",
+        "type": "object"
+      },
+      "SaveQuestions": {
+        "additionalProperties": false,
+        "description": "The whole list replaces the questions of the set. Send the list that\nmatches the kind of the set and leave the other empty.",
+        "properties": {
+          "parajumble": {
+            "items": {
+              "$ref": "#/components/schemas/ParajumbleQuestionIn"
+            },
+            "maxItems": 20,
+            "title": "Parajumble",
+            "type": "array"
+          },
+          "rc": {
+            "items": {
+              "$ref": "#/components/schemas/RcQuestionIn"
+            },
+            "maxItems": 20,
+            "title": "Rc",
+            "type": "array"
+          }
+        },
+        "title": "SaveQuestions",
         "type": "object"
       },
       "SavedAnswer": {
@@ -10134,6 +11528,195 @@
         "title": "SpeechMetrics",
         "type": "object"
       },
+      "StaffBoard": {
+        "properties": {
+          "current_week": {
+            "format": "date",
+            "title": "Current Week",
+            "type": "string"
+          },
+          "gd_topics": {
+            "items": {
+              "$ref": "#/components/schemas/StaffBoardGdTopic"
+            },
+            "title": "Gd Topics",
+            "type": "array"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "is_published": {
+            "title": "Is Published",
+            "type": "boolean"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "rc_sets": {
+            "items": {
+              "$ref": "#/components/schemas/StaffBoardRcSet"
+            },
+            "title": "Rc Sets",
+            "type": "array"
+          },
+          "week_start": {
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/StaffBoardWord"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "week_start",
+          "current_week",
+          "is_published",
+          "published_at",
+          "gd_topics",
+          "rc_sets",
+          "words",
+          "problem"
+        ],
+        "title": "StaffBoard",
+        "type": "object"
+      },
+      "StaffBoardGdTopic": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_published": {
+            "title": "Is Published",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "is_published"
+        ],
+        "title": "StaffBoardGdTopic",
+        "type": "object"
+      },
+      "StaffBoardRcSet": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_published": {
+            "title": "Is Published",
+            "type": "boolean"
+          },
+          "level": {
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "level",
+          "is_published"
+        ],
+        "title": "StaffBoardRcSet",
+        "type": "object"
+      },
+      "StaffBoardWord": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_published": {
+            "title": "Is Published",
+            "type": "boolean"
+          },
+          "level": {
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "meaning": {
+            "title": "Meaning",
+            "type": "string"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "word",
+          "meaning",
+          "level",
+          "is_published"
+        ],
+        "title": "StaffBoardWord",
+        "type": "object"
+      },
       "StaffCancelBooking": {
         "additionalProperties": false,
         "properties": {
@@ -10510,6 +12093,454 @@
           "page"
         ],
         "title": "StaffCompanyPage",
+        "type": "object"
+      },
+      "StaffGdTopic": {
+        "properties": {
+          "arguments_against": {
+            "title": "Arguments Against",
+            "type": "string"
+          },
+          "arguments_for": {
+            "title": "Arguments For",
+            "type": "string"
+          },
+          "background": {
+            "title": "Background",
+            "type": "string"
+          },
+          "board_count": {
+            "title": "Board Count",
+            "type": "integer"
+          },
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "facts": {
+            "title": "Facts",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_published": {
+            "title": "Is Published",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "background",
+          "arguments_for",
+          "arguments_against",
+          "facts",
+          "is_published",
+          "board_count",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "StaffGdTopic",
+        "type": "object"
+      },
+      "StaffGdTopicPage": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StaffGdTopic"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "categories"
+        ],
+        "title": "StaffGdTopicPage",
+        "type": "object"
+      },
+      "StaffPracticeQuestion": {
+        "properties": {
+          "correct_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Index"
+          },
+          "correct_order": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Correct Order"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          },
+          "sentences": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sentences"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "prompt",
+          "options",
+          "correct_index",
+          "correct_order",
+          "sentences",
+          "explanation"
+        ],
+        "title": "StaffPracticeQuestion",
+        "type": "object"
+      },
+      "StaffPracticeSet": {
+        "properties": {
+          "attempt_count": {
+            "title": "Attempt Count",
+            "type": "integer"
+          },
+          "average_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Percent"
+          },
+          "board_count": {
+            "title": "Board Count",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_published": {
+            "title": "Is Published",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "rc",
+              "parajumble"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "question_count": {
+            "title": "Question Count",
+            "type": "integer"
+          },
+          "students_attempted": {
+            "title": "Students Attempted",
+            "type": "integer"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "track": {
+            "enum": [
+              "general",
+              "cat"
+            ],
+            "title": "Track",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "track",
+          "title",
+          "level",
+          "time_limit_minutes",
+          "is_published",
+          "question_count",
+          "attempt_count",
+          "students_attempted",
+          "average_percent",
+          "board_count",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "StaffPracticeSet",
+        "type": "object"
+      },
+      "StaffPracticeSetDetail": {
+        "properties": {
+          "attempt_count": {
+            "title": "Attempt Count",
+            "type": "integer"
+          },
+          "average_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Percent"
+          },
+          "board_count": {
+            "title": "Board Count",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_published": {
+            "title": "Is Published",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "rc",
+              "parajumble"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "passage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage"
+          },
+          "question_count": {
+            "title": "Question Count",
+            "type": "integer"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/StaffPracticeQuestion"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "source_credit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Credit"
+          },
+          "students_attempted": {
+            "title": "Students Attempted",
+            "type": "integer"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "track": {
+            "enum": [
+              "general",
+              "cat"
+            ],
+            "title": "Track",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "track",
+          "title",
+          "level",
+          "time_limit_minutes",
+          "is_published",
+          "question_count",
+          "attempt_count",
+          "students_attempted",
+          "average_percent",
+          "board_count",
+          "created_at",
+          "updated_at",
+          "passage",
+          "source_credit",
+          "questions"
+        ],
+        "title": "StaffPracticeSetDetail",
+        "type": "object"
+      },
+      "StaffPracticeSetPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StaffPracticeSet"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "required": [
+          "items",
+          "page"
+        ],
+        "title": "StaffPracticeSetPage",
         "type": "object"
       },
       "StaffQuestion": {
@@ -11074,6 +13105,111 @@
           "page"
         ],
         "title": "StaffRoundPage",
+        "type": "object"
+      },
+      "StaffWord": {
+        "properties": {
+          "board_count": {
+            "title": "Board Count",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "example": {
+            "title": "Example",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_published": {
+            "title": "Is Published",
+            "type": "boolean"
+          },
+          "level": {
+            "enum": [
+              "basic",
+              "intermediate",
+              "advanced"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "meaning": {
+            "title": "Meaning",
+            "type": "string"
+          },
+          "part_of_speech": {
+            "enum": [
+              "noun",
+              "verb",
+              "adjective",
+              "adverb",
+              "phrase",
+              "idiom",
+              "other"
+            ],
+            "title": "Part Of Speech",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "usable_in_fill_blank": {
+            "title": "Usable In Fill Blank",
+            "type": "boolean"
+          },
+          "word": {
+            "title": "Word",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "word",
+          "part_of_speech",
+          "meaning",
+          "example",
+          "level",
+          "is_published",
+          "usable_in_fill_blank",
+          "board_count",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "StaffWord",
+        "type": "object"
+      },
+      "StaffWordPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StaffWord"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "$ref": "#/components/schemas/PageMeta"
+          },
+          "published_total": {
+            "title": "Published Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "published_total"
+        ],
+        "title": "StaffWordPage",
         "type": "object"
       },
       "StartExtempore": {
@@ -11709,6 +13845,43 @@
         "title": "SubmitLinkedIn",
         "type": "object"
       },
+      "SubmitPractice": {
+        "additionalProperties": false,
+        "description": "Every answer, keyed by question id.\n\nReading: the index of the chosen option (0 to 3). Parajumble: the display\nindexes of the sentences in the order the student put them. A question\nleft out counts as not answered.",
+        "properties": {
+          "answers": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "maximum": 5.0,
+                  "minimum": 0.0,
+                  "type": "integer"
+                },
+                {
+                  "items": {
+                    "maximum": 5.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  },
+                  "maxItems": 6,
+                  "type": "array"
+                }
+              ]
+            },
+            "maxProperties": 40,
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Answers",
+            "type": "object"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "title": "SubmitPractice",
+        "type": "object"
+      },
       "SubmitResume": {
         "additionalProperties": false,
         "properties": {
@@ -11860,6 +14033,44 @@
           "temporary_password"
         ],
         "title": "TeamMemberCreated",
+        "type": "object"
+      },
+      "TopicsOfWeek": {
+        "description": "This week's notice board, in brief, for the home page card.",
+        "properties": {
+          "gd_topics": {
+            "items": {
+              "$ref": "#/components/schemas/WeekTopic"
+            },
+            "title": "Gd Topics",
+            "type": "array"
+          },
+          "rc_sets": {
+            "items": {
+              "$ref": "#/components/schemas/WeekTopic"
+            },
+            "title": "Rc Sets",
+            "type": "array"
+          },
+          "week_start": {
+            "description": "The Monday of this week, India time",
+            "format": "date",
+            "title": "Week Start",
+            "type": "string"
+          },
+          "word_count": {
+            "description": "Words in the weekly vocabulary",
+            "title": "Word Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "week_start",
+          "gd_topics",
+          "rc_sets",
+          "word_count"
+        ],
+        "title": "TopicsOfWeek",
         "type": "object"
       },
       "Topper": {
@@ -12493,6 +14704,103 @@
         "title": "UpdateFeature",
         "type": "object"
       },
+      "UpdateGdTopic": {
+        "additionalProperties": false,
+        "description": "Only the fields that are sent change.",
+        "properties": {
+          "arguments_against": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arguments Against"
+          },
+          "arguments_for": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Arguments For"
+          },
+          "background": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Background"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "facts": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facts"
+          },
+          "is_published": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Published"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "UpdateGdTopic",
+        "type": "object"
+      },
       "UpdateLibraryItem": {
         "additionalProperties": false,
         "description": "Only the fields that are sent change. `is_published: false` hides the item.",
@@ -12596,6 +14904,97 @@
           }
         },
         "title": "UpdateMe",
+        "type": "object"
+      },
+      "UpdatePracticeSet": {
+        "additionalProperties": false,
+        "description": "Only the fields that are sent change. The kind of a set never changes.",
+        "properties": {
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "basic",
+                  "intermediate",
+                  "advanced"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "passage": {
+            "anyOf": [
+              {
+                "maxLength": 8000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passage"
+          },
+          "source_credit": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Credit"
+          },
+          "time_limit_minutes": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Minutes"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "track": {
+            "anyOf": [
+              {
+                "enum": [
+                  "general",
+                  "cat"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Track"
+          }
+        },
+        "title": "UpdatePracticeSet",
         "type": "object"
       },
       "UpdateQuestion": {
@@ -13090,6 +15489,100 @@
         "title": "UpdateTrainerProfile",
         "type": "object"
       },
+      "UpdateWord": {
+        "additionalProperties": false,
+        "description": "Only the fields that are sent change.",
+        "properties": {
+          "example": {
+            "anyOf": [
+              {
+                "maxLength": 400,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Example"
+          },
+          "is_published": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Published"
+          },
+          "level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "basic",
+                  "intermediate",
+                  "advanced"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Level"
+          },
+          "meaning": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meaning"
+          },
+          "part_of_speech": {
+            "anyOf": [
+              {
+                "enum": [
+                  "noun",
+                  "verb",
+                  "adjective",
+                  "adverb",
+                  "phrase",
+                  "idiom",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part Of Speech"
+          },
+          "word": {
+            "anyOf": [
+              {
+                "maxLength": 60,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Word"
+          }
+        },
+        "title": "UpdateWord",
+        "type": "object"
+      },
       "UploadCompleted": {
         "properties": {
           "content_type": {
@@ -13403,6 +15896,25 @@
         "title": "WeekActivity",
         "type": "object"
       },
+      "WeekTopic": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "WeekTopic",
+        "type": "object"
+      },
       "Window": {
         "properties": {
           "end_time": {
@@ -13515,6 +16027,13 @@
       "app__modules__ai_practice__NoBody": {
         "additionalProperties": false,
         "description": "These actions take no input. Anything sent is rejected.",
+        "properties": {},
+        "title": "NoBody",
+        "type": "object"
+      },
+      "app__modules__practice__NoBody": {
+        "additionalProperties": false,
+        "description": "Starting takes no input. Anything sent (a time, a score) is rejected.",
         "properties": {},
         "title": "NoBody",
         "type": "object"
@@ -22803,6 +25322,152 @@
         ]
       }
     },
+    "/api/v1/cat": {
+      "get": {
+        "description": "`kind` and `level` filter the list of sets; progress always covers\nevery CAT set. Newest sets first.",
+        "operationId": "get_cat_corner",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "rc",
+                    "parajumble"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "basic",
+                    "intermediate",
+                    "advanced"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "description": "Page size (max 100)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "description": "Page size (max 100)",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows to skip",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Rows to skip",
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatCorner"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "The CAT corner: my progress, the VARC practice sets and the CAT courses",
+        "tags": [
+          "CAT corner"
+        ]
+      }
+    },
     "/api/v1/companies": {
       "get": {
         "description": "Approved companies by name, for everyone, staff included.",
@@ -25529,6 +28194,465 @@
         ]
       }
     },
+    "/api/v1/notice-board": {
+      "get": {
+        "operationId": "get_notice_board",
+        "parameters": [
+          {
+            "description": "Any day of the week wanted; default this week",
+            "in": "query",
+            "name": "week",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Any day of the week wanted; default this week",
+              "title": "Week"
+            }
+          },
+          {
+            "description": "Weeks per page (max 100)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 12,
+              "description": "Weeks per page (max 100)",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NoticeBoard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Topics of the week: GD topics, reading sets and the weekly vocabulary",
+        "tags": [
+          "notice board"
+        ]
+      }
+    },
+    "/api/v1/notice-board/gd-topics/{topic_id}": {
+      "get": {
+        "description": "404 `not_found` for a topic that is a draft or has never been on a\npublished board: students reach topics only through the board.",
+        "operationId": "get_board_gd_topic",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GdTopicPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One GD topic that has been on the board",
+        "tags": [
+          "notice board"
+        ]
+      }
+    },
+    "/api/v1/practice/attempts/{attempt_id}/submit": {
+      "post": {
+        "description": "Scored by the database. Submitting again returns the same result: the\nanswers stored the first time are used and what is sent is ignored.\n\nPast the time limit (with 30 seconds of grace) nothing is counted and\n`timed_out` is true. Errors: 404 `not_found` (not the caller's attempt).",
+        "operationId": "submit_practice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitPractice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Submit every answer and get the score, the key and the explanations",
+        "tags": [
+          "practice sets"
+        ]
+      }
+    },
+    "/api/v1/practice/sets/{set_id}/start": {
+      "post": {
+        "description": "The clock of a timed set starts on the server. Calling again (a refresh,\na double tap) returns the same open attempt and the time that is left.\nRetakes are allowed: after a submit, the next call starts a new attempt.\n\nErrors: 404 `not_found` (no such set, a draft, or not one the caller can\nreach: the three look the same on purpose).",
+        "operationId": "start_practice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "set_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Set Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-device-id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 16,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/app__modules__practice__NoBody"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeAttempt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Start a practice set, or resume the attempt that is open",
+        "tags": [
+          "practice sets"
+        ]
+      }
+    },
     "/api/v1/question-bank/filters": {
       "get": {
         "description": "Built from approved, visible questions only: a topic, a company or a\nround that exists only on drafts is not offered.",
@@ -28095,6 +31219,1674 @@
         "summary": "Save my counselling profile",
         "tags": [
           "Staff: counselling"
+        ]
+      }
+    },
+    "/api/v1/staff/gd-topics": {
+      "get": {
+        "operationId": "staff_list_gd_topics",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "published",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Published"
+            }
+          },
+          {
+            "description": "Page size (max 100)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "description": "Page size (max 100)",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows to skip",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Rows to skip",
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffGdTopicPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "The GD topic bank, drafts included, newest first",
+        "tags": [
+          "staff: GD topics"
+        ]
+      },
+      "post": {
+        "operationId": "staff_create_gd_topic",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateGdTopic"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffGdTopic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add a GD topic",
+        "tags": [
+          "staff: GD topics"
+        ]
+      }
+    },
+    "/api/v1/staff/gd-topics/{topic_id}": {
+      "delete": {
+        "description": "409 `gd_topic_in_use` while the topic is on a notice board.",
+        "operationId": "admin_delete_gd_topic",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete a GD topic (admins only)",
+        "tags": [
+          "staff: GD topics"
+        ]
+      },
+      "get": {
+        "operationId": "staff_get_gd_topic",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffGdTopic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One GD topic with its trainer notes",
+        "tags": [
+          "staff: GD topics"
+        ]
+      },
+      "patch": {
+        "operationId": "staff_update_gd_topic",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "topic_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Topic Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateGdTopic"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffGdTopic"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit, publish or hide a GD topic",
+        "tags": [
+          "staff: GD topics"
+        ]
+      }
+    },
+    "/api/v1/staff/notice-boards": {
+      "get": {
+        "operationId": "staff_list_notice_boards",
+        "parameters": [
+          {
+            "description": "Page size (max 100)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "description": "Page size (max 100)",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows to skip",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Rows to skip",
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Every week's board, drafts and future weeks included, newest first",
+        "tags": [
+          "staff: notice board"
+        ]
+      }
+    },
+    "/api/v1/staff/notice-boards/{week_start}": {
+      "delete": {
+        "description": "The bank items that were on it are untouched.",
+        "operationId": "admin_delete_notice_board",
+        "parameters": [
+          {
+            "description": "The Monday the week starts on",
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "description": "The Monday the week starts on",
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete the week's board (admins only)",
+        "tags": [
+          "staff: notice board"
+        ]
+      },
+      "get": {
+        "operationId": "staff_get_notice_board",
+        "parameters": [
+          {
+            "description": "The Monday the week starts on",
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "description": "The Monday the week starts on",
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffBoard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "The board of one week, or the empty shape when there is none yet",
+        "tags": [
+          "staff: notice board"
+        ]
+      },
+      "put": {
+        "description": "Idempotent: the lists sent are the whole board.\n\nErrors: 422 `invalid_request` (an id that is not in its bank, a set that\nis not a reading set, a repeated id, a week too far away), 409\n`notice_board_not_ready` (the board is published and the change would\nleave it incomplete or with an unpublished part).",
+        "operationId": "staff_save_notice_board",
+        "parameters": [
+          {
+            "description": "The Monday the week starts on",
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "description": "The Monday the week starts on",
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveBoard"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffBoard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create the week's board or replace what is on it",
+        "tags": [
+          "staff: notice board"
+        ]
+      }
+    },
+    "/api/v1/staff/notice-boards/{week_start}/published": {
+      "put": {
+        "description": "Publishing is one transaction: 409 `notice_board_not_ready` unless the\nboard has 1 to 5 GD topics, 1 to 5 reading sets and 10 to 30 words, every\none of them published. A board of a future week can be published ahead;\nstudents see it from its Monday.",
+        "operationId": "staff_publish_notice_board",
+        "parameters": [
+          {
+            "description": "The Monday the week starts on",
+            "in": "path",
+            "name": "week_start",
+            "required": true,
+            "schema": {
+              "description": "The Monday the week starts on",
+              "format": "date",
+              "title": "Week Start",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishBoard"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffBoard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Publish or hide the week's board",
+        "tags": [
+          "staff: notice board"
+        ]
+      }
+    },
+    "/api/v1/staff/practice-sets": {
+      "get": {
+        "operationId": "staff_list_practice_sets",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "rc",
+                    "parajumble"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "track",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "general",
+                    "cat"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Track"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "basic",
+                    "intermediate",
+                    "advanced"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "published",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Published"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "description": "Page size (max 100)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "description": "Page size (max 100)",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows to skip",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Rows to skip",
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffPracticeSetPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Practice sets, drafts included, with attempts and the average score",
+        "tags": [
+          "staff: practice sets"
+        ]
+      },
+      "post": {
+        "operationId": "staff_create_practice_set",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePracticeSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffPracticeSetDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create a practice set as a draft",
+        "tags": [
+          "staff: practice sets"
+        ]
+      }
+    },
+    "/api/v1/staff/practice-sets/{set_id}": {
+      "delete": {
+        "description": "409 `practice_set_in_use` while the set is on a notice board.",
+        "operationId": "admin_delete_practice_set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "set_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Set Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete a practice set and its attempts (admins only)",
+        "tags": [
+          "staff: practice sets"
+        ]
+      },
+      "get": {
+        "operationId": "staff_get_practice_set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "set_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Set Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffPracticeSetDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "One practice set with its questions, keys and explanations",
+        "tags": [
+          "staff: practice sets"
+        ]
+      },
+      "patch": {
+        "description": "`source_credit: null` and `time_limit_minutes: null` clear those fields.\n422 `invalid_request` when a passage is sent for a parajumble set.",
+        "operationId": "staff_update_practice_set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "set_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Set Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePracticeSet"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffPracticeSetDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit the details of a practice set",
+        "tags": [
+          "staff: practice sets"
+        ]
+      }
+    },
+    "/api/v1/staff/practice-sets/{set_id}/published": {
+      "put": {
+        "description": "409 `practice_set_not_ready` unless a reading set has 3 to 8 questions\nand a parajumble set 5 to 20.",
+        "operationId": "staff_publish_practice_set",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "set_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Set Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Publish"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffPracticeSetDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Publish or hide a practice set",
+        "tags": [
+          "staff: practice sets"
+        ]
+      }
+    },
+    "/api/v1/staff/practice-sets/{set_id}/questions": {
+      "put": {
+        "description": "A reading set holds at most 8 questions and a parajumble set at most 20.\n409 `practice_set_too_small` when the set is published and would be left\nwith fewer than it needs (3, or 5). 422 when the list is of the wrong kind.",
+        "operationId": "staff_save_practice_questions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "set_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Set Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveQuestions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffPracticeSetDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Replace the questions of a set",
+        "tags": [
+          "staff: practice sets"
+        ]
+      }
+    },
+    "/api/v1/staff/practice-sets/{set_id}/questions/paste": {
+      "post": {
+        "description": "The format depends on the kind of the set (see `parse_rc_paste` and\n`parse_parajumble_paste`); questions are separated by a blank line.\n\nAll or nothing: 422 `practice_paste_invalid` with one `details` entry per\nproblem (the `field` is `line N`). Pasted questions are added after the\nexisting ones unless `replace` is true.",
+        "operationId": "staff_paste_practice_questions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "set_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Set Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasteQuestions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasteQuestionsResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add questions to a set from pasted text",
+        "tags": [
+          "staff: practice sets"
         ]
       }
     },
@@ -30972,6 +35764,466 @@
         "summary": "Mark a submission as being reviewed by me",
         "tags": [
           "staff: reviews"
+        ]
+      }
+    },
+    "/api/v1/staff/words": {
+      "get": {
+        "operationId": "staff_list_words",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "basic",
+                    "intermediate",
+                    "advanced"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Level"
+            }
+          },
+          {
+            "in": "query",
+            "name": "published",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Published"
+            }
+          },
+          {
+            "description": "Page size (max 100)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Page size (max 100)",
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Rows to skip",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Rows to skip",
+              "maximum": 100000,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffWordPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "The word bank, drafts included, in alphabetical order",
+        "tags": [
+          "staff: word bank"
+        ]
+      },
+      "post": {
+        "description": "409 `word_exists` when the word is already in the bank, ignoring case.",
+        "operationId": "staff_create_word",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateWord"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffWord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add one word",
+        "tags": [
+          "staff: word bank"
+        ]
+      }
+    },
+    "/api/v1/staff/words/paste": {
+      "post": {
+        "description": "One word per line: `word | part of speech | meaning | example | level`.\n\nAll or nothing: 422 `word_paste_invalid` with one `details` entry per bad\nline (the `field` is `line N`). A word already in the bank, or repeated in\nthe paste, is not an error: it is listed in `duplicates` and nothing about\nthe existing word changes. With `dry_run` nothing is added and\n`duplicates` lists what would be skipped.",
+        "operationId": "staff_paste_words",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasteWords"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasteWordsResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add many words from pasted lines",
+        "tags": [
+          "staff: word bank"
+        ]
+      }
+    },
+    "/api/v1/staff/words/{word_id}": {
+      "delete": {
+        "description": "409 `word_in_use` while the word is on a notice board.",
+        "operationId": "admin_delete_word",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "word_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Word Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete a word (admins only)",
+        "tags": [
+          "staff: word bank"
+        ]
+      },
+      "patch": {
+        "operationId": "staff_update_word",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "word_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Word Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWord"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffWord"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit, publish or hide a word",
+        "tags": [
+          "staff: word bank"
         ]
       }
     },

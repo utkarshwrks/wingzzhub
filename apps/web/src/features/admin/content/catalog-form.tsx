@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent } from "@/components/ui/dialog";
 
 import { applyFieldErrors, codeOf, messageOf } from "./shared/api-errors";
-import { TextField, TextareaField } from "./shared/fields";
+import { SelectField, TextField, TextareaField } from "./shared/fields";
 
 /** Shape and friendly messages only. The API validates everything again. */
 export const catalogSchema = z.object({
@@ -29,7 +29,11 @@ export const catalogSchema = z.object({
     ),
   description: z.string().trim().max(2000, "Keep the description under 2,000 characters."),
   icon: z.string().trim().max(16, "Use one emoji or a few characters."),
+  /** Courses only: which preparation corner lists the course. */
+  corner: z.enum(["none", "cat", "mba"]).optional(),
 });
+
+export const CORNER_LABELS = { none: "None", cat: "CAT corner", mba: "MBA corner" } as const;
 
 export type CatalogValues = z.infer<typeof catalogSchema>;
 
@@ -39,7 +43,13 @@ interface CatalogFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Present when editing. */
-  initial?: { title: string; slug: string; description: string; icon: string | null };
+  initial?: {
+    title: string;
+    slug: string;
+    description: string;
+    icon: string | null;
+    corner?: CatalogValues["corner"];
+  };
   /** Saves the values. Throw the API's error to have it shown in the form. */
   onSubmit: (values: CatalogValues) => Promise<unknown>;
 }
@@ -80,6 +90,7 @@ function CatalogForm({
       slug: initial?.slug ?? "",
       description: initial?.description ?? "",
       icon: initial?.icon ?? "",
+      ...(what === "course" ? { corner: initial?.corner ?? "none" } : {}),
     },
   });
 
@@ -97,6 +108,7 @@ function CatalogForm({
         slug: "slug",
         description: "description",
         icon: "icon",
+        corner: "corner",
       });
       if (!placed) setProblem(messageOf(error));
     }
@@ -145,6 +157,22 @@ function CatalogForm({
         error={errors.icon?.message}
         {...register("icon")}
       />
+      {what === "course" ? (
+        <SelectField
+          id="course-corner"
+          label="Preparation corner"
+          hint="Lists this course in the CAT or MBA corner. Enrolment still decides who can open it."
+          fieldClassName="max-w-60"
+          error={errors.corner?.message}
+          {...register("corner")}
+        >
+          {Object.entries(CORNER_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </SelectField>
+      ) : null}
       <div className="flex justify-end gap-2">
         <DialogClose asChild>
           <Button variant="secondary">Cancel</Button>
@@ -176,4 +204,14 @@ export function catalogUpdateBody(values: CatalogValues) {
     icon: values.icon || null,
     ...(values.slug ? { slug: values.slug } : {}),
   };
+}
+
+/** A new course: as above, plus the corner that lists it. */
+export function courseCreateBody(values: CatalogValues) {
+  return { ...catalogCreateBody(values), corner: values.corner ?? "none" };
+}
+
+/** An edited course: the corner is sent only when the form had one. */
+export function courseUpdateBody(values: CatalogValues) {
+  return { ...catalogUpdateBody(values), ...(values.corner ? { corner: values.corner } : {}) };
 }

@@ -24,6 +24,7 @@ import {
   CatalogFormDialog,
   catalogCreateBody,
   catalogUpdateBody,
+  courseUpdateBody,
   type CatalogValues,
 } from "./catalog-form";
 import {
@@ -193,7 +194,7 @@ export function CourseScreen({ courseId }: { courseId: string }) {
     await unwrap(
       api.PATCH("/api/v1/admin/courses/{course_id}", {
         params: { path: { course_id: courseId } },
-        body: catalogUpdateBody(values),
+        body: courseUpdateBody(values),
       }),
     );
     await refresh();

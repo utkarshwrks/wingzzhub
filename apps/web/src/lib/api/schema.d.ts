@@ -1510,6 +1510,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/cat": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The CAT corner: my progress, the VARC practice sets and the CAT courses
+     * @description `kind` and `level` filter the list of sets; progress always covers
+     *     every CAT set. Newest sets first.
+     */
+    get: operations["get_cat_corner"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/companies": {
     parameters: {
       query?: never;
@@ -2147,6 +2168,93 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/notice-board": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Topics of the week: GD topics, reading sets and the weekly vocabulary */
+    get: operations["get_notice_board"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/notice-board/gd-topics/{topic_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One GD topic that has been on the board
+     * @description 404 `not_found` for a topic that is a draft or has never been on a
+     *     published board: students reach topics only through the board.
+     */
+    get: operations["get_board_gd_topic"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/practice/attempts/{attempt_id}/submit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Submit every answer and get the score, the key and the explanations
+     * @description Scored by the database. Submitting again returns the same result: the
+     *     answers stored the first time are used and what is sent is ignored.
+     *
+     *     Past the time limit (with 30 seconds of grace) nothing is counted and
+     *     `timed_out` is true. Errors: 404 `not_found` (not the caller's attempt).
+     */
+    post: operations["submit_practice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/practice/sets/{set_id}/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start a practice set, or resume the attempt that is open
+     * @description The clock of a timed set starts on the server. Calling again (a refresh,
+     *     a double tap) returns the same open attempt and the time that is left.
+     *     Retakes are allowed: after a submit, the next call starts a new attempt.
+     *
+     *     Errors: 404 `not_found` (no such set, a draft, or not one the caller can
+     *     reach: the three look the same on purpose).
+     */
+    post: operations["start_practice"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/question-bank/filters": {
     parameters: {
       query?: never;
@@ -2593,6 +2701,228 @@ export interface paths {
      */
     put: operations["staff_save_counselling_profile"];
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/gd-topics": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The GD topic bank, drafts included, newest first */
+    get: operations["staff_list_gd_topics"];
+    put?: never;
+    /** Add a GD topic */
+    post: operations["staff_create_gd_topic"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/gd-topics/{topic_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One GD topic with its trainer notes */
+    get: operations["staff_get_gd_topic"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete a GD topic (admins only)
+     * @description 409 `gd_topic_in_use` while the topic is on a notice board.
+     */
+    delete: operations["admin_delete_gd_topic"];
+    options?: never;
+    head?: never;
+    /** Edit, publish or hide a GD topic */
+    patch: operations["staff_update_gd_topic"];
+    trace?: never;
+  };
+  "/api/v1/staff/notice-boards": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every week's board, drafts and future weeks included, newest first */
+    get: operations["staff_list_notice_boards"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/notice-boards/{week_start}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The board of one week, or the empty shape when there is none yet */
+    get: operations["staff_get_notice_board"];
+    /**
+     * Create the week's board or replace what is on it
+     * @description Idempotent: the lists sent are the whole board.
+     *
+     *     Errors: 422 `invalid_request` (an id that is not in its bank, a set that
+     *     is not a reading set, a repeated id, a week too far away), 409
+     *     `notice_board_not_ready` (the board is published and the change would
+     *     leave it incomplete or with an unpublished part).
+     */
+    put: operations["staff_save_notice_board"];
+    post?: never;
+    /**
+     * Delete the week's board (admins only)
+     * @description The bank items that were on it are untouched.
+     */
+    delete: operations["admin_delete_notice_board"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/notice-boards/{week_start}/published": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Publish or hide the week's board
+     * @description Publishing is one transaction: 409 `notice_board_not_ready` unless the
+     *     board has 1 to 5 GD topics, 1 to 5 reading sets and 10 to 30 words, every
+     *     one of them published. A board of a future week can be published ahead;
+     *     students see it from its Monday.
+     */
+    put: operations["staff_publish_notice_board"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/practice-sets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Practice sets, drafts included, with attempts and the average score */
+    get: operations["staff_list_practice_sets"];
+    put?: never;
+    /** Create a practice set as a draft */
+    post: operations["staff_create_practice_set"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/practice-sets/{set_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One practice set with its questions, keys and explanations */
+    get: operations["staff_get_practice_set"];
+    put?: never;
+    post?: never;
+    /**
+     * Delete a practice set and its attempts (admins only)
+     * @description 409 `practice_set_in_use` while the set is on a notice board.
+     */
+    delete: operations["admin_delete_practice_set"];
+    options?: never;
+    head?: never;
+    /**
+     * Edit the details of a practice set
+     * @description `source_credit: null` and `time_limit_minutes: null` clear those fields.
+     *     422 `invalid_request` when a passage is sent for a parajumble set.
+     */
+    patch: operations["staff_update_practice_set"];
+    trace?: never;
+  };
+  "/api/v1/staff/practice-sets/{set_id}/published": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Publish or hide a practice set
+     * @description 409 `practice_set_not_ready` unless a reading set has 3 to 8 questions
+     *     and a parajumble set 5 to 20.
+     */
+    put: operations["staff_publish_practice_set"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/practice-sets/{set_id}/questions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Replace the questions of a set
+     * @description A reading set holds at most 8 questions and a parajumble set at most 20.
+     *     409 `practice_set_too_small` when the set is published and would be left
+     *     with fewer than it needs (3, or 5). 422 when the list is of the wrong kind.
+     */
+    put: operations["staff_save_practice_questions"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/practice-sets/{set_id}/questions/paste": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add questions to a set from pasted text
+     * @description The format depends on the kind of the set (see `parse_rc_paste` and
+     *     `parse_parajumble_paste`); questions are separated by a blank line.
+     *
+     *     All or nothing: 422 `practice_paste_invalid` with one `details` entry per
+     *     problem (the `field` is `line N`). Pasted questions are added after the
+     *     existing ones unless `replace` is true.
+     */
+    post: operations["staff_paste_practice_questions"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3064,6 +3394,74 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/staff/words": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The word bank, drafts included, in alphabetical order */
+    get: operations["staff_list_words"];
+    put?: never;
+    /**
+     * Add one word
+     * @description 409 `word_exists` when the word is already in the bank, ignoring case.
+     */
+    post: operations["staff_create_word"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/words/paste": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add many words from pasted lines
+     * @description One word per line: `word | part of speech | meaning | example | level`.
+     *
+     *     All or nothing: 422 `word_paste_invalid` with one `details` entry per bad
+     *     line (the `field` is `line N`). A word already in the bank, or repeated in
+     *     the paste, is not an error: it is listed in `duplicates` and nothing about
+     *     the existing word changes. With `dry_run` nothing is added and
+     *     `duplicates` lists what would be skipped.
+     */
+    post: operations["staff_paste_words"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/staff/words/{word_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Delete a word (admins only)
+     * @description 409 `word_in_use` while the word is on a notice board.
+     */
+    delete: operations["admin_delete_word"];
+    options?: never;
+    head?: never;
+    /** Edit, publish or hide a word */
+    patch: operations["staff_update_word"];
+    trace?: never;
+  };
   "/api/v1/uploads": {
     parameters: {
       query?: never;
@@ -3303,6 +3701,11 @@ export interface components {
     };
     /** AdminCourse */
     AdminCourse: {
+      /**
+       * Corner
+       * @enum {string}
+       */
+      corner: "none" | "cat" | "mba";
       /** Description */
       description: string;
       /** Icon */
@@ -3328,6 +3731,11 @@ export interface components {
     };
     /** AdminCourseCard */
     AdminCourseCard: {
+      /**
+       * Corner
+       * @enum {string}
+       */
+      corner: "none" | "cat" | "mba";
       /** Description */
       description: string;
       /** Icon */
@@ -3359,6 +3767,11 @@ export interface components {
     };
     /** AdminCourseTree */
     AdminCourseTree: {
+      /**
+       * Corner
+       * @enum {string}
+       */
+      corner: "none" | "cat" | "mba";
       /** Description */
       description: string;
       /** Icon */
@@ -3795,6 +4208,113 @@ export interface components {
       /** Reason */
       reason?: string | null;
     };
+    /** Board */
+    Board: {
+      /** Gd Topics */
+      gd_topics: components["schemas"]["BoardGdTopic"][];
+      /** Rc Sets */
+      rc_sets: components["schemas"]["BoardRcSet"][];
+      /** Words */
+      words: components["schemas"]["BoardWord"][];
+    };
+    /** BoardGdTopic */
+    BoardGdTopic: {
+      /** Category */
+      category: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+    };
+    /** BoardPage */
+    BoardPage: {
+      /**
+       * Current Week
+       * Format: date
+       */
+      current_week: string;
+      /** Items */
+      items: components["schemas"]["BoardSummary"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** BoardRcSet */
+    BoardRcSet: {
+      /** Best Percent */
+      best_percent: number | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Question Count */
+      question_count: number;
+      /** Time Limit Minutes */
+      time_limit_minutes: number | null;
+      /** Title */
+      title: string;
+      /**
+       * Track
+       * @enum {string}
+       */
+      track: "general" | "cat";
+    };
+    /** BoardSummary */
+    BoardSummary: {
+      /** Gd Topic Count */
+      gd_topic_count: number;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /** Published At */
+      published_at: string | null;
+      /** Rc Set Count */
+      rc_set_count: number;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /**
+       * Week Start
+       * Format: date
+       */
+      week_start: string;
+      /** Word Count */
+      word_count: number;
+    };
+    /** BoardWord */
+    BoardWord: {
+      /** Example */
+      example: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Meaning */
+      meaning: string;
+      /** Part Of Speech */
+      part_of_speech: string;
+      /** Word */
+      word: string;
+    };
     /** BookSlot */
     BookSlot: {
       /**
@@ -3940,6 +4460,50 @@ export interface components {
       /** Reason */
       reason?: string | null;
     };
+    /** CatCorner */
+    CatCorner: {
+      /** Courses */
+      courses: components["schemas"]["CornerCourse"][];
+      page: components["schemas"]["PageMeta"];
+      progress: components["schemas"]["CatProgress"];
+      /** Sets */
+      sets: components["schemas"]["CatSet"][];
+    };
+    /** CatProgress */
+    CatProgress: {
+      parajumble: components["schemas"]["KindProgress"];
+      rc: components["schemas"]["KindProgress"];
+    };
+    /** CatSet */
+    CatSet: {
+      /** Attempts */
+      attempts: number;
+      /** Best Percent */
+      best_percent: number | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "rc" | "parajumble";
+      /** Last Attempt At */
+      last_attempt_at: string | null;
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Question Count */
+      question_count: number;
+      /** Time Limit Minutes */
+      time_limit_minutes: number | null;
+      /** Title */
+      title: string;
+    };
     /** ChangePassword */
     ChangePassword: {
       /** New Password */
@@ -4047,6 +4611,26 @@ export interface components {
       /** Slug */
       slug: string;
     };
+    /** CornerCourse */
+    CornerCourse: {
+      /** Description */
+      description: string;
+      /** Has Access */
+      has_access: boolean;
+      /** Icon */
+      icon: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Lesson Count */
+      lesson_count: number;
+      /** Slug */
+      slug: string;
+      /** Title */
+      title: string;
+    };
     /** Correction */
     Correction: {
       /** Corrected */
@@ -4101,6 +4685,12 @@ export interface components {
     /** CourseIn */
     CourseIn: {
       /**
+       * Corner
+       * @default none
+       * @enum {string}
+       */
+      corner: "none" | "cat" | "mba";
+      /**
        * Description
        * @default
        */
@@ -4138,6 +4728,8 @@ export interface components {
     };
     /** CoursePatch */
     CoursePatch: {
+      /** Corner */
+      corner?: ("none" | "cat" | "mba") | null;
       /** Description */
       description?: string | null;
       /** Icon */
@@ -4186,6 +4778,38 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** CreateGdTopic */
+    CreateGdTopic: {
+      /**
+       * Arguments Against
+       * @default
+       */
+      arguments_against: string;
+      /**
+       * Arguments For
+       * @default
+       */
+      arguments_for: string;
+      /**
+       * Background
+       * @default
+       */
+      background: string;
+      /** Category */
+      category: string;
+      /**
+       * Facts
+       * @default
+       */
+      facts: string;
+      /**
+       * Is Published
+       * @default false
+       */
+      is_published: boolean;
+      /** Title */
+      title: string;
+    };
     /** CreateLibraryItem */
     CreateLibraryItem: {
       /** Author */
@@ -4206,6 +4830,34 @@ export interface components {
       title: string;
       /** Url */
       url: string;
+    };
+    /** CreatePracticeSet */
+    CreatePracticeSet: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "rc" | "parajumble";
+      /**
+       * Level
+       * @default basic
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Passage */
+      passage?: string | null;
+      /** Source Credit */
+      source_credit?: string | null;
+      /** Time Limit Minutes */
+      time_limit_minutes?: number | null;
+      /** Title */
+      title: string;
+      /**
+       * Track
+       * @default general
+       * @enum {string}
+       */
+      track: "general" | "cat";
     };
     /**
      * CreateQuestion
@@ -4328,6 +4980,31 @@ export interface components {
        */
       role: "trainer" | "admin";
     };
+    /** CreateWord */
+    CreateWord: {
+      /** Example */
+      example: string;
+      /**
+       * Is Published
+       * @default false
+       */
+      is_published: boolean;
+      /**
+       * Level
+       * @default basic
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Meaning */
+      meaning: string;
+      /**
+       * Part Of Speech
+       * @enum {string}
+       */
+      part_of_speech: "noun" | "verb" | "adjective" | "adverb" | "phrase" | "idiom" | "other";
+      /** Word */
+      word: string;
+    };
     /** Dashboard */
     Dashboard: {
       /**
@@ -4358,6 +5035,8 @@ export interface components {
        * @description Today in India
        */
       today: string;
+      /** @description Null when the notice board is not open to the caller or this week has no published board */
+      topics_of_week?: components["schemas"]["TopicsOfWeek"] | null;
       totals: components["schemas"]["Totals"];
       upcoming: components["schemas"]["Upcoming"];
       /**
@@ -4717,6 +5396,22 @@ export interface components {
       /** Topic */
       topic: string;
     };
+    /** GdTopicPage */
+    GdTopicPage: {
+      /** Background */
+      background: string;
+      /** Category */
+      category: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+      /** Weeks */
+      weeks: string[];
+    };
     /** GeneralUser */
     GeneralUser: {
       /**
@@ -4913,6 +5608,15 @@ export interface components {
       session_id: string;
       /** Turn */
       turn: number;
+    };
+    /** KindProgress */
+    KindProgress: {
+      /** Average Percent */
+      average_percent: number | null;
+      /** Sets Attempted */
+      sets_attempted: number;
+      /** Sets Total */
+      sets_total: number;
     };
     /** LeaderboardEntry */
     LeaderboardEntry: {
@@ -5409,6 +6113,24 @@ export interface components {
       /** Title */
       title: string;
     };
+    /** NoticeBoard */
+    NoticeBoard: {
+      board: components["schemas"]["Board"] | null;
+      /**
+       * Current Week
+       * Format: date
+       */
+      current_week: string;
+      /**
+       * Week Start
+       * Format: date
+       */
+      week_start: string;
+      /** Weeks */
+      weeks: string[];
+      /** Weeks Total */
+      weeks_total: number;
+    };
     /** OpenQuiz */
     OpenQuiz: {
       /**
@@ -5543,6 +6265,16 @@ export interface components {
       /** Total */
       total: number;
     };
+    /** ParajumbleQuestionIn */
+    ParajumbleQuestionIn: {
+      /**
+       * Explanation
+       * @default
+       */
+      explanation: string;
+      /** Sentences */
+      sentences: string[];
+    };
     /** PartUrl */
     PartUrl: {
       /** Offset Bytes */
@@ -5584,6 +6316,57 @@ export interface components {
       message: string;
       /** Question */
       question: number | null;
+    };
+    /** PasteQuestions */
+    PasteQuestions: {
+      /**
+       * Dry Run
+       * @default false
+       */
+      dry_run: boolean;
+      /**
+       * Replace
+       * @default false
+       */
+      replace: boolean;
+      /** Text */
+      text: string;
+    };
+    /** PasteQuestionsResult */
+    PasteQuestionsResult: {
+      /** Added */
+      added: number;
+      /** Dry Run */
+      dry_run: boolean;
+      /** Parsed */
+      parsed: number;
+      set: components["schemas"]["StaffPracticeSetDetail"];
+    };
+    /** PasteWords */
+    PasteWords: {
+      /**
+       * Dry Run
+       * @default false
+       */
+      dry_run: boolean;
+      /**
+       * Is Published
+       * @default false
+       */
+      is_published: boolean;
+      /** Text */
+      text: string;
+    };
+    /** PasteWordsResult */
+    PasteWordsResult: {
+      /** Added */
+      added: number;
+      /** Dry Run */
+      dry_run: boolean;
+      /** Duplicates */
+      duplicates: string[];
+      /** Parsed */
+      parsed: number;
     };
     /** PastedQuestion */
     PastedQuestion: {
@@ -5685,6 +6468,121 @@ export interface components {
       /** Total Paid */
       total_paid: string;
     };
+    /** PracticeAttempt */
+    PracticeAttempt: {
+      /**
+       * Attempt Id
+       * Format: uuid
+       */
+      attempt_id: string;
+      /** Deadline At */
+      deadline_at: string | null;
+      /** Is New */
+      is_new: boolean;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "rc" | "parajumble";
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Passage */
+      passage: string | null;
+      /** Questions */
+      questions: components["schemas"]["PracticeQuestion"][];
+      /** Remaining Seconds */
+      remaining_seconds: number | null;
+      /**
+       * Set Id
+       * Format: uuid
+       */
+      set_id: string;
+      /** Source Credit */
+      source_credit: string | null;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /** Time Limit Minutes */
+      time_limit_minutes: number | null;
+      /** Title */
+      title: string;
+      /**
+       * Track
+       * @enum {string}
+       */
+      track: "general" | "cat";
+    };
+    /** PracticeQuestion */
+    PracticeQuestion: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Options */
+      options: string[];
+      /** Position */
+      position: number;
+      /** Prompt */
+      prompt: string;
+    };
+    /** PracticeResult */
+    PracticeResult: {
+      /**
+       * Attempt Id
+       * Format: uuid
+       */
+      attempt_id: string;
+      /** Items */
+      items: components["schemas"]["PracticeReviewItem"][];
+      /** Score */
+      score: number;
+      /**
+       * Set Id
+       * Format: uuid
+       */
+      set_id: string;
+      /**
+       * Submitted At
+       * Format: date-time
+       */
+      submitted_at: string;
+      /** Time Seconds */
+      time_seconds: number;
+      /** Timed Out */
+      timed_out: boolean;
+      /** Total */
+      total: number;
+    };
+    /** PracticeReviewItem */
+    PracticeReviewItem: {
+      /** Correct Index */
+      correct_index: number | null;
+      /** Correct Order */
+      correct_order: number[] | null;
+      /** Explanation */
+      explanation: string | null;
+      /** Is Correct */
+      is_correct: boolean;
+      /** Options */
+      options: string[];
+      /** Position */
+      position: number;
+      /** Prompt */
+      prompt: string;
+      /**
+       * Question Id
+       * Format: uuid
+       */
+      question_id: string;
+      /** Selected */
+      selected: number | number[] | null;
+    };
     /** Progress */
     Progress: {
       /** Completed Lessons */
@@ -5693,6 +6591,16 @@ export interface components {
       percent: number;
       /** Total Lessons */
       total_lessons: number;
+    };
+    /** Publish */
+    Publish: {
+      /** Is Published */
+      is_published: boolean;
+    };
+    /** PublishBoard */
+    PublishBoard: {
+      /** Is Published */
+      is_published: boolean;
     };
     /** QuestionAdmin */
     QuestionAdmin: {
@@ -6230,6 +7138,20 @@ export interface components {
       /** Toppers */
       toppers: components["schemas"]["Topper"][];
     };
+    /** RcQuestionIn */
+    RcQuestionIn: {
+      /** Correct Index */
+      correct_index: number;
+      /**
+       * Explanation
+       * @default
+       */
+      explanation: string;
+      /** Options */
+      options: string[];
+      /** Prompt */
+      prompt: string;
+    };
     /** RecentQuiz */
     RecentQuiz: {
       /** Course Title */
@@ -6598,10 +7520,34 @@ export interface components {
       /** Selected Index */
       selected_index: number | null;
     };
+    /**
+     * SaveBoard
+     * @description The three lists are the whole board, in display order. A draft may be
+     *     incomplete; a published board must stay complete.
+     */
+    SaveBoard: {
+      /** Gd Topic Ids */
+      gd_topic_ids?: string[];
+      /** Rc Set Ids */
+      rc_set_ids?: string[];
+      /** Word Ids */
+      word_ids?: string[];
+    };
     /** SavePosition */
     SavePosition: {
       /** Position Seconds */
       position_seconds: number;
+    };
+    /**
+     * SaveQuestions
+     * @description The whole list replaces the questions of the set. Send the list that
+     *     matches the kind of the set and leave the other empty.
+     */
+    SaveQuestions: {
+      /** Parajumble */
+      parajumble?: components["schemas"]["ParajumbleQuestionIn"][];
+      /** Rc */
+      rc?: components["schemas"]["RcQuestionIn"][];
     };
     /** SavedAnswer */
     SavedAnswer: {
@@ -6910,6 +7856,83 @@ export interface components {
       /** Words Per Minute */
       words_per_minute: number | null;
     };
+    /** StaffBoard */
+    StaffBoard: {
+      /**
+       * Current Week
+       * Format: date
+       */
+      current_week: string;
+      /** Gd Topics */
+      gd_topics: components["schemas"]["StaffBoardGdTopic"][];
+      /** Id */
+      id: string | null;
+      /** Is Published */
+      is_published: boolean;
+      /** Problem */
+      problem: string | null;
+      /** Published At */
+      published_at: string | null;
+      /** Rc Sets */
+      rc_sets: components["schemas"]["StaffBoardRcSet"][];
+      /**
+       * Week Start
+       * Format: date
+       */
+      week_start: string;
+      /** Words */
+      words: components["schemas"]["StaffBoardWord"][];
+    };
+    /** StaffBoardGdTopic */
+    StaffBoardGdTopic: {
+      /** Category */
+      category: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /** Title */
+      title: string;
+    };
+    /** StaffBoardRcSet */
+    StaffBoardRcSet: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Title */
+      title: string;
+    };
+    /** StaffBoardWord */
+    StaffBoardWord: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Meaning */
+      meaning: string;
+      /** Word */
+      word: string;
+    };
     /** StaffCancelBooking */
     StaffCancelBooking: {
       /** Reason */
@@ -7037,6 +8060,180 @@ export interface components {
     StaffCompanyPage: {
       /** Items */
       items: components["schemas"]["StaffCompany"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** StaffGdTopic */
+    StaffGdTopic: {
+      /** Arguments Against */
+      arguments_against: string;
+      /** Arguments For */
+      arguments_for: string;
+      /** Background */
+      background: string;
+      /** Board Count */
+      board_count: number;
+      /** Category */
+      category: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Facts */
+      facts: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /** Title */
+      title: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** StaffGdTopicPage */
+    StaffGdTopicPage: {
+      /** Categories */
+      categories: string[];
+      /** Items */
+      items: components["schemas"]["StaffGdTopic"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** StaffPracticeQuestion */
+    StaffPracticeQuestion: {
+      /** Correct Index */
+      correct_index: number | null;
+      /** Correct Order */
+      correct_order: number[] | null;
+      /** Explanation */
+      explanation: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Options */
+      options: string[];
+      /** Position */
+      position: number;
+      /** Prompt */
+      prompt: string;
+      /** Sentences */
+      sentences: string[] | null;
+    };
+    /** StaffPracticeSet */
+    StaffPracticeSet: {
+      /** Attempt Count */
+      attempt_count: number;
+      /** Average Percent */
+      average_percent: number | null;
+      /** Board Count */
+      board_count: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "rc" | "parajumble";
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Question Count */
+      question_count: number;
+      /** Students Attempted */
+      students_attempted: number;
+      /** Time Limit Minutes */
+      time_limit_minutes: number | null;
+      /** Title */
+      title: string;
+      /**
+       * Track
+       * @enum {string}
+       */
+      track: "general" | "cat";
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** StaffPracticeSetDetail */
+    StaffPracticeSetDetail: {
+      /** Attempt Count */
+      attempt_count: number;
+      /** Average Percent */
+      average_percent: number | null;
+      /** Board Count */
+      board_count: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "rc" | "parajumble";
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Passage */
+      passage: string | null;
+      /** Question Count */
+      question_count: number;
+      /** Questions */
+      questions: components["schemas"]["StaffPracticeQuestion"][];
+      /** Source Credit */
+      source_credit: string | null;
+      /** Students Attempted */
+      students_attempted: number;
+      /** Time Limit Minutes */
+      time_limit_minutes: number | null;
+      /** Title */
+      title: string;
+      /**
+       * Track
+       * @enum {string}
+       */
+      track: "general" | "cat";
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /** StaffPracticeSetPage */
+    StaffPracticeSetPage: {
+      /** Items */
+      items: components["schemas"]["StaffPracticeSet"][];
       page: components["schemas"]["PageMeta"];
     };
     /** StaffQuestion */
@@ -7219,6 +8416,54 @@ export interface components {
       /** Items */
       items: components["schemas"]["StaffRound"][];
       page: components["schemas"]["PageMeta"];
+    };
+    /** StaffWord */
+    StaffWord: {
+      /** Board Count */
+      board_count: number;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Example */
+      example: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Published */
+      is_published: boolean;
+      /**
+       * Level
+       * @enum {string}
+       */
+      level: "basic" | "intermediate" | "advanced";
+      /** Meaning */
+      meaning: string;
+      /**
+       * Part Of Speech
+       * @enum {string}
+       */
+      part_of_speech: "noun" | "verb" | "adjective" | "adverb" | "phrase" | "idiom" | "other";
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Usable In Fill Blank */
+      usable_in_fill_blank: boolean;
+      /** Word */
+      word: string;
+    };
+    /** StaffWordPage */
+    StaffWordPage: {
+      /** Items */
+      items: components["schemas"]["StaffWord"][];
+      page: components["schemas"]["PageMeta"];
+      /** Published Total */
+      published_total: number;
     };
     /** StartExtempore */
     StartExtempore: {
@@ -7465,6 +8710,20 @@ export interface components {
       /** Url */
       url: string;
     };
+    /**
+     * SubmitPractice
+     * @description Every answer, keyed by question id.
+     *
+     *     Reading: the index of the chosen option (0 to 3). Parajumble: the display
+     *     indexes of the sentences in the order the student put them. A question
+     *     left out counts as not answered.
+     */
+    SubmitPractice: {
+      /** Answers */
+      answers: {
+        [key: string]: number | number[];
+      };
+    };
     /** SubmitResume */
     SubmitResume: {
       /** Course Id */
@@ -7536,6 +8795,27 @@ export interface components {
       role: "trainer" | "admin";
       /** Temporary Password */
       temporary_password: string | null;
+    };
+    /**
+     * TopicsOfWeek
+     * @description This week's notice board, in brief, for the home page card.
+     */
+    TopicsOfWeek: {
+      /** Gd Topics */
+      gd_topics: components["schemas"]["WeekTopic"][];
+      /** Rc Sets */
+      rc_sets: components["schemas"]["WeekTopic"][];
+      /**
+       * Week Start
+       * Format: date
+       * @description The Monday of this week, India time
+       */
+      week_start: string;
+      /**
+       * Word Count
+       * @description Words in the weekly vocabulary
+       */
+      word_count: number;
     };
     /** Topper */
     Topper: {
@@ -7787,6 +9067,26 @@ export interface components {
       mode: "all_users" | "enrolled" | "courses" | "coming_soon";
     };
     /**
+     * UpdateGdTopic
+     * @description Only the fields that are sent change.
+     */
+    UpdateGdTopic: {
+      /** Arguments Against */
+      arguments_against?: string | null;
+      /** Arguments For */
+      arguments_for?: string | null;
+      /** Background */
+      background?: string | null;
+      /** Category */
+      category?: string | null;
+      /** Facts */
+      facts?: string | null;
+      /** Is Published */
+      is_published?: boolean | null;
+      /** Title */
+      title?: string | null;
+    };
+    /**
      * UpdateLibraryItem
      * @description Only the fields that are sent change. `is_published: false` hides the item.
      */
@@ -7808,6 +9108,24 @@ export interface components {
       full_name?: string | null;
       /** Phone */
       phone?: string | null;
+    };
+    /**
+     * UpdatePracticeSet
+     * @description Only the fields that are sent change. The kind of a set never changes.
+     */
+    UpdatePracticeSet: {
+      /** Level */
+      level?: ("basic" | "intermediate" | "advanced") | null;
+      /** Passage */
+      passage?: string | null;
+      /** Source Credit */
+      source_credit?: string | null;
+      /** Time Limit Minutes */
+      time_limit_minutes?: number | null;
+      /** Title */
+      title?: string | null;
+      /** Track */
+      track?: ("general" | "cat") | null;
     };
     /**
      * UpdateQuestion
@@ -7930,6 +9248,25 @@ export interface components {
       bio: string;
       /** Meeting Url */
       meeting_url?: string | null;
+    };
+    /**
+     * UpdateWord
+     * @description Only the fields that are sent change.
+     */
+    UpdateWord: {
+      /** Example */
+      example?: string | null;
+      /** Is Published */
+      is_published?: boolean | null;
+      /** Level */
+      level?: ("basic" | "intermediate" | "advanced") | null;
+      /** Meaning */
+      meaning?: string | null;
+      /** Part Of Speech */
+      part_of_speech?:
+        ("noun" | "verb" | "adjective" | "adverb" | "phrase" | "idiom" | "other") | null;
+      /** Word */
+      word?: string | null;
     };
     /** UploadCompleted */
     UploadCompleted: {
@@ -8071,6 +9408,16 @@ export interface components {
        */
       week_start: string;
     };
+    /** WeekTopic */
+    WeekTopic: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Title */
+      title: string;
+    };
     /** Window */
     Window: {
       /** End Time */
@@ -8127,6 +9474,11 @@ export interface components {
      * @description These actions take no input. Anything sent is rejected.
      */
     app__modules__ai_practice__NoBody: Record<string, never>;
+    /**
+     * NoBody
+     * @description Starting takes no input. Anything sent (a time, a score) is rejected.
+     */
+    app__modules__practice__NoBody: Record<string, never>;
     /**
      * NoBody
      * @description These actions take no input. Anything sent (a score, a time) is rejected.
@@ -14208,6 +15560,62 @@ export interface operations {
       };
     };
   };
+  get_cat_corner: {
+    parameters: {
+      query?: {
+        kind?: ("rc" | "parajumble") | null;
+        level?: ("basic" | "intermediate" | "advanced") | null;
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CatCorner"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   list_companies: {
     parameters: {
       query?: never;
@@ -15987,6 +17395,267 @@ export interface operations {
       };
     };
   };
+  get_notice_board: {
+    parameters: {
+      query?: {
+        /** @description Any day of the week wanted; default this week */
+        week?: string | null;
+        /** @description Weeks per page (max 100) */
+        limit?: number;
+        offset?: number;
+      };
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NoticeBoard"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  get_board_gd_topic: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        topic_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GdTopicPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  submit_practice: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        attempt_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SubmitPractice"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PracticeResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  start_practice: {
+    parameters: {
+      query?: never;
+      header?: {
+        "x-device-id"?: string | null;
+      };
+      path: {
+        set_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["app__modules__practice__NoBody"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PracticeAttempt"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   question_filters: {
     parameters: {
       query?: never;
@@ -17603,6 +19272,1115 @@ export interface operations {
       };
       /** @description Forbidden */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_gd_topics: {
+    parameters: {
+      query?: {
+        q?: string | null;
+        category?: string | null;
+        published?: boolean | null;
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffGdTopicPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_create_gd_topic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateGdTopic"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffGdTopic"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_get_gd_topic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        topic_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffGdTopic"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_gd_topic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        topic_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_update_gd_topic: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        topic_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateGdTopic"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffGdTopic"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_notice_boards: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BoardPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_get_notice_board: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The Monday the week starts on */
+        week_start: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffBoard"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_save_notice_board: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The Monday the week starts on */
+        week_start: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveBoard"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffBoard"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_notice_board: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The Monday the week starts on */
+        week_start: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_publish_notice_board: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The Monday the week starts on */
+        week_start: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PublishBoard"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffBoard"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_practice_sets: {
+    parameters: {
+      query?: {
+        kind?: ("rc" | "parajumble") | null;
+        track?: ("general" | "cat") | null;
+        level?: ("basic" | "intermediate" | "advanced") | null;
+        published?: boolean | null;
+        q?: string | null;
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPracticeSetPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_create_practice_set: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreatePracticeSet"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPracticeSetDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_get_practice_set: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        set_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPracticeSetDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_practice_set: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        set_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_update_practice_set: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        set_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdatePracticeSet"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPracticeSetDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_publish_practice_set: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        set_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["Publish"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPracticeSetDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_save_practice_questions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        set_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveQuestions"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffPracticeSetDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_paste_practice_questions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        set_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasteQuestions"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PasteQuestionsResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -19398,6 +22176,308 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["QueueItem"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_list_words: {
+    parameters: {
+      query?: {
+        q?: string | null;
+        level?: ("basic" | "intermediate" | "advanced") | null;
+        published?: boolean | null;
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffWordPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_create_word: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateWord"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffWord"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_paste_words: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PasteWords"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PasteWordsResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_word: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        word_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  staff_update_word: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        word_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateWord"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StaffWord"];
         };
       };
       /** @description Unauthorized */

@@ -45,6 +45,7 @@ Title = Annotated[str, Field(min_length=1, max_length=120)]
 LessonTitle = Annotated[str, Field(min_length=1, max_length=200)]
 Description = Annotated[str, Field(max_length=2000)]
 Icon = Annotated[str, Field(max_length=16)]
+Corner = Literal["none", "cat", "mba"]
 Seconds = Annotated[int, Field(ge=0, le=864_000)]
 # Shown as a link and opened by the student's browser; never fetched by the API.
 HttpsUrl = Annotated[str, Field(min_length=12, max_length=2000, pattern=r"^https://[^\s<>\"']+$")]
@@ -75,6 +76,8 @@ class CourseIn(_Blankable):
     description: Description = ""
     icon: Icon | None = None
     is_published: bool = False
+    # Which preparation corner lists this course.
+    corner: Corner = "none"
 
 
 class CoursePatch(_Blankable):
@@ -83,14 +86,24 @@ class CoursePatch(_Blankable):
     description: Description | None = None
     icon: Icon | None = None
     is_published: bool | None = None
+    corner: Corner | None = None
 
 
-class ModuleIn(CourseIn):
-    pass
+class ModuleIn(_Blankable):
+    title: Title
+    # Left out: made from the title.
+    slug: Slug | None = None
+    description: Description = ""
+    icon: Icon | None = None
+    is_published: bool = False
 
 
-class ModulePatch(CoursePatch):
-    pass
+class ModulePatch(_Blankable):
+    title: Title | None = None
+    slug: Slug | None = None
+    description: Description | None = None
+    icon: Icon | None = None
+    is_published: bool | None = None
 
 
 class LessonIn(RequestModel):
@@ -196,6 +209,7 @@ class AdminCourse(ResponseModel):
     icon: str | None
     sort_order: int
     is_published: bool
+    corner: Corner
     updated_at: datetime
 
 
@@ -214,7 +228,7 @@ class AdminCourseTree(AdminCourse):
 # ---------------------------------------------------------------------------
 
 _COURSE_SQL = """
-    select id, slug, title, description, icon, sort_order, is_published, updated_at
+    select id, slug, title, description, icon, sort_order, is_published, corner, updated_at
     from app.courses
 """
 _MODULE_SQL = """
@@ -305,7 +319,7 @@ async def admin_list_courses(ctx: AdminDep) -> list[AdminCourseCard]:
     rows = await ctx.db.fetch(
         """
         select c.id, c.slug, c.title, c.description, c.icon, c.sort_order, c.is_published,
-               c.updated_at,
+               c.corner, c.updated_at,
                (select count(*) from app.course_modules m where m.course_id = c.id)
                  as module_count,
                (select count(*) from app.lessons l
@@ -333,8 +347,9 @@ async def create_course(body: CourseIn, ctx: AdminDep) -> AdminCourse:
     try:
         course_id: UUID = await ctx.db.fetchval(
             """
-            insert into app.courses (slug, title, description, icon, is_published, sort_order)
-            values ($1, $2, $3, $4, $5,
+            insert into app.courses
+              (slug, title, description, icon, is_published, corner, sort_order)
+            values ($1, $2, $3, $4, $5, $6::app.course_corner,
                     coalesce((select max(sort_order) from app.courses), 0) + 10)
             returning id
             """,
@@ -343,6 +358,7 @@ async def create_course(body: CourseIn, ctx: AdminDep) -> AdminCourse:
             body.description,
             body.icon,
             body.is_published,
+            body.corner,
         )
     except asyncpg.UniqueViolationError as exc:
         raise _slug_taken() from exc
@@ -417,7 +433,8 @@ async def update_course(course_id: UUID, body: CoursePatch, ctx: AdminDep) -> Ad
               slug = coalesce($3, slug),
               description = coalesce($4, description),
               icon = case when $5::boolean then $6::text else icon end,
-              is_published = coalesce($7, is_published)
+              is_published = coalesce($7, is_published),
+              corner = coalesce($8::app.course_corner, corner)
             where id = $1
             returning is_published
             """,
@@ -428,6 +445,7 @@ async def update_course(course_id: UUID, body: CoursePatch, ctx: AdminDep) -> Ad
             "icon" in body.model_fields_set,
             body.icon,
             body.is_published,
+            body.corner,
         )
     except asyncpg.UniqueViolationError as exc:
         raise _slug_taken() from exc

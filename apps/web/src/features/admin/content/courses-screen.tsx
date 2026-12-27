@@ -14,8 +14,8 @@ import { api, unwrap } from "@/lib/api/client";
 
 import {
   CatalogFormDialog,
-  catalogCreateBody,
-  catalogUpdateBody,
+  courseCreateBody,
+  courseUpdateBody,
   type CatalogValues,
 } from "./catalog-form";
 import { CleanupUploads } from "./cleanup-uploads";
@@ -65,7 +65,7 @@ export function CoursesScreen() {
 
   const create = async (values: CatalogValues) => {
     const course = await unwrap(
-      api.POST("/api/v1/admin/courses", { body: catalogCreateBody(values) }),
+      api.POST("/api/v1/admin/courses", { body: courseCreateBody(values) }),
     );
     await client.invalidateQueries({ queryKey: contentKeys.courses });
     toast.success(`${course.title} was created as a draft.`);
@@ -77,7 +77,7 @@ export function CoursesScreen() {
     await unwrap(
       api.PATCH("/api/v1/admin/courses/{course_id}", {
         params: { path: { course_id: editing.id } },
-        body: catalogUpdateBody(values),
+        body: courseUpdateBody(values),
       }),
     );
     await Promise.all([

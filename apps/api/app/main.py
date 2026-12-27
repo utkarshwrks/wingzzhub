@@ -39,6 +39,7 @@ from app.modules import (
     admin_students,
     admin_team,
     ai_practice,
+    cat_corner,
     catalog,
     companies,
     counselling,
@@ -49,11 +50,17 @@ from app.modules import (
     leaderboard,
     library,
     me,
+    notice_board,
+    practice,
     quizzes,
     referrals,
     reviews,
     staff_counselling,
+    staff_gd_topics,
+    staff_notice_board,
+    staff_practice,
     staff_question_bank,
+    staff_words,
     uploads,
 )
 
@@ -194,6 +201,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         companies,
         staff_question_bank,
         ai_practice,
+        staff_gd_topics,
+        staff_words,
+        staff_practice,
+        practice,
+        notice_board,
+        staff_notice_board,
+        cat_corner,
     ):
         v1.include_router(module.router)
     app.include_router(v1)

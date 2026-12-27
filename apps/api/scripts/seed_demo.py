@@ -129,6 +129,17 @@ SEEDED_MODULES: dict[str, tuple[str, ...]] = {
 # reset: emptied, in this order (rows that point at others go first; uploads
 # after the two tables whose delete trigger writes to it).
 EMPTIED_TABLES: tuple[str, ...] = (
+    "notice_board_words",
+    "notice_board_rc_sets",
+    "notice_board_gd_topics",
+    "notice_boards",
+    "practice_attempts",
+    "practice_answer_keys",
+    "practice_questions",
+    "practice_sets",
+    "gd_topic_notes",
+    "gd_topics",
+    "words",
     "referral_redemptions",
     "referral_codes",
     "payments",

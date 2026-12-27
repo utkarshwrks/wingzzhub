@@ -415,6 +415,29 @@ insert into app.referral_codes (id, code, discount_type, discount_value, created
 values ('00000000-0000-4000-8000-00000000000b', 'E2ECODE10', 'percent', 10, $4);
 insert into app.referral_redemptions (code_id, user_id, code, discount_type, discount_value)
 values ('00000000-0000-4000-8000-00000000000b', $1, 'E2ECODE10', 'percent', 10);
+insert into app.gd_topics (id, title, category, is_published)
+values ('00000000-0000-4000-8000-00000000000c', 'QA topic', 'QA', true);
+insert into app.gd_topic_notes (topic_id, facts)
+values ('00000000-0000-4000-8000-00000000000c', 'QA facts');
+insert into app.words (id, word, part_of_speech, meaning, example, is_published)
+values ('00000000-0000-4000-8000-00000000000d', 'qaword', 'noun', 'a QA word', 'A qaword.', true);
+insert into app.practice_sets (id, kind, title, passage, is_published)
+values ('00000000-0000-4000-8000-00000000000e', 'rc', 'QA set', 'QA passage', true);
+insert into app.practice_questions (id, set_id, position, prompt, options)
+values ('00000000-0000-4000-8000-00000000000f', '00000000-0000-4000-8000-00000000000e', 1,
+        'QA?', '["a", "b", "c", "d"]');
+insert into app.practice_answer_keys (question_id, correct_index)
+values ('00000000-0000-4000-8000-00000000000f', 0);
+insert into app.practice_attempts (set_id, user_id)
+values ('00000000-0000-4000-8000-00000000000e', $1);
+insert into app.notice_boards (id, week_start)
+values ('00000000-0000-4000-8000-000000000010', date '2026-12-21');
+insert into app.notice_board_gd_topics (board_id, topic_id, position)
+values ('00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-00000000000c', 1);
+insert into app.notice_board_rc_sets (board_id, set_id, position)
+values ('00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-00000000000e', 1);
+insert into app.notice_board_words (board_id, word_id, position)
+values ('00000000-0000-4000-8000-000000000010', '00000000-0000-4000-8000-00000000000d', 1);
 """
 
 
