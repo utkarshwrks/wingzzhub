@@ -119,9 +119,14 @@ def declared_features(request: Request) -> tuple[str, ...]:
 
     def walk(dependant: Any, depth: int = 0) -> None:
         for sub in getattr(dependant, "dependencies", None) or ():
-            key = getattr(getattr(sub, "call", None), "feature_key", None)
+            call = getattr(sub, "call", None)
+            key = getattr(call, "feature_key", None)
             if isinstance(key, str):
                 keys.append(key)
+            # A dependency that accepts any one of several features names them all.
+            several = getattr(call, "feature_keys", None)
+            if isinstance(several, tuple):
+                keys.extend(k for k in several if isinstance(k, str))
             if depth < 8:
                 walk(sub, depth + 1)
 

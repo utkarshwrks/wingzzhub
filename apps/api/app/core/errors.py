@@ -178,6 +178,23 @@ DATABASE_RULES: dict[str, tuple[int, str, str]] = {
         "This practice session has reached its length. Finish it for feedback.",
     ),
     "WZ704": (409, "nothing_to_review", "Answer at least one question to get feedback."),
+    "WZ801": (
+        409,
+        "practice_set_not_ready",
+        "A reading set needs 3 to 8 questions and a parajumble set 5 to 20 before publishing.",
+    ),
+    "WZ802": (409, "practice_attempt_closed", "This attempt has already been submitted."),
+    "WZ803": (
+        409,
+        "practice_set_too_small",
+        "A published set cannot be left with too few questions. Unpublish it first.",
+    ),
+    "WZ811": (
+        409,
+        "notice_board_not_ready",
+        "A board needs 1 to 5 GD topics, 1 to 5 reading sets and 10 to 30 words, "
+        "all of them published.",
+    ),
 }
 
 
