@@ -71,6 +71,45 @@ for (const path of [
   });
 }
 
+// Nothing in the Writing section, GD brainstorming or their staff screens works signed out.
+for (const path of [
+  "/writing",
+  "/writing/00000000-0000-4000-8000-000000000000",
+  "/gd",
+  "/gd/00000000-0000-4000-8000-000000000000",
+  "/admin/writing",
+  "/admin/ai",
+]) {
+  test(`${path} sends a signed-out visitor to sign in`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  });
+}
+
+test("the Writing, GD and AI routes refuse a caller with no session", async ({ request }) => {
+  for (const path of [
+    "/api/v1/writing/prompts?kind=essay",
+    "/api/v1/writing/attempts",
+    "/api/v1/writing/media?token=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "/api/v1/gd/topics",
+    "/api/v1/gd/sessions",
+    "/api/v1/staff/writing/prompts",
+    "/api/v1/admin/ai/health",
+  ]) {
+    expect((await request.get(path)).status(), path).toBe(401);
+  }
+  for (const path of [
+    "/api/v1/gd/sessions",
+    "/api/v1/writing/attempts/00000000-0000-4000-8000-000000000000/review",
+    "/api/v1/admin/ai/index/run",
+  ]) {
+    // A write with no session is refused before it reaches the API (401), or as a
+    // request that did not come from this site (403).
+    expect([401, 403], path).toContain((await request.post(path, { data: {} })).status());
+  }
+});
+
 test("the new API routes refuse a caller with no session", async ({ request }) => {
   for (const path of [
     "/api/v1/notice-board",
@@ -139,6 +178,7 @@ for (const [name, path, heading] of [
   ["student home", "/design/home", "Hi Asha"],
   ["admin dashboard", "/design/admin", "Dashboard"],
   ["notice board and Fun Fact", "/design/weekly", "Notice board"],
+  ["writing and GD brainstorming", "/design/writing", "Writing"],
 ] as const) {
   for (const scheme of ["light", "dark"] as const) {
     test(`${name} renders and is accessible (${scheme})`, async ({ page }) => {

@@ -69,6 +69,10 @@ export function PromptList({ kind, prompts }: { kind: Kind; prompts: PromptCard[
         {prompts.map((prompt) => {
           const attempt = prompt.attempt;
           const open = attempt?.revision_status === "draft" ? attempt.revision_id : attempt?.id;
+          const resume = attempt?.status === "draft" || attempt?.revision_status === "draft";
+          // The spoken name starts with the words on the button, then says which prompt.
+          const openText = resume ? "Continue" : "Open my attempt";
+          const startText = prompt.time_limit_minutes ? "Start (the timer begins)" : "Start";
           return (
             <li key={prompt.id}>
               <Card className="flex flex-col gap-2 p-4">
@@ -104,21 +108,19 @@ export function PromptList({ kind, prompts }: { kind: Kind; prompts: PromptCard[
                     <Link
                       href={`/writing/${open}`}
                       className={buttonVariants({ variant: "secondary", size: "sm" })}
-                      aria-label={`${attempt?.status === "draft" || attempt?.revision_status === "draft" ? "Continue" : "Open"}: ${prompt.title}`}
+                      aria-label={`${openText}: ${prompt.title}`}
                     >
-                      {attempt?.status === "draft" || attempt?.revision_status === "draft"
-                        ? "Continue"
-                        : "Open my attempt"}
+                      {openText}
                     </Link>
                   ) : (
                     <Button
                       size="sm"
                       loading={busy === prompt.id}
                       disabled={busy !== null && busy !== prompt.id}
-                      aria-label={`Start: ${prompt.title}`}
+                      aria-label={`${startText}: ${prompt.title}`}
                       onClick={() => void start(prompt)}
                     >
-                      {prompt.time_limit_minutes ? "Start (the timer begins)" : "Start"}
+                      {startText}
                     </Button>
                   )}
                 </div>

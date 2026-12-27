@@ -153,7 +153,7 @@ function PictureControl({
           variant="secondary"
           loading={busy && percent !== null}
           disabled={busy}
-          aria-label={`${prompt.has_picture ? "Replace the picture of" : "Attach a picture to"} ${prompt.title}`}
+          aria-label={`${prompt.has_picture ? "Replace picture" : "Attach picture"}: ${prompt.title}`}
           onClick={() => input.current?.click()}
         >
           <Upload aria-hidden="true" />
@@ -165,7 +165,7 @@ function PictureControl({
               size="sm"
               variant="ghost"
               disabled={busy}
-              aria-label={`Show the picture of ${prompt.title}`}
+              aria-label={`Show picture: ${prompt.title}`}
               onClick={() => void show()}
             >
               Show picture
@@ -174,7 +174,7 @@ function PictureControl({
               size="sm"
               variant="ghost"
               disabled={busy}
-              aria-label={`Remove the picture of ${prompt.title}`}
+              aria-label={`Remove picture: ${prompt.title}`}
               onClick={() => void remove()}
             >
               Remove picture

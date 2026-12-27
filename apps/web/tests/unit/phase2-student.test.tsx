@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { studentNav } from "@/components/shell/nav";
@@ -6,6 +6,7 @@ import { GdHome } from "@/features/gd/gd-home";
 import { GdSessionView } from "@/features/gd/gd-session";
 import { gdProblem, pointProblem, sessionsLeft } from "@/features/gd/logic";
 import { AttemptScreen } from "@/features/writing/attempt-screen";
+import { Editor } from "@/features/writing/editor";
 import {
   AI_REVIEW_NOTE,
   charLimit,
@@ -16,6 +17,7 @@ import {
   tabOf,
   writingProblem,
 } from "@/features/writing/logic";
+import { PpdtFlow } from "@/features/writing/ppdt-flow";
 import { PromptList } from "@/features/writing/prompt-list";
 import { ReviewView } from "@/features/writing/review-view";
 import { ApiError, NetworkError } from "@/lib/api/errors";
@@ -256,7 +258,7 @@ describe("the editor", () => {
     vi.useFakeTimers();
     mocks.put.mockResolvedValue({ saved_at: NOW, server_now: NOW, closes_at: null });
     mocks.post.mockResolvedValue(detail({ status: "submitted" }));
-    render(<AttemptScreen detail={detail()} />);
+    render(<Editor detail={detail()} />);
     const box = screen.getByLabelText("Your essay");
     fireEvent.change(box, { target: { value: "One" } });
     fireEvent.change(box, { target: { value: "One two" } });
@@ -272,8 +274,10 @@ describe("the editor", () => {
     vi.useRealTimers();
 
     fireEvent.click(screen.getByRole("button", { name: "Submit" }));
-    const dialog = await screen.findByRole("alertdialog").catch(() => screen.findByRole("dialog"));
-    fireEvent.click(within(dialog).getByRole("button", { name: "Submit" }));
+    // Nothing is sent until the student confirms that the text will be locked.
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(screen.getByText(/the text is locked and cannot be changed/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Yes, submit" }));
     await waitFor(() => expect(mocks.router.refresh).toHaveBeenCalled());
     expect(mocks.post).toHaveBeenCalledWith("/api/v1/writing/attempts/{attempt_id}/submit", {
       params: { path: { attempt_id: "att-1" } },
@@ -284,7 +288,7 @@ describe("the editor", () => {
   it("sends a timed essay by itself when the server's time runs out", async () => {
     vi.useFakeTimers({ now: Date.parse(NOW) });
     mocks.post.mockResolvedValue(detail({ status: "submitted" }));
-    render(<AttemptScreen detail={detail({ closes_at: at(60), body: "Saved text" })} />);
+    render(<Editor detail={detail({ closes_at: at(60), body: "Saved text" })} />);
     expect(screen.getByRole("timer").textContent).toMatch(/1:00 left/);
     await act(async () => {
       await vi.advanceTimersByTimeAsync(61_000);
@@ -367,7 +371,7 @@ describe("the PPDT flow", () => {
       clock,
     });
     mocks.put.mockResolvedValue({ saved_at: NOW, server_now: NOW, closes_at: clock.story_ends_at });
-    render(<AttemptScreen detail={ppdt()} />);
+    render(<PpdtFlow detail={ppdt()} />);
     expect(screen.getByText(/It is shown once/)).toBeTruthy();
     expect(document.querySelector("img")).toBeNull();
 
@@ -428,7 +432,7 @@ describe("the PPDT flow", () => {
       server_now: NOW,
       clock,
     });
-    render(<AttemptScreen detail={ppdt()} />);
+    render(<PpdtFlow detail={ppdt()} />);
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Show the picture and start" }));
       await vi.advanceTimersByTimeAsync(6_000);
@@ -438,10 +442,16 @@ describe("the PPDT flow", () => {
 
   it("after a refresh the picture is not shown again and the clock carries on", () => {
     vi.useFakeTimers({ now: Date.parse(NOW) + 40_000 });
-    render(<AttemptScreen detail={ppdt({ picture_issued: true, clock, server_now: at(40) })} />);
+    render(<PpdtFlow detail={ppdt({ picture_issued: true, clock, server_now: at(40) })} />);
     expect(document.querySelector("img")).toBeNull();
     expect(screen.getByRole("timer").textContent).toMatch(/Note what you saw: 0:55/);
     expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it("is fetched only for a PPDT attempt", async () => {
+    render(<AttemptScreen detail={ppdt()} />);
+    expect(await screen.findByText(/It is shown once/)).toBeTruthy();
+    expect(screen.queryByLabelText("Your essay")).toBeNull();
   });
 });
 
