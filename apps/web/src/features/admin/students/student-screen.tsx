@@ -11,10 +11,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { QueryState } from "@/components/ui/query-state";
 import { Skeleton } from "@/components/ui/state";
 import { api, unwrap } from "@/lib/api/client";
+import { discountLabel } from "@/lib/referral";
 import { formatDate } from "@/lib/utils";
 
 import { StudentPayments } from "../fees/student-payments";
-import { formatDateTime } from "../format";
+import { formatDateTime, formatInr } from "../format";
 import { adminKeys, type Schemas } from "../queries";
 import { StudentActions } from "../student-actions";
 
@@ -75,6 +76,17 @@ export function StudentScreen({ id }: { id: string }) {
               {data.last_sign_in_at ? formatDateTime(data.last_sign_in_at) : "never"}
             </span>
           </div>
+
+          {data.referral ? (
+            <p className="-mt-2 flex flex-wrap items-center gap-2 text-sm">
+              <Badge tone="accent">Referral code {data.referral.code}</Badge>
+              <span className="text-muted">
+                {data.referral.applied
+                  ? `${formatInr(data.referral.discount_amount)} taken off the ${data.referral.course_title ?? "course"} fee, which was ${formatInr(data.referral.list_fee)}.`
+                  : `${discountLabel(data.referral.discount_type, data.referral.discount_value)}, not used yet. It comes off the largest course fee as soon as one is set.`}
+              </span>
+            </p>
+          ) : null}
 
           <StudentEditor key={data.id} student={data} onSaved={saved} />
           <StudentPayments student={data} />

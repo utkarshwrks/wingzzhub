@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -13,9 +13,22 @@ import { Turnstile } from "./turnstile";
 
 const initial: FormState = {};
 const PASSWORD_HINT = "At least 10 characters.";
+const REFERRAL_HINT = "If you were given a code, enter it for a discount on your course fee.";
 
-export function SignupForm({ googleEnabled }: { googleEnabled: boolean }) {
+export function SignupForm({
+  googleEnabled,
+  referralCode = "",
+  message,
+}: {
+  googleEnabled: boolean;
+  /** A code to start with, from a shared sign-up link. */
+  referralCode?: string;
+  /** A problem to show above the form, e.g. after a refused Google sign-up. */
+  message?: string;
+}) {
   const [state, action, pending] = useActionState(signUpAction, initial);
+  // Held here so the Google button, a separate form, can send it too.
+  const [code, setCode] = useState(referralCode);
 
   if (state.notice) {
     return (
@@ -25,9 +38,11 @@ export function SignupForm({ googleEnabled }: { googleEnabled: boolean }) {
     );
   }
 
+  const problem = state.error ?? message;
+
   return (
     <div className="flex flex-col gap-5">
-      {state.error ? <Alert tone="danger">{state.error}</Alert> : null}
+      {problem ? <Alert tone="danger">{problem}</Alert> : null}
       <form action={action} className="flex flex-col gap-4" noValidate>
         <Field id="fullName" label="Full name" error={state.fields?.fullName}>
           <Input
@@ -65,6 +80,31 @@ export function SignupForm({ googleEnabled }: { googleEnabled: boolean }) {
             aria-describedby={fieldDescribedBy("password", PASSWORD_HINT, state.fields?.password)}
           />
         </Field>
+        <Field
+          id="referralCode"
+          label="Referral code"
+          optional
+          hint={REFERRAL_HINT}
+          error={state.fields?.referralCode}
+        >
+          <Input
+            id="referralCode"
+            name="referralCode"
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            autoComplete="off"
+            autoCapitalize="characters"
+            autoCorrect="off"
+            spellCheck={false}
+            maxLength={40}
+            aria-invalid={Boolean(state.fields?.referralCode)}
+            aria-describedby={fieldDescribedBy(
+              "referralCode",
+              REFERRAL_HINT,
+              state.fields?.referralCode,
+            )}
+          />
+        </Field>
         <Turnstile />
         <Button type="submit" size="lg" block loading={pending}>
           Create account
@@ -72,6 +112,7 @@ export function SignupForm({ googleEnabled }: { googleEnabled: boolean }) {
       </form>
       {googleEnabled ? (
         <form action={signInWithGoogleAction}>
+          <input type="hidden" name="referralCode" value={code} />
           <Button type="submit" variant="secondary" size="lg" block>
             <GoogleIcon />
             Continue with Google

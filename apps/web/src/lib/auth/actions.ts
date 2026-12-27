@@ -9,6 +9,7 @@ import { call, serverApi } from "@/lib/api/server";
 import { authFailureLog, signUpProblem } from "@/lib/auth/auth-errors";
 import { clientIp } from "@/lib/auth/device";
 import { parseEmailLink, redeemEmailLink } from "@/lib/auth/email-link";
+import { checkReferralCode, rememberReferralCode } from "@/lib/auth/referral";
 import { completeSignIn } from "@/lib/auth/session";
 import { AttemptLimiter } from "@/lib/security";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -25,7 +26,7 @@ export interface FormState {
   notice?: string;
   fields?: Record<string, string>;
   /** Non-secret values to put back in the form after a failed attempt. Never a password. */
-  values?: { email?: string; fullName?: string };
+  values?: { email?: string; fullName?: string; referralCode?: string };
 }
 
 // Per-IP attempt limits on this server, on top of Supabase Auth's own limits
@@ -50,6 +51,8 @@ const signUpSchema = z.object({
   fullName: z.string().trim().min(2, "Enter your full name.").max(120),
   email,
   password: z.string().min(10, "Use at least 10 characters.").max(72, "Use at most 72 characters."),
+  // Optional. Whether the code can be used is the API's answer, asked below.
+  referralCode: z.string().trim().max(40, "This code is too long.").optional(),
   captchaToken: captcha,
 });
 
@@ -77,7 +80,7 @@ function keep(formData: FormData): FormState["values"] {
     const value = formData.get(name);
     return typeof value === "string" ? value.slice(0, 200) : undefined;
   };
-  return { email: text("email"), fullName: text("fullName") };
+  return { email: text("email"), fullName: text("fullName"), referralCode: text("referralCode") };
 }
 
 async function limiterKey(): Promise<string> {
@@ -127,13 +130,29 @@ export async function signUpAction(_prev: FormState, formData: FormData): Promis
   const parsed = signUpSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { fields: fieldErrors(parsed.error), values: keep(formData) };
 
+  // A referral code is checked before the account is made, so a mistyped one
+  // is said now and not found out later.
+  let referral: { code: string; discount: string } | null = null;
+  if (parsed.data.referralCode) {
+    const verdict = await checkReferralCode(parsed.data.referralCode);
+    if (!verdict.ok) {
+      return { fields: { referralCode: verdict.message }, values: keep(formData) };
+    }
+    referral = verdict;
+  }
+
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      // Display name only. Roles are never read from this metadata.
-      data: { full_name: parsed.data.fullName },
+      // Display name, and the referral code as typed text. Roles are never
+      // read from this metadata, and the code gives nothing by being here:
+      // the API checks it again and claims it at the first sign-in.
+      data: {
+        full_name: parsed.data.fullName,
+        ...(referral ? { referral_code: referral.code } : {}),
+      },
       emailRedirectTo: `${publicEnv.NEXT_PUBLIC_SITE_URL}/auth/callback`,
       captchaToken: parsed.data.captchaToken,
     },
@@ -152,11 +171,26 @@ export async function signUpAction(_prev: FormState, formData: FormData): Promis
   // Same message whether or not the email already had an account.
   return {
     notice:
-      "Check your email. We sent a link to confirm your address. You can sign in after you open it.",
+      "Check your email. We sent a link to confirm your address. You can sign in after you open it." +
+      (referral
+        ? ` Referral code ${referral.code} (${referral.discount} your first course fee) is added when you first sign in.`
+        : ""),
   };
 }
 
-export async function signInWithGoogleAction(): Promise<void> {
+/**
+ * Starts Google sign-in. From the sign-up page the form may carry a referral
+ * code: it is checked first and kept in a short-lived cookie until Google
+ * sends the person back.
+ */
+export async function signInWithGoogleAction(formData?: FormData): Promise<void> {
+  const typed = formData?.get("referralCode");
+  if (typeof typed === "string" && typed.trim()) {
+    const code = typed.trim().slice(0, 40);
+    const verdict = await checkReferralCode(code);
+    if (!verdict.ok) redirect(`/signup?error=referral&ref=${encodeURIComponent(code)}`);
+    await rememberReferralCode(verdict.code);
+  }
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

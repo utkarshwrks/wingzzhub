@@ -31,6 +31,7 @@ from app.modules.admin_fees import (
     PendingDue,
     like_pattern,
 )
+from app.modules.referrals import ReferralInfo, apply_discount, referral_info
 
 router = APIRouter(prefix="/admin", tags=["admin: students"])
 
@@ -136,6 +137,8 @@ class StudentSummary(ResponseModel):
 
 class StudentDetail(StudentSummary):
     enrollments: list[StudentEnrollment]
+    # The referral code the student signed up with, if any.
+    referral: ReferralInfo | None = None
 
 
 class StudentPage(ResponseModel):
@@ -168,6 +171,9 @@ class GeneralUser(ResponseModel):
     phone: str | None
     status: Literal["active", "blocked"]
     created_at: datetime
+    # The referral code they signed up with. Its discount comes off the
+    # largest course fee when they are enrolled.
+    referral: ReferralInfo | None = None
 
 
 class GeneralUserPage(ResponseModel):
@@ -500,7 +506,8 @@ async def _detail(ctx: Ctx, row: asyncpg.Record) -> StudentDetail:
     enrollments = await ctx.db.fetch(
         """
         select e.id, e.course_id, c.title as course_title, e.status, e.fee_amount,
-               s.paid_amount, s.due_amount, e.starts_on, e.access_until, e.next_due_on
+               s.paid_amount, s.due_amount, e.starts_on, e.access_until, e.next_due_on,
+               app.referral_of(e.user_id) as referral
         from app.enrollments e
         join app.courses c on c.id = e.course_id
         join app.enrollment_fee_summary s on s.enrollment_id = e.id
@@ -510,7 +517,16 @@ async def _detail(ctx: Ctx, row: asyncpg.Record) -> StudentDetail:
         student_id,
     )
     data: dict[str, Any] = dict(row)
-    return StudentDetail(**data, enrollments=[StudentEnrollment(**dict(e)) for e in enrollments])
+    # A student always has an enrolment, so the claim rides along with them.
+    referral = referral_info(enrollments[0]["referral"]) if enrollments else None
+    return StudentDetail(
+        **data,
+        enrollments=[
+            StudentEnrollment(**{k: v for k, v in dict(e).items() if k != "referral"})
+            for e in enrollments
+        ],
+        referral=referral,
+    )
 
 
 @router.get(
@@ -535,7 +551,8 @@ async def list_general_users(
     """
     pattern = like_pattern(q)
     rows = await ctx.db.fetch(
-        "select p.id, p.full_name, p.email, p.phone, p.status, p.created_at"
+        "select p.id, p.full_name, p.email, p.phone, p.status, p.created_at,"
+        " app.referral_of(p.id) as referral"
         + where
         + " order by p.created_at desc, p.id limit $2 offset $3",
         pattern,
@@ -544,7 +561,7 @@ async def list_general_users(
     )
     total: int = await ctx.db.fetchval("select count(*)" + where, pattern)
     return GeneralUserPage(
-        items=[GeneralUser(**dict(r)) for r in rows],
+        items=[GeneralUser(**{**dict(r), "referral": referral_info(r["referral"])}) for r in rows],
         page=PageMeta(total=total, limit=limit, offset=offset),
     )
 
@@ -571,6 +588,8 @@ async def enroll_user(user_id: UUID, body: EnrollUser, ctx: AdminDep) -> Student
         entity_id=user_id,
         details={"courses": [str(e.course_id) for e in body.enrollments]},
     )
+    # A referral code claimed at sign-up: its discount comes off the largest fee.
+    await apply_discount(ctx, user_id)
     return await get_student(user_id, ctx)
 
 
@@ -763,6 +782,10 @@ async def update_student(student_id: UUID, body: UpdateStudent, ctx: AdminDep) -
             entity_id=student_id,
             details={"fields": changed, "courses": courses},
         )
+    if courses:
+        # A claimed referral discount that is still unused (every fee was 0
+        # until now) comes off as soon as a course has a fee.
+        await apply_discount(ctx, student_id)
     return await get_student(student_id, ctx)
 
 

@@ -17,18 +17,38 @@ export type Overview = components["schemas"]["Overview"];
 export type StudentSummary = components["schemas"]["StudentSummary"];
 export type FeatureSetting = components["schemas"]["FeatureSetting"];
 
-/** Headers the API needs from the web server on every call. */
-export async function apiHeaders(token: string): Promise<Record<string, string>> {
+/** Proves to the API that the call comes from this server, and passes on the visitor's address. */
+async function proxyHeaders(): Promise<Record<string, string>> {
   const env = serverEnv();
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
-  const device = await getDeviceId();
-  if (device) headers["X-Device-Id"] = device;
+  const headers: Record<string, string> = {};
   if (env.PROXY_SHARED_SECRET) {
     headers["X-Proxy-Secret"] = env.PROXY_SHARED_SECRET;
     const ip = await clientIp();
     if (ip) headers["X-Forwarded-For"] = ip;
   }
   return headers;
+}
+
+/** Headers the API needs from the web server on every call. */
+export async function apiHeaders(token: string): Promise<Record<string, string>> {
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+  const device = await getDeviceId();
+  if (device) headers["X-Device-Id"] = device;
+  return { ...headers, ...(await proxyHeaders()) };
+}
+
+/**
+ * API client for the few calls made before anyone is signed in (the sign-up
+ * form checking a referral code). It carries no token, so it can only reach
+ * routes that need none.
+ */
+export async function publicApi() {
+  return createClient<paths>({
+    baseUrl: serverEnv().API_URL,
+    headers: await proxyHeaders(),
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
 }
 
 /** Typed API client for Server Components and Server Actions. */

@@ -7,6 +7,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { EmptyState } from "@/components/ui/state";
 import { DataTable, type Column } from "@/components/ui/table";
 import type { components } from "@/lib/api/schema";
+import { discountLabel } from "@/lib/referral";
 import { formatDate } from "@/lib/utils";
 
 import { FEE_STATE, formatInr, PAYMENT_MODE } from "./money";
@@ -89,6 +90,14 @@ export function FeesView({
           </dl>
         </CardBody>
       </Card>
+
+      {fees.referral ? (
+        <Alert tone="success" live={false} title={`Referral code ${fees.referral.code}`}>
+          {fees.referral.applied
+            ? `${formatInr(fees.referral.discount_amount)} was taken off your ${fees.referral.course_title ?? "course"} fee. The fee shown below already includes this discount.`
+            : `${discountLabel(fees.referral.discount_type, fees.referral.discount_value)} your first course fee. It is taken off when WINGZ Academy sets the fee.`}
+        </Alert>
+      ) : null}
 
       <Alert tone="info" live={false} title="How to pay">
         Fees are not paid on this site. Pay WINGZ Academy by UPI, bank transfer or cash and share

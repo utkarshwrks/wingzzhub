@@ -29,6 +29,7 @@ export const AUDIT_ENTITIES = [
   { value: "lesson_asset", label: "Lesson file" },
   { value: "quiz", label: "Quiz" },
   { value: "library_item", label: "Library item" },
+  { value: "referral_code", label: "Referral code" },
   { value: "upload", label: "Upload" },
   { value: "booking", label: "Counselling session" },
   { value: "trainer_profile", label: "Trainer profile" },

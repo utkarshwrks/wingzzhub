@@ -15,9 +15,10 @@ import { EmptyState, Skeleton } from "@/components/ui/state";
 import { DataTable, type Column } from "@/components/ui/table";
 import { api, unwrap } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/errors";
+import { discountLabel } from "@/lib/referral";
 import { formatDate } from "@/lib/utils";
 
-import { errorMessage, otherErrors, todayInIndia } from "../format";
+import { errorMessage, formatInr, otherErrors, todayInIndia } from "../format";
 import { adminKeys, useAdminCourses, type Schemas } from "../queries";
 import { SearchBox } from "../search-box";
 
@@ -44,6 +45,21 @@ const COLUMNS: Column<GeneralUser>[] = [
   { id: "email", header: "Email", cell: (u) => <span className="break-words">{u.email}</span> },
   { id: "phone", header: "Phone", cell: (u) => u.phone ?? "—" },
   { id: "joined", header: "Signed up", cell: (u) => formatDate(u.created_at) },
+  {
+    id: "referral",
+    header: "Referral code",
+    cell: (u) =>
+      u.referral ? (
+        <span className="font-mono">
+          {u.referral.code}{" "}
+          <span className="text-muted font-sans">
+            ({discountLabel(u.referral.discount_type, u.referral.discount_value)})
+          </span>
+        </span>
+      ) : (
+        "—"
+      ),
+  },
 ];
 
 /** Step 1: find the free account. */
@@ -159,6 +175,9 @@ function EnrolForm({ user, onBack }: { user: GeneralUser; onBack: () => void }) 
           <Alert tone="success" title={`${enrol.data.full_name} is now a student`}>
             They keep the password they already use. Their courses open the next time they load a
             page.
+            {enrol.data.referral?.applied
+              ? ` Referral code ${enrol.data.referral.code}: ${formatInr(enrol.data.referral.discount_amount)} was taken off the ${enrol.data.referral.course_title ?? "course"} fee.`
+              : ""}
           </Alert>
           <div className="flex flex-wrap gap-2">
             <Button asChild>
@@ -207,6 +226,13 @@ function EnrolForm({ user, onBack }: { user: GeneralUser; onBack: () => void }) 
           <Alert tone="warning" live={false}>
             This account is blocked. It can be enrolled, but the person cannot sign in until you
             unblock them on the student page.
+          </Alert>
+        ) : null}
+        {user.referral && !user.referral.applied ? (
+          <Alert tone="info" live={false} title={`Referral code ${user.referral.code}`}>
+            This person signed up with a code for{" "}
+            {discountLabel(user.referral.discount_type, user.referral.discount_value)}. Enter the
+            full course fee: when you save, the discount is taken off the largest fee, once.
           </Alert>
         ) : null}
         {courses.isPending ? (

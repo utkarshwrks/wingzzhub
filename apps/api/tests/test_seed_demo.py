@@ -411,6 +411,10 @@ values ('00000000-0000-4000-8000-00000000000a', $1, current_date, 2);
 insert into app.service_keys (name, key_hash) values ('outbox', repeat('d', 64));
 insert into app.ai_provider_usage (provider, model, day, requests)
 values ('fake', 'fake-model', current_date, 3);
+insert into app.referral_codes (id, code, discount_type, discount_value, created_by)
+values ('00000000-0000-4000-8000-00000000000b', 'E2ECODE10', 'percent', 10, $4);
+insert into app.referral_redemptions (code_id, user_id, code, discount_type, discount_value)
+values ('00000000-0000-4000-8000-00000000000b', $1, 'E2ECODE10', 'percent', 10);
 """
 
 

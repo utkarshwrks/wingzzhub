@@ -188,6 +188,12 @@ async def test_sign_in_is_recorded_in_the_audit_log(
     assert count == 1
 
 
+# The only routes that answer without a sign-in. The referral check is asked by
+# the sign-up form, before the person has an account; it says "usable or not"
+# and is rate limited (tests/test_referrals.py).
+PUBLIC_ROUTES = ["/api/v1/health", "/api/v1/health/ready", "/api/v1/referral-codes/check"]
+
+
 def test_every_route_except_health_requires_authentication(app: FastAPI) -> None:
     """Structural proof: no route can be added without the shared auth dependency."""
     from app.auth.context import _base_ctx
@@ -196,7 +202,7 @@ def test_every_route_except_health_requires_authentication(app: FastAPI) -> None
         return dependant.call is _base_ctx or any(uses_auth(d) for d in dependant.dependencies)
 
     unprotected = [r.path for r in api_routes(app) if not uses_auth(r.dependant)]
-    assert sorted(unprotected) == ["/api/v1/health", "/api/v1/health/ready"]
+    assert sorted(unprotected) == PUBLIC_ROUTES
 
 
 async def test_every_route_rejects_a_request_without_a_token(
@@ -204,7 +210,7 @@ async def test_every_route_rejects_a_request_without_a_token(
 ) -> None:
     checked = 0
     for route in api_routes(app):
-        if route.path.startswith("/api/v1/health"):
+        if route.path in PUBLIC_ROUTES:
             continue
         for method in route.methods:
             response = await client.request(method, route.example_path(), json={})

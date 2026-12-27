@@ -12,6 +12,7 @@ from app.auth.context import CtxDep, FeatureDep
 from app.core.errors import error_responses
 from app.core.schemas import LimitParam, OffsetParam, PageMeta, ResponseModel
 from app.modules.admin_fees import FeeState, PaymentMode, fee_state
+from app.modules.referrals import ReferralInfo, referral_info
 
 router = APIRouter(prefix="/me", tags=["fees"], dependencies=[FeatureDep("fees")])
 
@@ -36,6 +37,9 @@ class MyFees(ResponseModel):
     state: FeeState
     next_due_on: date | None
     courses: list[MyCourseFee]
+    # The referral code I signed up with. A course fee above already has its
+    # discount taken off.
+    referral: ReferralInfo | None = None
 
 
 class MyPayment(ResponseModel):
@@ -64,7 +68,8 @@ async def get_my_fees(ctx: CtxDep) -> MyFees:
     not tied to a course. The status labels are decided here."""
     me = ctx.principal.user_id
     totals = await ctx.db.fetchrow(
-        "select total_fee, total_paid, total_due from app.student_fee_summary where user_id = $1",
+        "select total_fee, total_paid, total_due, app.referral_of(user_id) as referral "
+        "from app.student_fee_summary where user_id = $1",
         me,
     )
     assert totals is not None
@@ -93,6 +98,7 @@ async def get_my_fees(ctx: CtxDep) -> MyFees:
         state=fee_state(totals["total_fee"], totals["total_paid"], totals["total_due"]),
         next_due_on=min(due_dates) if due_dates else None,
         courses=courses,
+        referral=referral_info(totals["referral"]),
     )
 
 

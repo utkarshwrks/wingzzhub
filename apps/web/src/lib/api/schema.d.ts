@@ -881,6 +881,62 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/referral-codes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every referral code, newest first */
+    get: operations["admin_list_referral_codes"];
+    put?: never;
+    /** Create a referral code. Without `code`, one is generated. */
+    post: operations["admin_create_referral_code"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/referral-codes/{code_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Delete a referral code nobody has claimed */
+    delete: operations["admin_delete_referral_code"];
+    options?: never;
+    head?: never;
+    /**
+     * Edit a referral code, or switch it on or off
+     * @description People who already claimed the code keep the discount they claimed it with.
+     */
+    patch: operations["admin_update_referral_code"];
+    trace?: never;
+  };
+  "/api/v1/admin/referral-codes/{code_id}/redemptions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The people who signed up with a code, newest first */
+    get: operations["admin_list_referral_redemptions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/settings": {
     parameters: {
       query?: never;
@@ -2310,6 +2366,30 @@ export interface paths {
      *     started).
      */
     post: operations["start_quiz"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/referral-codes/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Whether a referral code can be used at sign-up
+     * @description Needs no sign-in: the person has no account yet.
+     *
+     *     It answers only "usable or not" and the discount of a usable code, never
+     *     why a code is refused. Guessing is slowed by a limit per address, on top of
+     *     the sign-up form's own limit and CAPTCHA.
+     */
+    post: operations["check_referral_code"];
     delete?: never;
     options?: never;
     head?: never;
@@ -3865,6 +3945,11 @@ export interface components {
       /** New Password */
       new_password: string;
     };
+    /** CheckCode */
+    CheckCode: {
+      /** Code */
+      code: string;
+    };
     /** CleanupResult */
     CleanupResult: {
       /** Deleted */
@@ -3873,6 +3958,15 @@ export interface components {
       discarded: number;
       /** Remaining */
       remaining: number;
+    };
+    /** CodeCheck */
+    CodeCheck: {
+      /** Discount Type */
+      discount_type: ("percent" | "amount") | null;
+      /** Discount Value */
+      discount_value: string | null;
+      /** Valid */
+      valid: boolean;
     };
     /** CompanyDetail */
     CompanyDetail: {
@@ -4179,6 +4273,31 @@ export interface components {
       working: string;
       /** Year Reported */
       year_reported?: number | null;
+    };
+    /** CreateReferralCode */
+    CreateReferralCode: {
+      /** Code */
+      code?: string | null;
+      /**
+       * Discount Type
+       * @enum {string}
+       */
+      discount_type: "percent" | "amount";
+      /** Discount Value */
+      discount_value: number | string;
+      /** Expires On */
+      expires_on?: string | null;
+      /**
+       * Is Active
+       * @default true
+       */
+      is_active: boolean;
+      /** Max Redemptions */
+      max_redemptions?: number | null;
+      /** Note */
+      note?: string | null;
+      /** Starts On */
+      starts_on?: string | null;
     };
     /** CreateStudent */
     CreateStudent: {
@@ -4616,6 +4735,7 @@ export interface components {
       id: string;
       /** Phone */
       phone: string | null;
+      referral?: components["schemas"]["ReferralInfo"] | null;
       /**
        * Status
        * @enum {string}
@@ -5189,6 +5309,7 @@ export interface components {
       courses: components["schemas"]["MyCourseFee"][];
       /** Next Due On */
       next_due_on: string | null;
+      referral?: components["schemas"]["ReferralInfo"] | null;
       /**
        * State
        * @enum {string}
@@ -6166,6 +6287,125 @@ export interface components {
        */
       completed: boolean;
     };
+    /** Redemption */
+    Redemption: {
+      /** Applied */
+      applied: boolean;
+      /** Course Title */
+      course_title: string | null;
+      /** Discount Amount */
+      discount_amount: string | null;
+      /**
+       * Discount Type
+       * @enum {string}
+       */
+      discount_type: "percent" | "amount";
+      /** Discount Value */
+      discount_value: string;
+      /** Email */
+      email: string;
+      /** Full Name */
+      full_name: string;
+      /** List Fee */
+      list_fee: string | null;
+      /**
+       * Redeemed At
+       * Format: date-time
+       */
+      redeemed_at: string;
+      /**
+       * Role
+       * @enum {string}
+       */
+      role: "user" | "student" | "trainer" | "admin";
+      /**
+       * User Id
+       * Format: uuid
+       */
+      user_id: string;
+    };
+    /** RedemptionPage */
+    RedemptionPage: {
+      /** Items */
+      items: components["schemas"]["Redemption"][];
+      page: components["schemas"]["PageMeta"];
+    };
+    /** ReferralCode */
+    ReferralCode: {
+      /** Applied */
+      applied: number;
+      /** Code */
+      code: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Discount Total */
+      discount_total: string;
+      /**
+       * Discount Type
+       * @enum {string}
+       */
+      discount_type: "percent" | "amount";
+      /** Discount Value */
+      discount_value: string;
+      /** Expires On */
+      expires_on: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Is Active */
+      is_active: boolean;
+      /** Max Redemptions */
+      max_redemptions: number | null;
+      /** Note */
+      note: string | null;
+      /** Redemptions */
+      redemptions: number;
+      /** Starts On */
+      starts_on: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "active" | "inactive" | "scheduled" | "expired" | "used_up";
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
+    /**
+     * ReferralInfo
+     * @description The referral code an account claimed, and what became of its discount.
+     */
+    ReferralInfo: {
+      /** Applied */
+      applied: boolean;
+      /** Code */
+      code: string;
+      /** Course Title */
+      course_title: string | null;
+      /** Discount Amount */
+      discount_amount: string | null;
+      /**
+       * Discount Type
+       * @enum {string}
+       */
+      discount_type: "percent" | "amount";
+      /** Discount Value */
+      discount_value: string;
+      /** List Fee */
+      list_fee: string | null;
+      /**
+       * Redeemed At
+       * Format: date-time
+       */
+      redeemed_at: string;
+    };
     /**
      * RefusedRow
      * @description A row the checks refused before anything reached the database.
@@ -6524,6 +6764,8 @@ export interface components {
        * @default
        */
       device_label: string;
+      /** Referral Code */
+      referral_code?: string | null;
     };
     /** SessionStarted */
     SessionStarted: {
@@ -6532,6 +6774,8 @@ export interface components {
        * @enum {string}
        */
       device: "ok" | "limit";
+      /** Referral */
+      referral?: ("claimed" | "already" | "not_eligible" | "invalid") | null;
     };
     /** SetOutcome */
     SetOutcome: {
@@ -7104,6 +7348,7 @@ export interface components {
       must_change_password: boolean;
       /** Phone */
       phone: string | null;
+      referral?: components["schemas"]["ReferralInfo"] | null;
       /**
        * Status
        * @enum {string}
@@ -7613,6 +7858,26 @@ export interface components {
       working?: string | null;
       /** Year Reported */
       year_reported?: number | null;
+    };
+    /**
+     * UpdateReferralCode
+     * @description Only the fields that are sent change. Null clears the note, the limit or a date.
+     */
+    UpdateReferralCode: {
+      /** Discount Type */
+      discount_type?: ("percent" | "amount") | null;
+      /** Discount Value */
+      discount_value?: number | string | null;
+      /** Expires On */
+      expires_on?: string | null;
+      /** Is Active */
+      is_active?: boolean | null;
+      /** Max Redemptions */
+      max_redemptions?: number | null;
+      /** Note */
+      note?: string | null;
+      /** Starts On */
+      starts_on?: string | null;
     };
     /**
      * UpdateRound
@@ -11450,6 +11715,306 @@ export interface operations {
         };
         content: {
           "text/csv": string;
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_list_referral_codes: {
+    parameters: {
+      query?: {
+        /** @description Part of the code or its note */
+        q?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReferralCode"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_create_referral_code: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CreateReferralCode"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReferralCode"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_delete_referral_code: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        code_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Conflict */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_update_referral_code: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        code_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UpdateReferralCode"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReferralCode"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  admin_list_referral_redemptions: {
+    parameters: {
+      query?: {
+        /** @description Page size (max 100) */
+        limit?: number;
+        /** @description Rows to skip */
+        offset?: number;
+      };
+      header?: never;
+      path: {
+        code_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RedemptionPage"];
         };
       };
       /** @description Unauthorized */
@@ -16048,6 +16613,48 @@ export interface operations {
       };
       /** @description Unprocessable Entity */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  check_referral_code: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CheckCode"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CodeCheck"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
         headers: {
           [name: string]: unknown;
         };

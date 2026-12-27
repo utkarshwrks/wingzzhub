@@ -20,6 +20,7 @@ from app.core.errors import (
 from app.core.schemas import RequestModel, ResponseModel
 from app.integrations.ai.registry import ai_configured
 from app.integrations.supabase_admin import AuthAdminError
+from app.modules.referrals import ClaimResult, claim_on_sign_in
 
 router = APIRouter(prefix="/me", tags=["me"])
 
@@ -64,10 +65,17 @@ class ChangePassword(RequestModel):
 
 class SessionStart(RequestModel):
     device_label: str = Field(default="", max_length=120)
+    # The referral code the person gave when they signed up, if any. It is
+    # claimed here, at the first sign-in. Anything unusable is ignored: a bad
+    # code never stops a sign-in.
+    referral_code: str | None = Field(default=None, max_length=200)
 
 
 class SessionStarted(ResponseModel):
     device: Literal["ok", "limit"]
+    # What happened to `referral_code`. Null when none was sent or the caller
+    # is not a general user.
+    referral: ClaimResult | None = None
 
 
 class Done(ResponseModel):
@@ -186,6 +194,8 @@ async def change_password(body: ChangePassword, request: Request, ctx: BaseCtxDe
 @router.post(
     "/session",
     response_model=SessionStarted,
+    # `referral` is left out of the answer when there is nothing to say.
+    response_model_exclude_none=True,
     responses=error_responses(401, 403, 422),
     summary="Record a sign-in and register this device",
 )
@@ -198,5 +208,9 @@ async def start_session(
     result: str = await ctx.db.fetchval(
         "select app.register_device($1, $2)", hash_device_id(x_device_id), body.device_label
     )
-    await ctx.audit("auth.sign_in", details={"device": result})
-    return SessionStarted(device="ok" if result == "ok" else "limit")
+    referral = await claim_on_sign_in(ctx, body.referral_code)
+    details = {"device": result}
+    if referral == "claimed":
+        details["referral"] = "claimed"
+    await ctx.audit("auth.sign_in", details=details)
+    return SessionStarted(device="ok" if result == "ok" else "limit", referral=referral)

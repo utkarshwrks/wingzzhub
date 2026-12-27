@@ -47,6 +47,24 @@ Create a quiz, add questions one by one or paste many at once (the screen shows 
 
 Record each payment on the student's page or from Fees → Record payment. A payment cannot be edited or deleted; if it was entered wrongly, cancel it with a reason and record it again. Both stay in the history. The Fees screen shows who owes what and exports to a spreadsheet file.
 
+## Referral codes
+
+A referral code gives a discount to a person who enters it when they sign up. Open Referral codes → New code.
+
+- **Code.** Type your own (4 to 20 letters and numbers) or press Generate. The code cannot be changed after it is created.
+- **Discount.** A percentage of the course fee, or a fixed amount in rupees.
+- **Limits.** Optionally, how many people can use it, and a first and last day. Switch off stops a code at once.
+- **Sharing.** Copy the code, or copy the sign-up link, which opens the sign-up page with the code already filled in.
+- **Sign-ups** lists everyone who signed up with the code and what became of their discount. A person appears there after their first sign-in, which is after they confirm their email.
+
+How the discount is used:
+
+1. One code per account, entered at sign-up only. A code that is wrong, expired, switched off or used up is refused on the sign-up form.
+2. When you enrol that person (Students → Upgrade a free account), the screen shows their code. **Enter the full course fee.** On saving, the discount is taken off the largest fee, once. A fixed discount never takes a fee below zero.
+3. The student's page and the student's own Fees page show the code, the fee before the discount and the amount taken off.
+
+Editing or switching off a code changes nothing for people who already signed up with it: they keep the discount the code had on that day. A code that somebody has used cannot be deleted, only switched off. If a discount should not have applied, edit the course fee on the student's page.
+
 ## Reviews (resume and LinkedIn)
 
 Students upload a resume or submit their LinkedIn profile link; each can have three waiting at a time. Trainers and admins open Reviews, read the submission and send feedback. Only admins can delete a submission.
