@@ -138,6 +138,7 @@ test("the production build ships no source maps", async ({ page, request }) => {
 for (const [name, path, heading] of [
   ["student home", "/design/home", "Hi Asha"],
   ["admin dashboard", "/design/admin", "Dashboard"],
+  ["notice board and Fun Fact", "/design/weekly", "Notice board"],
 ] as const) {
   for (const scheme of ["light", "dark"] as const) {
     test(`${name} renders and is accessible (${scheme})`, async ({ page }) => {
