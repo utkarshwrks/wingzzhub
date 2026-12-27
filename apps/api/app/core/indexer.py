@@ -273,6 +273,14 @@ async def run_once(
     return report
 
 
+async def rebuild(
+    pool: asyncpg.Pool[Any], worker_key: str | None, actor: IndexActor | None = None
+) -> int:
+    """Queue every source that belongs in the index. Returns how many were queued."""
+    async with _transaction(pool, worker_key, actor) as conn:
+        return int(await conn.fetchval("select app.rebuild_search_index()"))
+
+
 async def run_loop(
     pool: asyncpg.Pool[Any],
     embedder: EmbeddingProvider | None,

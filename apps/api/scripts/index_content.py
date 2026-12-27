@@ -5,6 +5,11 @@ For a scheduled job, or by hand after loading content:
     uv run python -m scripts.index_content             # up to 50 items
     uv run python -m scripts.index_content --limit 20
     uv run python -m scripts.index_content --all       # until the queue is empty
+    uv run python -m scripts.index_content --rebuild   # queue every source again, then --all
+
+--rebuild is for after a restore: it rebuilds the whole index, vectors
+included, from the source text. Text that has not changed and already has
+its vector costs no embedding call.
 
 It connects as the API's own database role (DATABASE_URL) and proves itself
 to the database with INDEXER_WORKER_KEY; see docs/SECURITY.md for the one-time
@@ -33,7 +38,7 @@ EXIT_NOT_CONFIGURED = 2
 MAX_ROUNDS = 200
 
 
-async def run(limit: int, everything: bool) -> int:
+async def run(limit: int, everything: bool, rebuild: bool = False) -> int:
     try:
         settings = get_settings()
     except ValueError:
@@ -51,7 +56,11 @@ async def run(limit: int, everything: bool) -> int:
         return EXIT_NOT_CONFIGURED
     embedder = build_embedder(settings)
     total = indexer.IndexReport()
+    queued = 0
     try:
+        if rebuild:
+            queued = await indexer.rebuild(pool, key.strip())
+            everything = True
         for _ in range(MAX_ROUNDS if everything else 1):
             report = await indexer.run_once(pool, embedder, key.strip(), min(limit, 50))
             for name, value in report.as_dict().items():
@@ -65,7 +74,10 @@ async def run(limit: int, everything: bool) -> int:
         if embedder is not None:
             await embedder.aclose()
         await pool.close()
-    print(json.dumps({"embeddings": embedder is not None, **total.as_dict()}, sort_keys=True))
+    summary = {"embeddings": embedder is not None, **total.as_dict()}
+    if rebuild:
+        summary["queued"] = queued
+    print(json.dumps(summary, sort_keys=True))
     return 0
 
 
@@ -73,8 +85,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Work the search index queue.")
     parser.add_argument("--limit", type=int, default=50, choices=range(1, 51), metavar="1-50")
     parser.add_argument("--all", action="store_true", help="keep going until the queue is empty")
+    parser.add_argument(
+        "--rebuild", action="store_true", help="queue every source again, then work the queue"
+    )
     args = parser.parse_args()
-    return asyncio.run(run(args.limit, args.all))
+    return asyncio.run(run(args.limit, args.all, args.rebuild))
 
 
 if __name__ == "__main__":

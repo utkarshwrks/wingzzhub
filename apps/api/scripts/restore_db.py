@@ -101,6 +101,7 @@ SEEDED_TABLES = frozenset(
         "extempore_topics",
         "feature_access",
         "feature_access_courses",
+        "job_sources",
         "settings",
         "upload_rules",
     }
