@@ -125,6 +125,27 @@ Trainers and admins prepare these; only admins can delete. Everything starts as 
 - **Practice sets.** Two kinds: reading comprehension (a passage with 3 to 8 questions) and parajumbles (5 to 20 questions of 4 to 6 sentences each). Choose **General** for sets that go on the notice board, or **CAT corner**. Open a set to type or paste all its questions in one box; **How to write a question** shows the format, and **Check** reads it without saving. For a parajumble you type the sentences in the correct order and the site shuffles them. A time limit is optional. Each set shows how many students tried it and the average score.
 - **Notice board.** One board a week, starting on Monday. Pick the week, then choose 1 to 5 GD topics, 1 to 5 reading sets and 10 to 30 words; only published items can be chosen. **Save** keeps a draft; **Publish** shows it to students once its week begins, so next week's board can be made ready early. Students also see earlier weeks.
 
+## Writing
+
+Trainers and admins write the prompts at **Writing** in the admin menu; only admins can delete. Students see published prompts under Essay, Story and PPDT.
+
+- **A prompt** has a kind, a title, instructions, a word range, a level and an optional time limit. **Reviewer notes** tell the AI reviewer what a good answer contains; students never see them. A **model answer** is optional and is shown to a student only after they submit.
+- **Pictures.** JPEG, PNG or WebP, up to 1 MB. Upload only pictures the academy has the right to use. A PPDT needs a picture before it can be published, and its reviewer notes must describe the picture in words, because the AI reviewer never sees it.
+- **PPDT timing** is fixed: 30 seconds to look at the picture, 1 minute for notes on the characters and the action, 4 minutes for the story. The picture is shown once.
+- **What a student gets.** One attempt for each prompt, an AI review of it, and one revision with its own review. Every review is marked "AI review" and says it can be wrong.
+- **What staff can see.** How many students attempted a prompt and the average scores. A student's writing and reviews are visible to that student only.
+- Once a prompt has attempts its kind cannot change and it cannot be deleted; unpublish it instead.
+
+## GD brainstorming
+
+Students open a published GD topic, type or speak their point of view, and the bot replies with scores, strengths, missed angles, counter-arguments and a follow-up question. They can answer twice more. The bot works from the trainer notes on the topic, so fuller notes give better replies. A claim the notes do not cover is marked "check this" rather than corrected. A student's notes are private to them.
+
+## AI health
+
+Admins only, at **AI health**. It shows whether an AI provider and meaning-based search are switched on, how much staff text is waiting to be indexed, anything that failed (with **Try again**), and today's AI use against each daily limit. The limits are in **Settings**: reviews and GD replies for each student a day, for the whole academy a day, and GD sessions for each student a week. The defaults are small because the free plan is small. With no AI key, Writing still works and the review shows "Coming soon".
+
+What students write is sent to the AI provider with their name, email, phone number, address and profile links removed. A free plan may keep what it receives, and the removal cannot catch everything a student types about other people.
+
 ## CAT corner and MBA corner
 
 - **CAT corner** shows every published CAT practice set, with the student's best score, and the courses marked CAT. To mark a course, open it in Content and set **Corner**.

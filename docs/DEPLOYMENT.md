@@ -78,6 +78,8 @@ Do staging first, with its own Supabase project, then repeat for production.
 | `RESEND_API_KEY`, `EMAIL_FROM` | For booking emails. Optional |
 | `OUTBOX_WORKER_KEY` | 32 or more random characters, if the API should send waiting emails by itself |
 | `GROQ_API_KEY` | Optional |
+| `EMBEDDING_PROVIDER`, `GEMINI_API_KEY` | Optional. `gemini` with a key turns on meaning-based search for AI reviews; left out, search matches words only |
+| `INDEXER_WORKER_KEY` | 32 or more random characters, if the API should index staff notes by itself |
 
 The API refuses to start in production if the origins are not https, if the shared secret is missing, or if the demo AI provider is selected. API documentation pages are off in production.
 
@@ -88,6 +90,16 @@ insert into app.service_keys (name, key_hash)
 values ('outbox', encode(sha256(convert_to('<the key>', 'UTF8')), 'hex'))
 on conflict (name) do update set key_hash = excluded.key_hash;
 ```
+
+The same for `INDEXER_WORKER_KEY`, under the name `indexer`:
+
+```sql
+insert into app.service_keys (name, key_hash)
+values ('indexer', encode(sha256(convert_to('<the key>', 'UTF8')), 'hex'))
+on conflict (name) do update set key_hash = excluded.key_hash;
+```
+
+Migration `20261230000701` needs the `vector` extension, which Supabase provides. Without a worker key, an admin can press **Index now** on the AI health page.
 
 Cloud Run stops idle instances, so the background email loop only runs while a request is being served. For reliable sending, add a Cloud Scheduler job (three are free) that runs `python -m scripts.send_outbox` every few minutes.
 

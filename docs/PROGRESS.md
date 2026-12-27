@@ -40,6 +40,43 @@ Started on the owner's instruction to continue after Phase 2 without waiting for
 | 11 | Launch: old-data migration script with dry run, README, deployment guide, admin guide | backend, lead | done | Migration script with dry run, tested on a copy rebuilt from the old code. README, deployment guide, admin guide written. Nothing deployed |
 | 12 | Independent security review and QA of Phase 3; staging security scan | security-reviewer, qa | in progress | Security review (0 Critical, 0 High, 8 Medium, 12 Low) and browser QA done; all Medium findings and all QA defects fixed. The fixes have not been re-reviewed or re-tested in a browser by an independent pass. Staging scan waits for a staging site |
 
+# Client features, phase 2 progress
+
+AI foundation, the Writing section and GD brainstorming. Rules: [CLIENT_FEATURES_RULES.md](CLIENT_FEATURES_RULES.md). Choices: decision 37. Branch `client-features`.
+
+| # | Task | Status | Notes |
+| --- | --- | --- | --- |
+| 1 | Embeddings behind one interface, with a stand-in for tests | done | Gemini over httpx, 768 wide; off unless `EMBEDDING_PROVIDER=gemini` |
+| 2 | Chunk store, indexing outbox with retries, one retrieval function | done | Migration 701; `app/core/indexer.py`, `chunking.py` |
+| 3 | Grounded generation, redaction before every call, limits, call log | done | `app/core/grounded.py`; limits in Settings |
+| 4 | AI health panel | done | `/admin/ai`: queue, failures with retry, today's use against the caps |
+| 5 | Evaluation set and script | done | `evals/ai_fixture.json`, `scripts/eval_ai.py`, `tests/test_ai_eval.py`. With the stand-ins: recall at 5 is 1.0, schema-valid share 1.0 |
+| 6 | Picture uploads for prompts | done | Migration 702; JPEG, PNG, WebP from the bytes, 1 MB, staff only |
+| 7 | Writing: Essay, Story, timed PPDT, AI review, one revision, My writing | done | Migration 703; `writing`, `staff_writing` |
+| 8 | GD brainstorming and My GD notes | done | Migration 704; `gd` |
+| 9 | Student and staff screens, navigation, settings, audit labels | done | `/writing`, `/writing/[id]`, `/gd`, `/gd/[id]`; `/admin/writing`, `/admin/ai` |
+| 10 | Demo data | done | `content/demo/writing.json` |
+| 11 | Checks and review | done | See below |
+
+**Features and their default modes.** Writing section, PPDT and GD brainstorming: enrolled students.
+
+**Tests.** API: 1,340 before, 1,414 after. Web unit: 1,692 before, 1,742 after. End-to-end smoke: 29 before, 38 after.
+
+**JavaScript on each new student page** (gzip of the built files a first load requests, against the 170 kB budget; Brotli in brackets):
+
+| Page | Size |
+| --- | --- |
+| `/writing` | 166.3 kB (143.1) |
+| `/writing/[id]` | 168.1 kB (144.6) |
+| `/gd` | 169.0 kB (145.5) |
+| `/gd/[id]` | 169.5 kB (145.9) |
+
+All are inside the budget, the GD pages by about 1 kB. The editor and the PPDT flow load only when an attempt is open.
+
+**Not verified:** Gemini embeddings and Groq reviews against the real services (no keys were used; tests use stand-ins); picture upload against real Cloudflare R2; the migrations on a hosted database.
+
+**To do by hand:** apply migrations `20261230000701` to `…704` to the hosted database; set `GROQ_API_KEY`; optionally `EMBEDDING_PROVIDER=gemini` with `GEMINI_API_KEY`; set `INDEXER_WORKER_KEY` and store its hash ([DEPLOYMENT.md](DEPLOYMENT.md)); attach a picture to the demo PPDT prompt and publish it.
+
 # Client features, phase 1 progress
 
 Content sections, their staff screens and the vocabulary games. No AI. Rules: [CLIENT_FEATURES_RULES.md](CLIENT_FEATURES_RULES.md). Choices: decision 36. Branch `client-features`.

@@ -211,3 +211,19 @@ The brief is `docs/CLIENT_FEATURES_RULES.md`. Where it was silent, the choice th
 - **Trainer screens.** The admin-page guard test lists which areas admit trainers; the five weekly-content areas were added to that list. The test still fails for any other page that admits a trainer.
 
 Not done in this phase, by design: the Writing section and GD brainstorming with AI review (phase 2), internships and jobs (phase 3).
+
+**37. Client features, phase 2: what was chosen where the brief left room (28 Dec 2026).**
+
+- **Embeddings have their own switch, off by default.** `EMBEDDING_PROVIDER=gemini` with `GEMINI_API_KEY` turns them on. Off, retrieval uses full-text search alone and every feature still works. Moving generation or embeddings to a paid plan is a change of environment values and of the limits in Settings.
+- **The vector column is 768 wide.** A model of another width needs a migration; a new model or version of the same width re-indexes in the background and search switches when the new set is complete.
+- **Free-plan limits.** 2 writing reviews and 6 GD replies a day for each student; 30 of each a day for the academy; 2 GD sessions a week. All are settings. They follow the capacity in decision 32.
+- **Only staff-written text is indexed.** Student writing is stored as written, for its owner only, and redacted only in the copy sent to a provider.
+- **Prompt pictures are sent by the API, not by a redirect to storage.** The Content Security Policy allows images from the site itself only, and a storage address would have gone on working after the PPDT viewing time.
+- **PPDT.** It has its own feature row so it can be closed alone, and appears as a tab inside Writing, not in the navigation. A revision is not timed and does not show the picture again. If the connection fails after the picture is released, the attempt is spent.
+- **Prompts with attempts** cannot be deleted or change kind.
+- **GD brainstorming lists every published topic**, through a function that checks the feature, without widening the table policy from phase 1. A turn whose review fails is not kept and uses no allowance. A session never reviewed is cleared when the next one starts. If a topic is deleted, its sessions close and the notes stay.
+- **Idempotency.** Starting a GD session and adding a turn require an `Idempotency-Key`. A writing review needs none: it is stored once for each submission.
+- **Token counts in the call log are estimates** where the provider reports none.
+- **The gateway waits 25 seconds** for a writing review or a GD reply, as it does for AI practice.
+- **The CI database image is `pgvector/pgvector`** in place of plain Postgres, chosen by the owner.
+- **Existing tests changed** only where the phase adds rows they list: the pinned settings and the seed's table lists.

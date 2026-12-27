@@ -114,6 +114,15 @@ Client features, phase 1 (`20261229000601` to `…607`):
 | `…608_client_feature_fixes.sql` | fixes from the security review: first name and initial on the Fun Fact table, every use of a word blanked, no key for a withdrawn set, GD topics readable only while on a live board |
 | `…607_fun_fact.sql` | `game_rounds`, `game_round_items` (the round's key: no policy, no grant), and the functions that deal, score and summarise a round, with the daily cap, points, streak and weekly top ten |
 
+Client features, phase 2 (`20261230000701` to `…704`):
+
+| File | Contents |
+| --- | --- |
+| `…701_ai_foundation.sql` | the `vector` extension; `ai_chunks` (768-wide vectors with an HNSW cosine index, a full-text column, hash, model and version), `ai_index_state`, `ai_index_jobs` (the indexing outbox, filled by triggers on the source tables), the worker functions that claim, plan, store, finish and fail a job, `search_chunks` (filter first, then vector and full-text ranks joined by reciprocal rank fusion, a minimum similarity, full-text alone when there is no vector), per-student and academy-wide AI limits, `ai_call_log` and `ai_health` |
+| `…702_prompt_image_purpose.sql` | the `prompt_image` upload purpose (an enum value needs its own migration) |
+| `…703_writing.sql` | `writing_prompts`, `writing_prompt_notes` (reviewer notes and model answer: staff only), `writing_attempts`, `writing_reviews` (owner only); starting, autosaving, submitting and revising an attempt; the PPDT clock and the one release of its picture; the picture rule in the upload register; counts and averages for staff |
+| `…704_gd_brainstorm.sql` | `gd_sessions`, `gd_turns` (owner only); the weekly session limit, three turns a session, the grounding for a review and its storage |
+
 Every one of these tables has row-level security on, is denied by default, and gives `wingz_api` only the rights its routes use. Tables that only database functions write (attempts, rounds, board parts, questions and keys) are read-only or closed to the API role. `tests/sql/test_client_features_database.py` checks the grants table by table.
 
 Business rules that must hold under concurrency (one quiz attempt, one booking per slot, daily limits, payment idempotency) live in database functions and constraints, not in the API or the browser. The API maps their error codes (`WZxxx`) to responses in `app/core/errors.py`.
@@ -124,6 +133,18 @@ Two things the old app got wrong are fixed in the schema itself:
 - **Courses and topics are data.** They are rows, not a JavaScript file.
 
 Apply migrations with `uv run python -m scripts.migrate apply` from `apps/api`. The script records what it has applied and refuses to touch the live project unless told `--production`.
+
+## AI retrieval and reviews
+
+Text generation stays on the provider chain used by AI practice (decision 32). Phase 2 of the client features adds three things around it.
+
+**Embeddings.** `app/integrations/ai/embeddings.py` has one interface with two implementations: Gemini (`gemini-embedding-001` over httpx, 768 dimensions, a task type for documents and another for queries, vectors scaled to unit length) and a deterministic stand-in used by every test. `EMBEDDING_PROVIDER` chooses; it is `none` by default, and search then matches words only. Nothing else in the code names a provider.
+
+**Indexing.** A change to a source row (a GD topic's notes, a word, a writing prompt's notes) queues a job in `app.ai_index_jobs` in the same transaction. A worker (`app/core/indexer.py`, started with the API when `INDEXER_WORKER_KEY` is set, or run from `/admin/ai`) claims jobs, cuts the text into chunks of 200 to 400 words, and embeds only chunks whose hash, model and version are not already stored. A failed job waits longer after each try and is marked failed after the number of tries in Settings; an admin can send it again. Changing the model or version re-indexes in the background and search switches over only when the new set is complete.
+
+**Grounded generation.** `app/core/grounded.py` is the one path a feature uses: redact the student's text, check the limits in the database, retrieve, build a prompt in which notes and student text are marked as data, call the chain, validate the reply against a schema (one retry), and record the call. `writing_review.py` and `gd_review.py` hold the prompt and the checks for each feature. Each stored review carries the provider, model, prompt version and the ids of the chunks used.
+
+`uv run python -m scripts.eval_ai --fake` measures retrieval (recall at 5) and the share of schema-valid replies on the labelled set in `apps/api/evals/ai_fixture.json`; `tests/test_ai_eval.py` fails if either falls.
 
 ## API layout
 
@@ -138,7 +159,8 @@ apps/api/app
                  quizzes, leaderboard, fees, reviews, library, counselling,
                  companies (guides and question bank), ai_practice,
                  notice_board, practice, cat_corner, mba_corner, movies,
-                 fun_fact, and the admin_* and staff_* files for the screens
+                 fun_fact, writing, gd, admin_ai, and the admin_* and staff_* files
+                 for the screens
                  behind them
 scripts/         migrate, export_openapi, import_question_bank, send_outbox,
                  backup_db, restore_db, migrate_old_data, load_test

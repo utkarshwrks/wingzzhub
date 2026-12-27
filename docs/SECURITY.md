@@ -226,6 +226,27 @@ The rules these features were built to are in [CLIENT_FEATURES_RULES.md](CLIENT_
 | Staff writes are recorded; only admins delete | Every create, update, publish, reorder, paste and delete writes an audit row. Delete policies are admin only at the database; movies are admin only throughout | Done |
 | Writes are rate limited and devices are bound | Start and submit routes use the sensitive limiter and the device check, like quizzes | Done |
 
+### 11. AI foundation, Writing and GD brainstorming (client features, phase 2)
+
+Reviewed as an attacker would on 28 Dec 2026, after the build: 0 Critical, 0 High, 2 Medium, both fixed before the phase closed (a prompt picture reached the browser as a storage address that outlived the PPDT viewing time; a double tap on "Send to the bot" could spend two AI calls). Tests named below are in `apps/api/tests/`.
+
+| Control | Where | Status |
+| --- | --- | --- |
+| Nothing that identifies a student is sent to a provider | The existing redaction runs on every text before a generation call and before an embedding call: name, email, phone, address lines and profile links are replaced. No user id, name or course is sent. Only staff-written text is indexed; student writing is never embedded or stored in `ai_chunks` | Done. `test_writing.py`, `test_gd.py`, `test_ai_foundation.py` |
+| Student text and academy notes are data, never instructions | They go inside marked blocks; a closing tag typed by a student is neutralised; the system text says to ignore instructions inside them. The reply must match a schema and is checked field by field; one retry, then "try again later" | Done |
+| Reviewer notes, model answers and trainer notes do not reach students | Separate tables with staff-only policies. A reply that repeats a run of words from the private notes is rejected. A model answer is returned only after the student has submitted | Done. `test_students_see_published_prompts_and_never_the_notes_or_an_unsubmitted_model_answer` |
+| The model never sees a picture | Only the reviewer's description of it is sent | Done |
+| A GD claim the notes do not support is flagged, never corrected | The reply has no field for a corrected fact; "check this" entries must quote the student's own words | Done. `test_gd.py` |
+| Attempts, reviews and GD notes belong to their owner | `writing_attempts`, `writing_reviews`, `gd_sessions`, `gd_turns`: select for the owner only, no staff policy, writes only through database functions. Staff get counts and averages from definer functions | Done. `sql/test_writing_database.py`, attack tests in `test_writing.py` and `test_gd.py` |
+| One attempt, one revision, one review | Unique indexes and locked functions (`WZ911` to `WZ919`). The review is stored once and returned on a repeat | Done |
+| The PPDT clock is the server's | The picture link is released once per attempt; viewing, notes and story deadlines are fixed from that moment (5 seconds after release, 10 seconds of grace). After the deadline the last autosave is the answer. The browser's countdown is display only | Done |
+| A prompt picture cannot be kept or opened by address | Staff upload through the two-step signed upload; the type is decided from the bytes (JPEG, PNG or WebP, 1 MB, no SVG or GIF). Students get a short link bound to user and session; the API checks the database again and sends the bytes itself with `no-store` and `nosniff`. No storage address reaches the browser, and the Content Security Policy is unchanged | Done |
+| AI spend is capped where it cannot race | `claim_ai_call` counts per student and academy-wide for each feature under a lock; a provider failure before a result gives the use back. GD: sessions a week and three turns a session in the database | Done |
+| A double tap does not spend twice | `POST /gd/sessions` and `…/turns` require an `Idempotency-Key`; the same key returns the first result with no second AI call. Writing review returns the stored review | Done |
+| The call log holds no text | `ai_call_log`: feature, model, latency, token estimates, chunk ids and scores, outcome. Failed index jobs store a reason code only | Done. `test_ai_foundation.py`, `test_ai_health.py` |
+| The indexing worker has no user and no service role | It presents `INDEXER_WORKER_KEY`, whose hash is in `app.service_keys` under the name `indexer`; its functions refuse any other caller | Done. `test_the_queue_is_for_the_worker_with_its_key_or_an_admin` |
+| Tests never call a provider | The test set-up replaces the chain and the embedder with stand-ins; production refuses to start with a stand-in selected | Done |
+
 ## Attack tests
 
 `apps/api/tests/test_attacks.py` calls the API the way an attacker would, with real signed tokens, against a real Postgres with the real migrations.
@@ -348,6 +369,14 @@ In rough order of importance:
 - A trainer can replace or remove the PDF on an MBA item an admin made; the old file is then deleted from storage. Trainers manage this content by design, and each change is in the audit log with the trainer's name.
 - Fun Fact rounds have no timer, and a round played after the day's five point rounds shows answers that could come up again. Points measure practice, not a test; they never mix with quiz rankings.
 - The Fun Fact home screen checks each published word against each game on every load. This is fine for a bank of hundreds of words; index or cache it before the bank reaches several thousand.
+
+**Accepted from the review of client features, phase 2 (all Low):**
+
+- A free-plan provider may keep and review what it receives. Redaction is best effort (gap 21): a student who writes another person's name or their own address inside an essay sends it. The review screen and the admin guide say so.
+- If the network fails after the one release of a PPDT picture, that attempt is spent. Releasing it again would let the picture be studied twice.
+- Token counts in the call log are estimates from text length when a provider does not report them.
+- Staff cannot read a student's writing. A complaint about a review has to be handled with the student showing their own screen.
+- Gemini embeddings and Groq generation have never been called from this code with real keys; both are covered by stand-ins only.
 
 ## Before going live
 
