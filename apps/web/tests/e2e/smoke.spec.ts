@@ -97,7 +97,9 @@ for (const path of [
 ]) {
   test(`${path} sends a signed-out visitor to sign in`, async ({ page }) => {
     await page.goto(path);
-    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
+    // The sign-in page is told the path to come back to, without the filters.
+    const back = encodeURIComponent(path.split("?")[0] ?? path);
+    await expect(page).toHaveURL(new RegExp(`/login\\?next=${back}$`));
     await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
   });
 }
