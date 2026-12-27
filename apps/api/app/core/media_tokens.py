@@ -19,7 +19,7 @@ from uuid import UUID
 
 # What a token opens. A token issued for one purpose is refused at the other's
 # door, whatever id it carries.
-MediaPurpose = Literal["lesson", "submission", "mba"]
+MediaPurpose = Literal["lesson", "submission", "mba", "writing"]
 
 
 class MediaTokenError(Exception):

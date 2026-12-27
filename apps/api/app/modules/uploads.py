@@ -66,7 +66,7 @@ SNIFF_HEAD_BYTES = 512
 SNIFF_TAIL_BYTES = 64 * 1024
 MAX_ZIP_DIRECTORY_BYTES = 4 * MIB
 
-Purpose = Literal["lesson_asset", "resume", "mba_document"]
+Purpose = Literal["lesson_asset", "resume", "mba_document", "prompt_image"]
 FileKind = Literal["video", "audio", "pdf", "file"]
 UploadStatusName = Literal["initiated", "completed", "attached", "discarded", "deleted"]
 
@@ -251,6 +251,8 @@ def sniff_content_types(  # noqa: PLR0911, PLR0912
         return _M4A if brand in (b"M4A ", b"M4B ", b"M4P ") else _MP4
     if head.startswith(b"\x1a\x45\xdf\xa3"):
         return ("video/webm", "audio/webm") if b"webm" in head[:64] else ("video/x-matroska",)
+    if head.startswith(b"RIFF") and head[8:12] == b"WEBP":
+        return ("image/webp",)
     if head.startswith(b"RIFF") and head[8:12] == b"WAVE":
         return ("audio/wav", "audio/x-wav")
     if head.startswith(b"OggS"):
@@ -484,7 +486,7 @@ async def _reject(
     response_model=UploadStarted,
     status_code=201,
     responses=error_responses(401, 403, 404, 422, 429, 503),
-    summary="Start an upload (lesson files, MBA corner PDFs, or your own resume)",
+    summary="Start an upload (lesson files, MBA corner PDFs, prompt pictures, or your own resume)",
 )
 async def start_upload(body: StartUpload, request: Request, ctx: CtxDep) -> UploadStarted:
     """Registers the file and opens a multipart upload in storage.
@@ -495,7 +497,10 @@ async def start_upload(body: StartUpload, request: Request, ctx: CtxDep) -> Uplo
     if body.purpose == "lesson_asset" and ctx.principal.role != "admin":
         log_denied(request, "role_required", ctx.principal.user_id)
         raise forbidden()
-    if body.purpose == "mba_document" and ctx.principal.role not in ("admin", "trainer"):
+    if body.purpose in ("mba_document", "prompt_image") and ctx.principal.role not in (
+        "admin",
+        "trainer",
+    ):
         log_denied(request, "role_required", ctx.principal.user_id)
         raise forbidden()
     if ctx.principal.role != "admin":
