@@ -232,7 +232,7 @@ Reviewed as an attacker would on 28 Dec 2026, after the build: 0 Critical, 0 Hig
 
 | Control | Where | Status |
 | --- | --- | --- |
-| Nothing that identifies a student is sent to a provider | The existing redaction runs on every text before a generation call and before an embedding call: name, email, phone, address lines and profile links are replaced. No user id, name or course is sent. Only staff-written text is indexed; student writing is never embedded or stored in `ai_chunks` | Done. `test_writing.py`, `test_gd.py`, `test_ai_foundation.py` |
+| Nothing that identifies a student is sent to a provider | The existing redaction runs on every text before a generation call and before an embedding call: the student's own name, email addresses, phone numbers, links and long numbers are replaced (other names and street addresses are not recognised, gap 21). No user id, name or course is sent. Only staff-written text is indexed; student writing is never embedded or stored in `ai_chunks` | Done. `test_writing.py`, `test_gd.py`, `test_ai_foundation.py` |
 | Student text and academy notes are data, never instructions | They go inside marked blocks; a closing tag typed by a student is neutralised; the system text says to ignore instructions inside them. The reply must match a schema and is checked field by field; one retry, then "try again later" | Done |
 | Reviewer notes, model answers and trainer notes do not reach students | Separate tables with staff-only policies. A reply that repeats a run of words from the private notes is rejected. A model answer is returned only after the student has submitted | Done. `test_students_see_published_prompts_and_never_the_notes_or_an_unsubmitted_model_answer` |
 | The model never sees a picture | Only the reviewer's description of it is sent | Done |
@@ -246,6 +246,36 @@ Reviewed as an attacker would on 28 Dec 2026, after the build: 0 Critical, 0 Hig
 | The call log holds no text | `ai_call_log`: feature, model, latency, token estimates, chunk ids and scores, outcome. Failed index jobs store a reason code only | Done. `test_ai_foundation.py`, `test_ai_health.py` |
 | The indexing worker has no user and no service role | It presents `INDEXER_WORKER_KEY`, whose hash is in `app.service_keys` under the name `indexer`; its functions refuse any other caller | Done. `test_the_queue_is_for_the_worker_with_its_key_or_an_admin` |
 | Tests never call a provider | The test set-up replaces the chain and the embedder with stand-ins; production refuses to start with a stand-in selected | Done |
+
+### 12. Internships and jobs (client features, phase 3)
+
+Reviewed on 28 Dec 2026 by a reviewer who did not write the code, read-only, against this document: 0 Critical, 0 High, 2 Medium, 5 Low. Both Medium findings and all five Low findings were fixed with regression tests before the phase closed:
+
+- **Medium: a reply that failed its checks did not count towards the daily limit.** A student could paste text with nothing in it, ask for a draft again and again, and each time spend two provider requests from the academy's shared budget while their own count stayed at zero. A reply the provider did send now counts for the draft and the explanation, whether or not it could be used. `test_profile_drafts_are_limited_per_day_and_only_an_unanswered_call_is_free`.
+- **Medium: the limit of 8 resume readings a day could be reset.** It counted rows that the same request, or deleting the profile, had just removed. A replaced or removed reading is now emptied and kept for the day (migration 803). `test_resume_readings_are_limited_per_day_whatever_is_replaced_or_deleted`.
+- Low, fixed: a DOCX could hide a document type declaration from a byte search by using UTF-16 (the XML parser now refuses it); the resume reader inherited the API's environment (it now gets none, and an empty directory); an explanation could carry a phone number a listing asked the model to pass on (numbers are removed); the evaluation scripts trusted the `ENVIRONMENT` label to stay off the live project (they now use the same project check as `scripts.migrate`); the wording about redaction said more than the code does (corrected here and in the code).
+
+Tests named below are in `apps/api/tests/`.
+
+| Control | Where | Status |
+| --- | --- | --- |
+| The API calls only hosts on a fixed list | `app/core/outbound.py`: the job sources and the AI providers. https only, no port, no user in the address, no redirects, no proxy from the environment. The Himalayas adapter builds every address from its own constant and from an id matched against `[a-z0-9-]`. No address from a listing or a student is ever fetched; apply and listing links are stored and shown, never opened by the server | Done. `test_a_call_to_any_other_host_is_refused_before_it_is_sent`, `test_every_outbound_host_is_on_the_list` |
+| Nothing is scraped | Listings come from one official API and from staff. LinkedIn and Indeed are two plain links built in the browser from the student's own target role and place | Done |
+| Source data is untrusted | HTML is converted to plain text on the server and never stored or rendered. Every record is checked twice: by the adapter and by the database function, which rejects a row with a link that is not https, an unknown type or level, or text out of bounds. Timeouts, retries with a wait, `Retry-After` obeyed, a response size cap, a page budget | Done. `test_source_html_becomes_plain_text_and_nothing_else`, `test_a_malformed_job_is_rejected`, `test_the_database_rejects_what_is_malformed` |
+| A listing cannot instruct the model | Listing text goes inside a marked block with angle brackets replaced; the reply is schema-checked, plain text, with links, emails and numbers removed, and refused if it repeats the system text | Done. `test_instructions_hidden_in_a_listing_change_nothing`, `test_the_explanation_is_grounded_cached_and_limited` |
+| A resume file is never run or rendered | Type decided from the bytes by the existing upload rules (PDF or DOCX, 5 MB). Text is read in a child process with no environment, an empty directory, 10 pages, 30 seconds, a CPU and memory cap on Linux and 30,000 characters. DOCX is read with the standard library and a parser that refuses document types and entities | Done. `test_resume_text.py` |
+| Only the profile summary is embedded | The vector is made from the profile fields. The resume text is held only until the draft exists, is not readable through the API role (no column grant), and is cleared after a day if nobody comes back | Done. `test_pasted_resume_text_becomes_a_draft_without_sending_identity`, `test_an_uploaded_resume_is_read_in_the_background` |
+| Identity is removed before a provider call | The existing redaction: email addresses, phone numbers, links, long numbers and the student's own name. No user id is sent. Other names and a street address are not recognised (gap 21) | Done, with that limit |
+| Profile, vector, matches and explanations are the owner's alone | `career_profiles`, `career_extractions`, `job_matches`, `job_explanations`: select for the owner, no staff policy, writes through functions that take no user id. The profile's chunk has visibility `owner`. Staff see two counts | Done. `test_the_database_keeps_profiles_private_and_listings_behind_the_feature`, `test_the_worker_alone_reads_files_and_cannot_see_a_profile` |
+| Students reach listings only through the feature | No student policy on `app.jobs`; `my_opportunities` and `my_opportunity` check `feature_allowed('opportunities')` and that the listing is live on every read. A closed, hidden, expired or duplicate listing is gone at once | Done. `test_a_listing_is_live_only_while_every_condition_holds` |
+| Matching cannot be made to spend | It is a database function and calls no model. Explanations and drafts go through `claim_ai_call`; a reply that fails its checks still counts; an explanation is stored once per listing and profile version | Done |
+| Deleting is complete and always possible | `DELETE /opportunities/profile` needs only a signed-in, unblocked account. It removes the profile, its vector, matches, explanations and resume text | Done. `test_deleting_the_profile_removes_everything_made_from_the_resume` |
+| The platform never applies and never shares a resume | Apply is a link in a new tab with `noopener noreferrer`; the https link is validated on the server and again in the browser and used unchanged. An academy opening may use a checked `mailto:` | Done |
+| Staff and admin rights | Trainers write academy openings only (row-level security and column grants hold them to `source = 'academy'`). Hiding, syncing, switching a source and deleting are admin-only in the route and in the database. Every write is in the audit log | Done. `test_who_may_do_what_with_openings`, `test_the_admin_routes_are_for_admins` |
+| The sync and the reader have no user and no service role | They present `JOBS_WORKER_KEY`, whose hash is in `app.service_keys` under the name `jobs`; their functions refuse any other caller except an admin | Done. `test_only_the_worker_or_an_admin_can_sync` |
+| No invented listing reaches the app | Nothing is seeded; `seed_demo lint` refuses a demo file with a listing; the evaluation and load fixtures run in transactions that are rolled back or in a throwaway database | Done. `test_seed_demo.py` |
+
+**Every route and table of the three phases was checked again** (28 Dec 2026): 103 routes. Every `/admin/*` route requires the admin role and every `/staff/*` route the staff role. Every other route requires a signed-in user and its feature, except four that are gated another way on purpose: deleting one's career profile (above), starting and submitting a practice set (the set's own section is checked), and the prompt picture (a signed link plus a database check). `test_every_route_except_health_requires_authentication` and `test_every_table_has_row_level_security` cover the rest mechanically.
 
 ## Attack tests
 
@@ -282,6 +312,14 @@ Reviewed as an attacker would on 28 Dec 2026, after the build: 0 Critical, 0 Hig
 | Asking the dashboard about another student (`?user_id=`, a path id, a body, a header) | `test_there_is_no_way_to_ask_about_someone_else` | 422 / 404 / 405 / ignored |
 | Reusing a token after sign-out or a block, once the API has already verified it | `test_a_token_is_verified_once_and_the_account_is_still_checked_every_time` | 401 / 403 |
 | Leaving a setting on a pooled connection for the next caller | `test_a_commit_carries_the_reset_and_nothing_survives_it`, `test_the_callers_identity_never_reaches_the_next_request` | Cleared |
+| Making the API fetch an address of the attacker's choosing | `test_a_call_to_any_other_host_is_refused_before_it_is_sent` | Refused before it is sent |
+| Reading another student's career profile, matches or explanation | `test_feature_enrolment_account_state_and_ownership_are_enforced`, `test_the_database_keeps_profiles_private_and_listings_behind_the_feature` | Nothing returned / 404 |
+| Opportunities signed out, with the feature off, not enrolled, or blocked | `test_feature_enrolment_account_state_and_ownership_are_enforced` | 401 / 403 |
+| Draining the AI budget with text written to fail | `test_profile_drafts_are_limited_per_day_and_only_an_unanswered_call_is_free` | 429 after the daily limit |
+| Resetting the daily resume-reading limit by replacing or deleting | `test_resume_readings_are_limited_per_day_whatever_is_replaced_or_deleted` | 429 |
+| Instructions hidden in a job listing | `test_instructions_hidden_in_a_listing_change_nothing` | Ignored or refused |
+| An entity bomb in a DOCX, in any encoding | `test_a_declaration_is_refused_in_any_encoding` | Refused before parsing |
+| A trainer hiding listings, syncing or switching a source | `test_the_admin_routes_are_for_admins` | 403 |
 
 Totals at the time of writing: API 1126 tests, web 1106 unit tests, 9 end-to-end checks.
 
@@ -318,7 +356,7 @@ In addition, these were run by hand against the development Supabase project. A 
 | A07 Identification and authentication failures | **Mostly addressed** | Verified tokens, immediate revocation, rate limits, forced password change, 10-character minimum. CAPTCHA and leaked-password checks need switching on. No two-factor sign-in for admins yet |
 | A08 Software and data integrity | **Addressed** | Locked dependencies; CI runs with read-only permissions; migrations are versioned and recorded |
 | A09 Logging and monitoring failures | **Partly addressed** | Audit log, access log, denied-request logs and flags exist. Nobody is alerted yet: there is no notification when a flag is raised, and the review screen is Phase 2 |
-| A10 Server-side request forgery | **Not applicable so far** | The API fetches no user-supplied URLs. Lesson links are stored and shown, not fetched; they must be https |
+| A10 Server-side request forgery | **Addressed** | The API fetches no address supplied by a user or by job data. Its only outbound calls of its own choosing (job sources, AI providers) go through an allow-list of hosts with no redirects (section 12). Lesson, apply and listing links are stored and shown, not fetched; they must be https |
 
 ## OWASP API Security Top 10 (2023)
 
@@ -330,10 +368,10 @@ In addition, these were run by hand against the development Supabase project. A 
 | API4 Unrestricted resource consumption | **Addressed, tested** | Rate limits, 1 MB request limit, page size capped at 100, query timeouts. Limits are per instance |
 | API5 Broken function level authorization | **Addressed, tested** | `AdminDep` on every admin route; test walks all routes |
 | API6 Unrestricted access to sensitive business flows | **Partly addressed** | Sign-up is rate limited; CAPTCHA is ready but off. Device limit and access flags cover content scraping |
-| API7 Server-side request forgery | **Not applicable so far** | As A10 |
+| API7 Server-side request forgery | **Addressed** | As A10 |
 | API8 Security misconfiguration | **Mostly addressed** | As A05. CORS restricted; docs off in production |
 | API9 Improper inventory management | **Addressed** | One versioned API (`/api/v1`); `openapi.json` is generated and checked in CI; the old Supabase edge function and direct table access are not part of the new system |
-| API10 Unsafe consumption of APIs | **Addressed** | The only upstream APIs are Supabase Auth and R2, called with fixed URLs, timeouts, and errors mapped to generic messages |
+| API10 Unsafe consumption of APIs | **Addressed** | Upstream APIs are Supabase Auth, R2, the AI providers and the Himalayas jobs API, called with fixed hosts, timeouts and errors mapped to short reasons. What the jobs API returns is treated as untrusted: converted to plain text, validated twice, size-capped, and never rendered as HTML or followed as a link by the server (section 12) |
 
 ## Known gaps
 
@@ -377,6 +415,18 @@ In rough order of importance:
 - Token counts in the call log are estimates from text length when a provider does not report them.
 - Staff cannot read a student's writing. A complaint about a review has to be handled with the student showing their own screen.
 - Gemini embeddings and Groq generation have never been called from this code with real keys; both are covered by stand-ins only.
+
+**Accepted from the review of client features, phase 3 (all Low or informational):**
+
+- **The Himalayas API has never been called from this code over the real network.** The adapter follows their published documentation as read on 28 Dec 2026 and is tested against scripted responses. Run one sync on staging and read the counts before relying on it. Their terms must be checked by the owner.
+- **The similarity bands for High, Medium and Low have not been measured with a real embedding model.** Until `scripts.eval_jobs` is run with one and its three values are entered in Settings, strength rests mainly on shared skills.
+- **`pypdf` parses a file a student controls.** It is pure Python and runs in a child process with no environment and hard limits, so a fault ends that process. The memory cap applies on Linux only; elsewhere the 30 second limit is the backstop.
+- **A failed draft costs the student one of two daily uses** when the provider answered with something unusable. This is the price of the first Medium fix above; an admin can raise the limit in Settings. Writing and GD reviews keep their earlier rule (a failed review uses nothing), because their prompts are written by staff and a student cannot make every reply fail as cheaply; if abuse appears there, the same switch exists in `grounded.generate`.
+- Redaction is best effort (gap 21): a resume under another spelling of the student's name, a parent's name or a street address reaches the provider. The draft screen says the text is sent to an AI service.
+- In the database, `tidy_jobs` and `mark_job_duplicates` accept any staff member, and `jobs_admin_overview` returns sync history to a trainer who could call it. No route gives a trainer either; tidying only applies the closing rules.
+- A sync that runs longer than ten minutes can overlap the next one. The unique key on (source, external id) makes that harmless.
+- `POST /staff/opportunities/openings` takes no `Idempotency-Key`. A double tap makes two drafts; students see one, because duplicates are folded.
+- A listing's text is the source's. A dishonest listing on a real jobs board would be shown as it is; admins can hide any listing, and it stays hidden through later syncs.
 
 ## Before going live
 
