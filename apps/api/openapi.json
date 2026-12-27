@@ -1073,6 +1073,101 @@
         "title": "AdminMoviePage",
         "type": "object"
       },
+      "AiHealth": {
+        "properties": {
+          "calls_24h": {
+            "items": {
+              "$ref": "#/components/schemas/CallOutcome"
+            },
+            "title": "Calls 24H",
+            "type": "array"
+          },
+          "chunks": {
+            "$ref": "#/components/schemas/ChunkCounts"
+          },
+          "embedding": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmbeddingState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "embedding_provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedding Provider"
+          },
+          "failed_jobs": {
+            "items": {
+              "$ref": "#/components/schemas/FailedJob"
+            },
+            "title": "Failed Jobs",
+            "type": "array"
+          },
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderUsage"
+            },
+            "title": "Providers",
+            "type": "array"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/QueueCounts"
+          },
+          "text_configured": {
+            "title": "Text Configured",
+            "type": "boolean"
+          },
+          "text_providers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Text Providers",
+            "type": "array"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/FeatureUsage"
+            },
+            "title": "Usage",
+            "type": "array"
+          },
+          "worker_configured": {
+            "title": "Worker Configured",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "today",
+          "text_configured",
+          "text_providers",
+          "embedding_provider",
+          "worker_configured",
+          "embedding",
+          "chunks",
+          "queue",
+          "failed_jobs",
+          "usage",
+          "providers",
+          "calls_24h"
+        ],
+        "title": "AiHealth",
+        "type": "object"
+      },
       "AiLimits": {
         "properties": {
           "answer_max_chars": {
@@ -2391,6 +2486,34 @@
         "title": "BulkPasteOut",
         "type": "object"
       },
+      "CallOutcome": {
+        "properties": {
+          "average_ms": {
+            "title": "Average Ms",
+            "type": "integer"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "feature": {
+            "title": "Feature",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature",
+          "outcome",
+          "calls",
+          "average_ms"
+        ],
+        "title": "CallOutcome",
+        "type": "object"
+      },
       "CancelBooking": {
         "additionalProperties": false,
         "properties": {
@@ -2785,6 +2908,29 @@
           "code"
         ],
         "title": "CheckCode",
+        "type": "object"
+      },
+      "ChunkCounts": {
+        "properties": {
+          "sources": {
+            "title": "Sources",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "with_vector": {
+            "title": "With Vector",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "with_vector",
+          "sources"
+        ],
+        "title": "ChunkCounts",
         "type": "object"
       },
       "CleanupResult": {
@@ -4469,6 +4615,39 @@
         "title": "Done",
         "type": "object"
       },
+      "EmbeddingState": {
+        "properties": {
+          "active_model": {
+            "title": "Active Model",
+            "type": "string"
+          },
+          "active_version": {
+            "title": "Active Version",
+            "type": "integer"
+          },
+          "moving": {
+            "title": "Moving",
+            "type": "boolean"
+          },
+          "target_model": {
+            "title": "Target Model",
+            "type": "string"
+          },
+          "target_version": {
+            "title": "Target Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "active_model",
+          "active_version",
+          "target_model",
+          "target_version",
+          "moving"
+        ],
+        "title": "EmbeddingState",
+        "type": "object"
+      },
       "EnrollUser": {
         "additionalProperties": false,
         "properties": {
@@ -4976,6 +5155,54 @@
         "title": "ExtemporeStarted",
         "type": "object"
       },
+      "FailedJob": {
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source_type",
+          "source_id",
+          "attempts",
+          "last_error",
+          "updated_at"
+        ],
+        "title": "FailedJob",
+        "type": "object"
+      },
       "FeatureSetting": {
         "properties": {
           "course_ids": {
@@ -5052,6 +5279,39 @@
           "allowed"
         ],
         "title": "FeatureState",
+        "type": "object"
+      },
+      "FeatureUsage": {
+        "properties": {
+          "cap": {
+            "title": "Cap",
+            "type": "integer"
+          },
+          "feature": {
+            "enum": [
+              "writing_review",
+              "gd_review",
+              "embedding"
+            ],
+            "title": "Feature",
+            "type": "string"
+          },
+          "per_student": {
+            "title": "Per Student",
+            "type": "integer"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "feature",
+          "used",
+          "cap",
+          "per_student"
+        ],
+        "title": "FeatureUsage",
         "type": "object"
       },
       "FeePage": {
@@ -9186,6 +9446,29 @@
         "title": "Progress",
         "type": "object"
       },
+      "ProviderUsage": {
+        "properties": {
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "requests": {
+            "title": "Requests",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "provider",
+          "model",
+          "requests"
+        ],
+        "title": "ProviderUsage",
+        "type": "object"
+      },
       "Publish": {
         "additionalProperties": false,
         "properties": {
@@ -9759,6 +10042,42 @@
           "revealed"
         ],
         "title": "QuestionProgress",
+        "type": "object"
+      },
+      "QueueCounts": {
+        "properties": {
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "oldest_pending_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oldest Pending At"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "running": {
+            "title": "Running",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "pending",
+          "running",
+          "failed",
+          "oldest_pending_at"
+        ],
+        "title": "QueueCounts",
         "type": "object"
       },
       "QueueItem": {
@@ -12064,6 +12383,63 @@
           "name"
         ],
         "title": "RoundSection",
+        "type": "object"
+      },
+      "RunIndex": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "default": 10,
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "title": "RunIndex",
+        "type": "object"
+      },
+      "RunIndexResult": {
+        "properties": {
+          "claimed": {
+            "title": "Claimed",
+            "type": "integer"
+          },
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "embedded": {
+            "title": "Embedded",
+            "type": "integer"
+          },
+          "embeddings_on": {
+            "title": "Embeddings On",
+            "type": "boolean"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "integer"
+          },
+          "removed": {
+            "title": "Removed",
+            "type": "integer"
+          },
+          "retried": {
+            "title": "Retried",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "claimed",
+          "done",
+          "removed",
+          "retried",
+          "failed",
+          "embedded",
+          "embeddings_on"
+        ],
+        "title": "RunIndexResult",
         "type": "object"
       },
       "SaveAnswer": {
@@ -18337,6 +18713,218 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/ai/health": {
+      "get": {
+        "operationId": "ai_health",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiHealth"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "The search index, failures and today's AI usage",
+        "tags": [
+          "Admin: AI health"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/index-jobs/{job_id}/retry": {
+      "post": {
+        "description": "Errors: 404 `not_found` (no such failed item).",
+        "operationId": "retry_index_job",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Try a failed index item again",
+        "tags": [
+          "Admin: AI health"
+        ]
+      }
+    },
+    "/api/v1/admin/ai/index/run": {
+      "post": {
+        "description": "Indexes up to `limit` due items and answers with numbers only.\n\nThe work runs in its own short transactions (not this request's), so what\nwas indexed stays indexed whatever happens afterwards.",
+        "operationId": "run_index",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RunIndex"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunIndexResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Work the search index queue now",
+        "tags": [
+          "Admin: AI health"
+        ]
+      }
+    },
     "/api/v1/admin/audit": {
       "get": {
         "description": "Paged by position, not by offset, so pages stay stable while new entries arrive.",

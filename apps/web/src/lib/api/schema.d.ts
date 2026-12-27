@@ -4,6 +4,66 @@
  */
 
 export interface paths {
+  "/api/v1/admin/ai/health": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The search index, failures and today's AI usage */
+    get: operations["ai_health"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/ai/index-jobs/{job_id}/retry": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Try a failed index item again
+     * @description Errors: 404 `not_found` (no such failed item).
+     */
+    post: operations["retry_index_job"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/ai/index/run": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Work the search index queue now
+     * @description Indexes up to `limit` due items and answers with numbers only.
+     *
+     *     The work runs in its own short transactions (not this request's), so what
+     *     was indexed stays indexed whatever happens afterwards.
+     */
+    post: operations["run_index"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/audit": {
     parameters: {
       query?: never;
@@ -4471,6 +4531,33 @@ export interface components {
       items: components["schemas"]["AdminMovie"][];
       page: components["schemas"]["PageMeta"];
     };
+    /** AiHealth */
+    AiHealth: {
+      /** Calls 24H */
+      calls_24h: components["schemas"]["CallOutcome"][];
+      chunks: components["schemas"]["ChunkCounts"];
+      embedding: components["schemas"]["EmbeddingState"] | null;
+      /** Embedding Provider */
+      embedding_provider: string | null;
+      /** Failed Jobs */
+      failed_jobs: components["schemas"]["FailedJob"][];
+      /** Providers */
+      providers: components["schemas"]["ProviderUsage"][];
+      queue: components["schemas"]["QueueCounts"];
+      /** Text Configured */
+      text_configured: boolean;
+      /** Text Providers */
+      text_providers: string[];
+      /**
+       * Today
+       * Format: date
+       */
+      today: string;
+      /** Usage */
+      usage: components["schemas"]["FeatureUsage"][];
+      /** Worker Configured */
+      worker_configured: boolean;
+    };
     /** AiLimits */
     AiLimits: {
       /** Answer Max Chars */
@@ -4963,6 +5050,17 @@ export interface components {
       /** Valid */
       valid: boolean;
     };
+    /** CallOutcome */
+    CallOutcome: {
+      /** Average Ms */
+      average_ms: number;
+      /** Calls */
+      calls: number;
+      /** Feature */
+      feature: string;
+      /** Outcome */
+      outcome: string;
+    };
     /** CancelBooking */
     CancelBooking: {
       /** Reason */
@@ -5097,6 +5195,15 @@ export interface components {
     CheckCode: {
       /** Code */
       code: string;
+    };
+    /** ChunkCounts */
+    ChunkCounts: {
+      /** Sources */
+      sources: number;
+      /** Total */
+      total: number;
+      /** With Vector */
+      with_vector: number;
     };
     /** CleanupResult */
     CleanupResult: {
@@ -5707,6 +5814,19 @@ export interface components {
        */
       ok: true;
     };
+    /** EmbeddingState */
+    EmbeddingState: {
+      /** Active Model */
+      active_model: string;
+      /** Active Version */
+      active_version: number;
+      /** Moving */
+      moving: boolean;
+      /** Target Model */
+      target_model: string;
+      /** Target Version */
+      target_version: number;
+    };
     /** EnrollUser */
     EnrollUser: {
       /** Enrollments */
@@ -5884,6 +6004,30 @@ export interface components {
       /** Topic */
       topic: string;
     };
+    /** FailedJob */
+    FailedJob: {
+      /** Attempts */
+      attempts: number;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Last Error */
+      last_error: string | null;
+      /**
+       * Source Id
+       * Format: uuid
+       */
+      source_id: string;
+      /** Source Type */
+      source_type: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+    };
     /** FeatureSetting */
     FeatureSetting: {
       /** Course Ids */
@@ -5916,6 +6060,20 @@ export interface components {
       mode: "all_users" | "enrolled" | "courses" | "coming_soon";
       /** Title */
       title: string;
+    };
+    /** FeatureUsage */
+    FeatureUsage: {
+      /** Cap */
+      cap: number;
+      /**
+       * Feature
+       * @enum {string}
+       */
+      feature: "writing_review" | "gd_review" | "embedding";
+      /** Per Student */
+      per_student: number;
+      /** Used */
+      used: number;
     };
     /** FeePage */
     FeePage: {
@@ -7487,6 +7645,15 @@ export interface components {
       /** Total Lessons */
       total_lessons: number;
     };
+    /** ProviderUsage */
+    ProviderUsage: {
+      /** Model */
+      model: string;
+      /** Provider */
+      provider: string;
+      /** Requests */
+      requests: number;
+    };
     /** Publish */
     Publish: {
       /** Is Published */
@@ -7683,6 +7850,17 @@ export interface components {
       question_id: string;
       /** Revealed */
       revealed: boolean;
+    };
+    /** QueueCounts */
+    QueueCounts: {
+      /** Failed */
+      failed: number;
+      /** Oldest Pending At */
+      oldest_pending_at: string | null;
+      /** Pending */
+      pending: number;
+      /** Running */
+      running: number;
     };
     /** QueueItem */
     QueueItem: {
@@ -8506,6 +8684,31 @@ export interface components {
       name: string;
       /** Questions */
       questions?: number | null;
+    };
+    /** RunIndex */
+    RunIndex: {
+      /**
+       * Limit
+       * @default 10
+       */
+      limit: number;
+    };
+    /** RunIndexResult */
+    RunIndexResult: {
+      /** Claimed */
+      claimed: number;
+      /** Done */
+      done: number;
+      /** Embedded */
+      embedded: number;
+      /** Embeddings On */
+      embeddings_on: boolean;
+      /** Failed */
+      failed: number;
+      /** Removed */
+      removed: number;
+      /** Retried */
+      retried: number;
     };
     /** SaveAnswer */
     SaveAnswer: {
@@ -10713,6 +10916,169 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  ai_health: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiHealth"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  retry_index_job: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        job_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Not Found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  run_index: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["RunIndex"] | null;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RunIndexResult"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Unprocessable Entity */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   admin_list_audit_log: {
     parameters: {
       query?: {

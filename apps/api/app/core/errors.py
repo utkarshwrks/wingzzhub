@@ -201,6 +201,12 @@ DATABASE_RULES: dict[str, tuple[int, str, str]] = {
     ),
     "WZ823": (429, "fun_fact_daily_limit", "That is all of today's rounds. Come back tomorrow."),
     "WZ824": (409, "fun_fact_round_closed", "This round was closed. Start a new one."),
+    "WZ901": (429, "ai_daily_limit", "You have used today's AI reviews. Come back tomorrow."),
+    "WZ902": (
+        429,
+        "ai_academy_limit",
+        "The academy's AI reviews for today are used up. Please try again tomorrow.",
+    ),
     "WZ811": (
         409,
         "notice_board_not_ready",
