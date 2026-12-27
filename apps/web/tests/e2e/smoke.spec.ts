@@ -45,6 +45,46 @@ test("protected pages remember where the visitor was going", async ({ page }) =>
   await expect(page).toHaveURL(/\/login\?next=%2Fadmin%2Fstudents$/);
 });
 
+// Nothing in the weekly sections, the corners or their staff screens works signed out.
+for (const path of [
+  "/notice-board",
+  "/notice-board/words",
+  "/notice-board/gd-topics/00000000-0000-4000-8000-000000000000",
+  "/practice/00000000-0000-4000-8000-000000000000",
+  "/cat",
+  "/mba",
+  "/mba/case-studies/00000000-0000-4000-8000-000000000000",
+  "/movies",
+  "/movies/00000000-0000-4000-8000-000000000000",
+  "/fun-fact",
+  "/admin/notice-board",
+  "/admin/practice",
+  "/admin/gd-topics",
+  "/admin/words",
+  "/admin/mba",
+  "/admin/movies",
+]) {
+  test(`${path} sends a signed-out visitor to sign in`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(path)}$`));
+    await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();
+  });
+}
+
+test("the new API routes refuse a caller with no session", async ({ request }) => {
+  for (const path of [
+    "/api/v1/notice-board",
+    "/api/v1/cat",
+    "/api/v1/mba",
+    "/api/v1/movies",
+    "/api/v1/fun-fact",
+    "/api/v1/staff/words",
+    "/api/v1/admin/movies",
+  ]) {
+    expect((await request.get(path)).status(), path).toBe(401);
+  }
+});
+
 test("security headers are set", async ({ request }) => {
   const response = await request.get("/login");
   const headers = response.headers();
