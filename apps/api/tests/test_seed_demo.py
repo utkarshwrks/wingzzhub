@@ -470,6 +470,21 @@ values ('00000000-0000-4000-8000-000000000011', $1, 'scramble', current_date, 1)
 insert into app.game_round_items (round_id, position, word_id, prompt, scrambled, answer)
 values ('00000000-0000-4000-8000-000000000011', 1, '00000000-0000-4000-8000-00000000000d',
         'a QA word', 'drowaq', 'qaword');
+insert into app.writing_prompts (id, kind, title, instructions, is_published)
+values ('00000000-0000-4000-8000-000000000012', 'essay', 'QA essay', 'QA', true);
+insert into app.writing_prompt_notes (prompt_id, reviewer_notes)
+values ('00000000-0000-4000-8000-000000000012', 'QA notes');
+insert into app.writing_attempts
+  (id, prompt_id, user_id, kind, body, status, word_count, submitted_at)
+values ('00000000-0000-4000-8000-000000000013', '00000000-0000-4000-8000-000000000012', $1,
+        'essay', 'QA text', 'submitted', 2, now());
+insert into app.writing_reviews (attempt_id, user_id, review)
+values ('00000000-0000-4000-8000-000000000013', $1, '{}');
+insert into app.gd_sessions (id, user_id, topic_id, topic_title, week_start)
+values ('00000000-0000-4000-8000-000000000014', $1, '00000000-0000-4000-8000-00000000000c',
+        'QA topic', current_date);
+insert into app.gd_turns (session_id, turn_no, user_id, point)
+values ('00000000-0000-4000-8000-000000000014', 1, $1, repeat('QA point of view. ', 4));
 insert into app.ai_chunks (source_type, source_id, chunk_no, visibility, body, content_hash)
 values ('word', '00000000-0000-4000-8000-00000000000d', 0, 'students', 'QA', repeat('a', 64));
 insert into app.ai_index_jobs (source_type, source_id, status)

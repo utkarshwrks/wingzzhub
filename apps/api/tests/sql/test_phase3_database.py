@@ -260,6 +260,8 @@ async def test_settings_are_admin_only_and_range_checked(
         "ai_cap_writing_review_academy": 30,
         "ai_cap_gd_review_student": 6,
         "ai_cap_gd_review_academy": 30,
+        "writing_review_min_words": 20,
+        "gd_sessions_per_week": 2,
     }
 
 
