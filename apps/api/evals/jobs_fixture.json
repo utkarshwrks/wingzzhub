@@ -1,0 +1,456 @@
+{
+ "note": "Invented job families for measuring the matcher. Used only by scripts.eval_jobs and its test, inside a transaction that is rolled back. None of this is ever shown to a student or stored in the app.",
+ "jobs_per_family": 20,
+ "families": [
+  {
+   "key": "data-analyst",
+   "titles": [
+    "Data Analyst",
+    "Junior Data Analyst",
+    "Data Analytics Associate",
+    "Reporting Analyst"
+   ],
+   "core": [
+    "sql",
+    "excel",
+    "python",
+    "tableau",
+    "power bi",
+    "statistics"
+   ],
+   "extra": [
+    "data cleaning",
+    "dashboards",
+    "a/b testing",
+    "pandas"
+   ],
+   "duties": [
+    "Write SQL queries to pull and check data for weekly reports.",
+    "Build dashboards that show sales and retention trends.",
+    "Clean messy spreadsheets and explain what the numbers mean.",
+    "Work with product managers to answer questions with data.",
+    "Check data quality and flag figures that look wrong."
+   ]
+  },
+  {
+   "key": "business-analyst",
+   "titles": [
+    "Business Analyst",
+    "Junior Business Analyst",
+    "Operations Analyst",
+    "Strategy Associate"
+   ],
+   "core": [
+    "excel",
+    "requirements gathering",
+    "process mapping",
+    "powerpoint",
+    "stakeholder management",
+    "sql"
+   ],
+   "extra": [
+    "market sizing",
+    "financial modelling",
+    "jira",
+    "user stories"
+   ],
+   "duties": [
+    "Gather requirements from business teams and write them up clearly.",
+    "Map current processes and suggest where time is lost.",
+    "Prepare slides for leadership reviews.",
+    "Size a market and build a simple business case.",
+    "Track project actions and follow up with owners."
+   ]
+  },
+  {
+   "key": "frontend",
+   "titles": [
+    "Frontend Developer",
+    "React Developer",
+    "UI Engineer",
+    "Web Developer"
+   ],
+   "core": [
+    "javascript",
+    "react",
+    "html",
+    "css",
+    "typescript",
+    "git"
+   ],
+   "extra": [
+    "next.js",
+    "tailwind",
+    "accessibility",
+    "jest"
+   ],
+   "duties": [
+    "Build responsive pages in React and TypeScript.",
+    "Turn designs into accessible, tested components.",
+    "Fix layout bugs across browsers and phones.",
+    "Review pull requests and write unit tests.",
+    "Improve page speed and bundle size."
+   ]
+  },
+  {
+   "key": "backend",
+   "titles": [
+    "Backend Developer",
+    "Python Developer",
+    "API Engineer",
+    "Software Engineer (Backend)"
+   ],
+   "core": [
+    "python",
+    "sql",
+    "rest apis",
+    "postgresql",
+    "git",
+    "docker"
+   ],
+   "extra": [
+    "fastapi",
+    "django",
+    "redis",
+    "linux"
+   ],
+   "duties": [
+    "Design and build REST APIs in Python.",
+    "Write database queries and migrations for PostgreSQL.",
+    "Add tests and fix defects in services.",
+    "Package services in Docker and watch their logs.",
+    "Keep endpoints fast under load."
+   ]
+  },
+  {
+   "key": "digital-marketing",
+   "titles": [
+    "Digital Marketing Executive",
+    "Performance Marketing Associate",
+    "SEO Analyst",
+    "Growth Marketing Associate"
+   ],
+   "core": [
+    "seo",
+    "google analytics",
+    "google ads",
+    "social media",
+    "email marketing",
+    "content calendar"
+   ],
+   "extra": [
+    "meta ads",
+    "keyword research",
+    "canva",
+    "landing pages"
+   ],
+   "duties": [
+    "Plan and run paid campaigns on search and social.",
+    "Do keyword research and improve search rankings.",
+    "Report campaign results from Google Analytics.",
+    "Keep the content calendar and schedule posts.",
+    "Test landing pages and email subject lines."
+   ]
+  },
+  {
+   "key": "content-writing",
+   "titles": [
+    "Content Writer",
+    "Copywriter",
+    "Content Associate",
+    "Editorial Assistant"
+   ],
+   "core": [
+    "copywriting",
+    "editing",
+    "blogging",
+    "research",
+    "seo writing",
+    "proofreading"
+   ],
+   "extra": [
+    "wordpress",
+    "storytelling",
+    "newsletters",
+    "style guides"
+   ],
+   "duties": [
+    "Write blog posts and website copy in a clear voice.",
+    "Edit and proofread articles before they go out.",
+    "Research topics and interview subject experts.",
+    "Write newsletters and product descriptions.",
+    "Follow the style guide and keep to deadlines."
+   ]
+  },
+  {
+   "key": "hr",
+   "titles": [
+    "HR Associate",
+    "Talent Acquisition Associate",
+    "Recruiter",
+    "People Operations Associate"
+   ],
+   "core": [
+    "recruitment",
+    "screening",
+    "onboarding",
+    "hr operations",
+    "interview scheduling",
+    "communication"
+   ],
+   "extra": [
+    "payroll",
+    "employee engagement",
+    "hrms",
+    "sourcing"
+   ],
+   "duties": [
+    "Screen applications and schedule interviews.",
+    "Source candidates on job boards and campus drives.",
+    "Run onboarding for new joiners.",
+    "Keep employee records up to date.",
+    "Plan engagement activities for the team."
+   ]
+  },
+  {
+   "key": "finance",
+   "titles": [
+    "Finance Associate",
+    "Accounts Executive",
+    "Financial Analyst",
+    "Audit Associate"
+   ],
+   "core": [
+    "accounting",
+    "tally",
+    "excel",
+    "gst",
+    "financial statements",
+    "reconciliation"
+   ],
+   "extra": [
+    "budgeting",
+    "taxation",
+    "auditing",
+    "invoicing"
+   ],
+   "duties": [
+    "Post entries and reconcile bank statements.",
+    "Prepare GST returns and invoices.",
+    "Help close the monthly books.",
+    "Build budgets and compare them with actuals.",
+    "Support the statutory audit with schedules."
+   ]
+  },
+  {
+   "key": "sales",
+   "titles": [
+    "Sales Associate",
+    "Business Development Executive",
+    "Inside Sales Representative",
+    "Account Executive"
+   ],
+   "core": [
+    "lead generation",
+    "cold calling",
+    "crm",
+    "negotiation",
+    "communication",
+    "sales pitching"
+   ],
+   "extra": [
+    "salesforce",
+    "b2b sales",
+    "client relationships",
+    "target tracking"
+   ],
+   "duties": [
+    "Call and email prospects to book meetings.",
+    "Pitch the product and handle objections.",
+    "Keep the CRM updated with every conversation.",
+    "Negotiate terms and close deals.",
+    "Meet monthly targets and report the pipeline."
+   ]
+  },
+  {
+   "key": "customer-support",
+   "titles": [
+    "Customer Support Associate",
+    "Customer Success Associate",
+    "Support Executive",
+    "Helpdesk Associate"
+   ],
+   "core": [
+    "customer service",
+    "ticketing",
+    "email support",
+    "communication",
+    "problem solving",
+    "chat support"
+   ],
+   "extra": [
+    "zendesk",
+    "escalation handling",
+    "product knowledge",
+    "typing"
+   ],
+   "duties": [
+    "Answer customer questions by chat and email.",
+    "Log and resolve tickets within the agreed time.",
+    "Escalate technical problems with clear notes.",
+    "Write help articles for common questions.",
+    "Follow up to check the customer is satisfied."
+   ]
+  },
+  {
+   "key": "design",
+   "titles": [
+    "UI/UX Designer",
+    "Product Designer",
+    "Graphic Designer",
+    "Visual Designer"
+   ],
+   "core": [
+    "figma",
+    "wireframing",
+    "prototyping",
+    "user research",
+    "visual design",
+    "typography"
+   ],
+   "extra": [
+    "adobe illustrator",
+    "design systems",
+    "usability testing",
+    "photoshop"
+   ],
+   "duties": [
+    "Design screens and flows in Figma.",
+    "Make wireframes and clickable prototypes.",
+    "Run usability tests and act on what users say.",
+    "Keep the design system consistent.",
+    "Create graphics for campaigns and social posts."
+   ]
+  },
+  {
+   "key": "qa",
+   "titles": [
+    "QA Engineer",
+    "Software Tester",
+    "Test Analyst",
+    "Quality Analyst"
+   ],
+   "core": [
+    "manual testing",
+    "test cases",
+    "bug reporting",
+    "selenium",
+    "regression testing",
+    "api testing"
+   ],
+   "extra": [
+    "postman",
+    "jira",
+    "automation",
+    "test plans"
+   ],
+   "duties": [
+    "Write test cases from the requirements.",
+    "Test web and mobile builds by hand.",
+    "Report defects with clear steps to reproduce.",
+    "Automate regression checks with Selenium.",
+    "Test APIs with Postman."
+   ]
+  },
+  {
+   "key": "data-science",
+   "titles": [
+    "Data Scientist",
+    "Machine Learning Engineer",
+    "ML Associate",
+    "AI Engineer"
+   ],
+   "core": [
+    "python",
+    "machine learning",
+    "statistics",
+    "scikit-learn",
+    "pandas",
+    "sql"
+   ],
+   "extra": [
+    "deep learning",
+    "nlp",
+    "model evaluation",
+    "feature engineering"
+   ],
+   "duties": [
+    "Train and evaluate machine learning models.",
+    "Engineer features from raw data.",
+    "Explain model results to non-technical teams.",
+    "Run experiments and compare metrics.",
+    "Put models behind an API with engineers."
+   ]
+  },
+  {
+   "key": "supply-chain",
+   "titles": [
+    "Supply Chain Associate",
+    "Logistics Coordinator",
+    "Procurement Associate",
+    "Operations Executive"
+   ],
+   "core": [
+    "inventory management",
+    "logistics",
+    "vendor management",
+    "procurement",
+    "excel",
+    "order tracking"
+   ],
+   "extra": [
+    "sap",
+    "demand planning",
+    "warehouse operations",
+    "negotiation"
+   ],
+   "duties": [
+    "Track orders and shipments to delivery.",
+    "Keep inventory levels right across warehouses.",
+    "Raise purchase orders and follow up with vendors.",
+    "Plan demand with the sales team.",
+    "Report delays and fix their causes."
+   ]
+  },
+  {
+   "key": "teaching",
+   "titles": [
+    "English Trainer",
+    "Communication Skills Trainer",
+    "Academic Associate",
+    "Soft Skills Trainer"
+   ],
+   "core": [
+    "teaching",
+    "spoken english",
+    "lesson planning",
+    "public speaking",
+    "classroom management",
+    "feedback"
+   ],
+   "extra": [
+    "ielts",
+    "curriculum design",
+    "grammar",
+    "student counselling"
+   ],
+   "duties": [
+    "Teach spoken English and communication classes.",
+    "Plan lessons and prepare practice material.",
+    "Give students clear feedback on speaking and writing.",
+    "Run group discussions and mock interviews.",
+    "Track each student's progress."
+   ]
+  }
+ ]
+}
