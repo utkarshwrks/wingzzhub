@@ -42,6 +42,7 @@ describe("admin pages", () => {
       "practice/",
       "gd-topics/",
       "words/",
+      "writing/",
       "mba/",
     ];
     const staff = all.filter(({ text }) => /await requireStaff\(\)/.test(text)).map((p) => p.file);

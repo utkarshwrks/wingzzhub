@@ -41,6 +41,15 @@ export const SETTING_TITLES: Record<string, string> = {
   ai_daily_extempore: "AI extempore rounds a student can start in a day",
   ai_max_turns: "Answers in one AI practice session",
   fun_fact_max_rounds_per_day: "Fun Fact rounds a student can start in a day",
+  ai_cap_writing_review_student: "AI writing reviews a student can get in a day",
+  ai_cap_writing_review_academy: "AI writing reviews for the whole academy in a day",
+  ai_cap_gd_review_student: "GD bot replies a student can get in a day",
+  ai_cap_gd_review_academy: "GD bot replies for the whole academy in a day",
+  ai_cap_embedding_student: "Searches by meaning a student can make in a day",
+  ai_cap_embedding_academy: "Embedding calls for the whole academy in a day",
+  ai_index_max_attempts: "Tries before an item is marked as failed to index",
+  writing_review_min_words: "Shortest writing the AI will review",
+  gd_sessions_per_week: "GD brainstorming sessions a student can have in a week",
 };
 
 /**
