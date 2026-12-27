@@ -40,6 +40,40 @@ Started on the owner's instruction to continue after Phase 2 without waiting for
 | 11 | Launch: old-data migration script with dry run, README, deployment guide, admin guide | backend, lead | done | Migration script with dry run, tested on a copy rebuilt from the old code. README, deployment guide, admin guide written. Nothing deployed |
 | 12 | Independent security review and QA of Phase 3; staging security scan | security-reviewer, qa | in progress | Security review (0 Critical, 0 High, 8 Medium, 12 Low) and browser QA done; all Medium findings and all QA defects fixed. The fixes have not been re-reviewed or re-tested in a browser by an independent pass. Staging scan waits for a staging site |
 
+# Client features, phase 1 progress
+
+Content sections, their staff screens and the vocabulary games. No AI. Rules: [CLIENT_FEATURES_RULES.md](CLIENT_FEATURES_RULES.md). Choices: decision 36. Branch `client-features`.
+
+| # | Task | Status | Notes |
+| --- | --- | --- | --- |
+| 1 | Shared banks: GD topics, word bank with bulk paste, practice sets (reading and parajumble) scored by the database | done | Migration 601; `staff_gd_topics`, `staff_words`, `staff_practice`, `practice` |
+| 2 | Notice board: one board a week, draft and published, student view with archive, "Topics of the week" on the home page | done | Migration 602; the home card is part of the one dashboard statement |
+| 3 | CAT corner, with a corner field on courses | done | Migration 603 |
+| 4 | Movies, managed by admins | done | Migration 604 |
+| 5 | MBA corner: case studies, presentation topics, effective presentations, PDFs through the upload register | done | Migrations 605 and 606. Seeded "Coming soon" until an admin picks the MBA course |
+| 6 | Fun Fact: Meaning Match, Fill the Blank, Word Scramble; points, streak, weekly top ten | done | Migration 607; daily cap in Settings |
+| 7 | Student screens and navigation | done | Ten routes; none added to the phone tab bar |
+| 8 | Staff screens | done | `/admin/notice-board`, `practice`, `gd-topics`, `words`, `mba` for trainers and admins; `/admin/movies` for admins |
+| 9 | Demo data | done | `content/demo/weekly.json`, `corners.json` |
+| 10 | Checks and review | done | See below |
+
+**Tests.** API: 1,126 before, 1,333 after. Web unit: 1,626 before, 1,691 after. End-to-end smoke: 10 before, 27 after (every new page and a sample of the new routes, signed out).
+
+**JavaScript on each new student page** (gzip of the built files a first load requests, against the 170 kB budget; Brotli in brackets):
+
+| Page | Size |
+| --- | --- |
+| `/notice-board`, `/notice-board/words`, `/notice-board/gd-topics/[id]` | 157.5 kB (135.3) |
+| `/practice/[id]` | 166.7 kB (143.5) |
+| `/cat` | 157.5 kB (135.3) |
+| `/mba`, `/mba/case-studies/[id]` | 163.4 kB (140.5) |
+| `/movies`, `/movies/[id]` | 157.5 kB (135.3) |
+| `/fun-fact` | 167.5 kB (144.2) |
+
+All are inside the budget. The import-graph test (`admin-only-imports.test.ts`) confirms no staff screen code is loaded by a student page. These sizes are of the files alone; Lighthouse adds a few kB of response headers, which would put `/practice` and `/fun-fact` at or just over the line by that measure.
+
+**Not done, by design:** the Writing section and GD brainstorming with AI review (phase 2); internships and jobs (phase 3). **Not verified:** MBA PDF upload against real Cloudflare R2 (the same gap as every other upload: built and tested against the in-memory store).
+
 ## Blocked
 
 | What | Waiting for |

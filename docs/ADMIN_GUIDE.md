@@ -116,6 +116,29 @@ Mock interview and extempore practice. Both show "Coming soon" until an AI key h
 - Speaking is turned into text by the student's own browser. Typing is always available.
 - Each student has a daily limit, set in Settings. The free AI service also has a small daily allowance for the whole academy; when it is used up, students see "The AI coach is busy" and can try later.
 
+## Weekly content: GD topics, word bank, practice sets, notice board
+
+Trainers and admins prepare these; only admins can delete. Everything starts as a draft and students see nothing until it is published.
+
+- **GD topics.** A title, a category and a short background that students read. The notes below them (arguments for, against, facts) are for trainers only and are never shown to students.
+- **Word bank.** Add a word with its part of speech, meaning, an example sentence and a level. To add many, press **Paste a list** and put one word on each line as `word | part of speech | meaning | example | level`. **Check the list** shows what will happen first. A word that is already in the bank is reported and left exactly as it is. Use the word itself in the example sentence, or Fill the Blank cannot use it.
+- **Practice sets.** Two kinds: reading comprehension (a passage with 3 to 8 questions) and parajumbles (5 to 20 questions of 4 to 6 sentences each). Choose **General** for sets that go on the notice board, or **CAT corner**. Open a set to type or paste all its questions in one box; **How to write a question** shows the format, and **Check** reads it without saving. For a parajumble you type the sentences in the correct order and the site shuffles them. A time limit is optional. Each set shows how many students tried it and the average score.
+- **Notice board.** One board a week, starting on Monday. Pick the week, then choose 1 to 5 GD topics, 1 to 5 reading sets and 10 to 30 words; only published items can be chosen. **Save** keeps a draft; **Publish** shows it to students once its week begins, so next week's board can be made ready early. Students also see earlier weeks.
+
+## CAT corner and MBA corner
+
+- **CAT corner** shows every published CAT practice set, with the student's best score, and the courses marked CAT. To mark a course, open it in Content and set **Corner**.
+- **MBA corner** holds case studies, presentation topics and effective presentations, each in the order you set. A case study needs its text or a PDF before it can be published; a presentation can have a link, a PDF, or both. PDFs are up to 20 MB and open through a private link that expires.
+- The MBA corner shows "Coming soon" until you open it: in **Access**, set *MBA corner* to **Specific courses** and tick the MBA course. Only students of that course then see it.
+
+## Movies
+
+Admins only. Add a film with its year, genres, how hard the English is, why to watch it, 5 to 10 words or phrases to notice, an optional task and an optional https link to where it can be watched. No posters or players are shown. **Feature** puts a film at the top; the arrows set the order of the list.
+
+## Fun Fact
+
+Three vocabulary games (Meaning Match, Fill the Blank, Word Scramble) that use the published words in the word bank. There is nothing to set up beyond the words: a game appears when the bank has enough words for it. "This week's words" uses the words on the current notice board. A student earns 1 point for each right answer in the first five rounds of a day and can play up to the daily limit in **Settings** (30 unless you change it). Fun Fact points are separate from quiz rankings.
+
 ## Access
 
 Decides who can use each feature: everyone, enrolled students, students of certain courses, or nobody yet ("Coming soon"). Change a row and press **Save**; it applies immediately.

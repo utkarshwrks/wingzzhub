@@ -181,8 +181,14 @@ Interactive screens call the same API from the browser through the same-origin g
 | AI practice | Mock interview and extempore, with in-browser speech or typing; shows "Coming soon" until a key is set |
 | Fees | Own fee status, payments, and any referral discount |
 | Sign-up with referral code | A code entered at sign-up gives a discount when the academy enrols the person |
+| Notice board | Topics of the week: GD topics, reading sets and vocabulary, one board a week from Monday (India time), with earlier weeks; a card on the home page |
+| Practice sets | Reading comprehension and parajumbles; started and scored by the server; retakes allowed; optional time limit; review with explanations after submitting |
+| CAT corner | CAT practice sets with level filter and best score, progress by kind, CAT courses |
+| MBA corner | Case studies, presentation topics and effective presentations, with PDFs through signed links; only for students of the course an admin picks |
+| Movies | Recommended films with phrases to notice and a task; featured first; filters |
+| Fun Fact | Meaning Match, Fill the Blank and Word Scramble on the word bank; points, streak, personal best and a weekly top ten, separate from quiz rankings |
 
-Student routes: `ai-practice`, `companies`, `counselling`, `courses`, `fees`, `leaderboard`, `library`, `linkedin-review`, `question-bank`, `quizzes`, `resume-review`.
+Student routes: `ai-practice`, `cat`, `companies`, `counselling`, `courses`, `fees`, `fun-fact`, `leaderboard`, `library`, `linkedin-review`, `mba`, `movies`, `notice-board`, `practice`, `question-bank`, `quizzes`, `resume-review`.
 
 ## 8. Features, admin and staff side
 
@@ -200,12 +206,16 @@ Full detail: `docs/ADMIN_GUIDE.md`.
 | Library | Add, order, publish and remove items |
 | Counselling | Trainers set a meeting link, weekly hours and exceptions; admins see all bookings, cancel any, export CSV and set up any trainer |
 | Question bank | Admin imports files as drafts; trainers and admins review, edit, approve or reject companies, rounds and questions |
+| GD topics, word bank, practice sets | Trainers and admins build the banks; bulk paste for words and questions; draft and publish; attempts and average per set |
+| Notice board | Build one board a week from the banks; save as draft, publish ahead |
+| MBA corner | Three ordered lists, with PDF upload |
+| Movies | Admins add, edit, order, feature, publish and delete films |
 | Access | Set each feature's mode |
 | Team | Add trainers and admins, change a role, remove someone (never yourself or the last admin) |
 | Settings | Bounded numbers for booking and AI limits; shows waiting emails |
 | Audit log | Every sign-in and every staff change; append-only |
 
-Admin routes: `audit`, `content`, `counselling`, `features`, `fees`, `library`, `question-bank`, `quizzes`, `referrals`, `reviews`, `settings`, `students`, `team`.
+Admin routes: `audit`, `content`, `counselling`, `features`, `fees`, `gd-topics`, `library`, `mba`, `movies`, `notice-board`, `practice`, `question-bank`, `quizzes`, `referrals`, `reviews`, `settings`, `students`, `team`, `words`.
 
 ## 9. Database
 
@@ -215,7 +225,7 @@ All tables live in the Postgres schema `app`, which Supabase's public data API d
 
 Phase 3 dropped seven empty first-draft tables. Four are gone for good (`ai_messages`, `counselling_slots`, `question_bank_items`, `question_bank_answers`); three were recreated in their final shape (`bookings`, `companies`, `ai_sessions`).
 
-**Migrations (31 files)**
+**Migrations (38 files)**
 
 | Group | Files | Contents |
 | --- | --- | --- |
@@ -224,7 +234,8 @@ Phase 3 dropped seven empty first-draft tables. Four are gone for good (`ai_mess
 | Phase 3 | `20261225000201` to `…206` | Settings, email outbox, counselling, question bank, AI practice, privileges |
 | Phase 3 fixes | `20261226000302` to `…305` | AI call caps, counselling fixes, policies evaluated once per statement, reschedule limits |
 | Speed and dashboard | `20261227000401` to `…403` | `request_context`, student dashboard function, asked-features variant |
-| Referrals | `20261228000501` | Referral codes and redemptions (uncommitted) |
+| Referrals | `20261228000501` | Referral codes and redemptions |
+| Client features, phase 1 | `20261229000601` to `…607` | GD topics, word bank, practice sets, notice board, CAT corner and `courses.corner`, movies, MBA corner with its upload purpose, Fun Fact |
 
 **Design rules in the schema**
 - **Fee totals are worked out, never stored.** The views `enrollment_fee_summary` and `student_fee_summary` add up enrolments and payments on read.
@@ -499,6 +510,11 @@ Full detail: `docs/DEMO_DATA.md`. For development and staging only; the script r
 | Quizzes | 8, with 75 questions |
 | Library items | 12 |
 | Counselling sessions | 8 |
+| GD topics / words | 12 / 80 |
+| Practice sets | 10 (6 reading, 4 parajumble), 47 questions |
+| Notice boards | 3 (last week, this week, next week as a draft) |
+| Movies | 10 |
+| MBA corner | 6 case studies, 8 presentation topics, 4 presentations (text and links) |
 | Lesson opens | about 900, which drive the heatmap and streak |
 
 - Everything is invented: emails end in `@wingzhub.dev`, phone numbers are in an unused range.
@@ -569,7 +585,8 @@ Full detail and reasons: `docs/DECISIONS.md`.
 - **Phase 2** (content, media, progress, quizzes, leaderboard, students, fees, reviews, library, team, audit, hardening): done. Browser QA found 1 blocker, 4 major and 19 smaller defects; 22 are fixed.
 - **Phase 3** (settings, outbox, counselling, question bank, AI practice, backups, load test, launch docs): done. Task 12, the independent re-review of the fixes and the staging security scan, is still in progress.
 - **After Phase 3:** new visual identity and public landing page, API round-trip reductions, student progress dashboard, staging deployment.
-- **Uncommitted now: referral codes.** 22 modified files and 10 new ones (about 2,186 lines added): migration `20261228000501`, `referrals.py`, `admin_referrals.py`, `test_referrals.py`, the admin referrals screen, the sign-up form, and docs.
+- **Client features, phase 1** (notice board, practice sets, CAT and MBA corners, movies, Fun Fact, with their staff screens): done on branch `client-features`. Seven migrations, twelve API modules, ten student routes and six staff routes. Detail in `docs/PROGRESS.md` and decision 36. Phase 2 (Writing section, GD brainstorming with AI review) and phase 3 (internships and jobs) are not started.
+- **Referral codes** (committed on branch `client-features`). 22 modified files and 10 new ones (about 2,186 lines added): migration `20261228000501`, `referrals.py`, `admin_referrals.py`, `test_referrals.py`, the admin referrals screen, the sign-up form, and docs.
 
 **How referral codes work**
 1. An admin creates a code: 4 to 20 letters and numbers, a percentage or fixed-rupee discount, optional usage limit and dates.

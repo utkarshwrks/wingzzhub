@@ -101,6 +101,20 @@ Phase 3 (`20261225000201` to `…206`, then `20261226000302` to `…305`):
 | `…304_policies_once_per_statement.sql` | policies check the caller's role once per statement instead of once per row (same rules, much faster) |
 | `…305_reschedule_and_limits.sql` | a move does not count against the upcoming limit |
 
+Client features, phase 1 (`20261229000601` to `…607`):
+
+| File | Contents |
+| --- | --- |
+| `…601_content_banks.sql` | `gd_topics` with staff-only `gd_topic_notes`, `words` (unique ignoring case, bulk add that reports duplicates), `practice_sets`, `practice_questions`, `practice_answer_keys` (no student policy), `practice_attempts`, and the functions that start, score and review an attempt |
+| `…602_notice_board.sql` | `notice_boards` (one a week, Monday start, India time) and its three link tables; saving and publishing in one transaction; the student view of a week; the "Topics of the week" part of the dashboard statement |
+| `…603_cat_corner.sql` | `courses.corner` (none, CAT, MBA) and the CAT corner read: sets with the caller's best score, progress by kind, CAT courses |
+| `…604_movies.sql` | `movies`, the shared text-list and https-link checks, ordering |
+| `…605_mba_upload_purpose.sql` | the `mba_document` upload purpose (an enum value needs its own migration) |
+| `…606_mba_corner.sql` | `mba_case_studies`, `mba_presentation_topics`, `mba_presentations`; a 20 MB PDF rule in the upload register; attaching, replacing and removing a PDF; ordering |
+| `…607_fun_fact.sql` | `game_rounds`, `game_round_items` (the round's key: no policy, no grant), and the functions that deal, score and summarise a round, with the daily cap, points, streak and weekly top ten |
+
+Every one of these tables has row-level security on, is denied by default, and gives `wingz_api` only the rights its routes use. Tables that only database functions write (attempts, rounds, board parts, questions and keys) are read-only or closed to the API role. `tests/sql/test_client_features_database.py` checks the grants table by table.
+
 Business rules that must hold under concurrency (one quiz attempt, one booking per slot, daily limits, payment idempotency) live in database functions and constraints, not in the API or the browser. The API maps their error codes (`WZxxx`) to responses in `app/core/errors.py`.
 
 Two things the old app got wrong are fixed in the schema itself:
@@ -121,8 +135,10 @@ apps/api/app
                  AI providers (Groq, Gemini, a scripted one for tests)
   modules/       one file per area: health, me, devices, catalog, uploads,
                  quizzes, leaderboard, fees, reviews, library, counselling,
-                 companies (guides and question bank), ai_practice, and the
-                 admin_* and staff_* files for the screens behind them
+                 companies (guides and question bank), ai_practice,
+                 notice_board, practice, cat_corner, mba_corner, movies,
+                 fun_fact, and the admin_* and staff_* files for the screens
+                 behind them
 scripts/         migrate, export_openapi, import_question_bank, send_outbox,
                  backup_db, restore_db, migrate_old_data, load_test
 ```

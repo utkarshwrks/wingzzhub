@@ -192,3 +192,22 @@ Nothing in the code is tied to either host: the API is the same Docker image and
 
 **35. Staging API on Render's free plan, with an honest health check to keep it running (24 Dec 2026).**
 The owner cannot pay for Railway now and will not accept a service that takes a minute to wake. Render's free plan needs no card but stops a service after 15 minutes without a request. A scheduled, labelled health check during the hours students use the site keeps it running, and the login page nudges it as a second line. The check is not disguised as a visitor: hiding it would be working around the host's rules and would risk the service being suspended. Limits accepted: a small shared machine (0.1 CPU, 512 MB), 750 free hours a month shared by every free service in the owner's Render workspace, and a possible one-minute wait if the scheduler runs late. The exit is unchanged: the same Docker image runs on Railway or Cloud Run.
+
+**36. Client features, phase 1: what was chosen where the brief left room (27 Dec 2026).**
+The brief is `docs/CLIENT_FEATURES_RULES.md`. Where it was silent, the choice that exposes less and keeps more on the server was taken:
+
+- **One practice engine, apart from quizzes.** Reading and parajumble sets have their own tables and functions; the quiz engine is untouched. A student sees nothing of a set, not even its title, before the server starts an attempt. Starting again resumes an open attempt instead of making a second one, so no `Idempotency-Key` is needed. Retakes are allowed; the best score is worked out on read.
+- **General sets are reached only through a live board.** A general reading set that is on no published, started board is a 404 for students. Parajumble sets are CAT only, because boards carry reading sets.
+- **Late answers count for nothing.** A submit after the deadline (plus 30 seconds for a slow connection) closes the attempt with a score of zero for the unanswered part rather than an error, so the student still gets the review.
+- **Staff previews do not count.** Attempts by trainers and admins are left out of a set's attempt count and average.
+- **Bank rows on a board cannot be deleted** (409) until they are taken off it; a part that staff later unpublish is hidden from the published board rather than breaking it.
+- **Students have no policy on the word bank.** Words reach them only through a board or a dealt round.
+- **Fun Fact.** A round is 10 questions when the bank allows and never fewer than 4; with fewer the game is not offered. Wrong options come from the same level first. Fill the Blank needs the word, whole, in its example; Word Scramble needs a single word of 4 to 15 letters. An abandoned round (not submitted within 30 minutes) still uses one of the day's point slots and counts towards the cap, so abandoning cannot be used to look for an easy deal. Points count the first five rounds *started* on an India day. The weekly table is capped at ten rows by position, plus the caller's own row; staff do not appear.
+- **MBA corner starts as "Coming soon".** The feature-access table has no way to hold "specific courses" with no course chosen that would differ from closed, so the seeded mode is the one that says so on screen. An admin switches it to "specific courses" and picks the course.
+- **MBA PDFs get their own upload purpose and token purpose**, rather than reusing lesson assets, so a link minted for one kind of file can never open another. The file columns are writable only by database functions.
+- **Movies are admin only**; the other content is under `/staff/*` with deletes kept for admins. The brief names the admin panel for movies and staff for the rest.
+- **Links** are held to the stricter of the API's and the database's rules: https, no user name or password in the address, 500 characters.
+- **Question editing is by text.** Staff type or paste every question of a set in one box, in the same format bulk paste reads. One format to learn, and a set can be copied out and back.
+- **Trainer screens.** The admin-page guard test lists which areas admit trainers; the five weekly-content areas were added to that list. The test still fails for any other page that admits a trainer.
+
+Not done in this phase, by design: the Writing section and GD brainstorming with AI review (phase 2), internships and jobs (phase 3).

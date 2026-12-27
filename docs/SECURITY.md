@@ -202,6 +202,28 @@ Considered and not done, because each would have traded a control for speed: wri
 
 The `Server-Timing` header lets whoever can read the API's response headers see how long the database and the sign-in check took. Total time was always visible to them. Whether the web gateway passes the header on to browsers is the gateway's choice.
 
+### 10. Notice board, practice sets, corners, movies and Fun Fact (client features, phase 1)
+
+The rules these features were built to are in [CLIENT_FEATURES_RULES.md](CLIENT_FEATURES_RULES.md). Tests named below are in `apps/api/tests/`.
+
+| Control | Where | Status |
+| --- | --- | --- |
+| Answers to a practice set never reach a student before they submit | Keys and explanations are in `app.practice_answer_keys`, which has no student policy. `start_practice_attempt` returns prompts and options only; parajumble sentences are stored already shuffled, so the stored order tells nothing. The review is returned by `submit` and only for the caller's own closed attempt | Done. `test_practice.py`, `sql/test_client_features_database.py` |
+| The database scores, and the clock is the server's | `submit_practice_attempt` locks the attempt, refuses a second submit (`WZ802`), counts nothing after the deadline plus a 30 second grace, and ignores answers of the wrong shape. The browser's countdown is display only | Done |
+| A practice set opens only where it is published to the student | `app.can_open_practice_set`: a CAT set needs the CAT corner; a general set needs a published board whose week has begun and the notice board feature. Otherwise 404, the same as a set that does not exist | Done. `test_practice.py`, `test_notice_board.py`, `test_cat_corner.py` |
+| A board is all or nothing | `save_notice_board` and `publish_notice_board` run in one transaction and refuse a board with a draft part or the wrong counts (`WZ811`). Students get a board only when it is published and its week has started; future weeks and drafts are not visible | Done |
+| Trainer notes on a GD topic stay with staff | They are in `app.gd_topic_notes`, a separate table with a staff-only policy; no student query joins it | Done |
+| The word bank is not readable by students | `app.words` has no student policy. Students see words only through a published board or a dealt round | Done |
+| A Fun Fact round cannot be read ahead or replayed | The round's answers are in `app.game_round_items`: no policy and no grant, so the API role cannot select it at all. Two calls: `start_fun_fact_round` deals 10 questions; `submit_fun_fact_round` scores once (`WZ824` on a second submit) | Done. `test_fun_fact.py` |
+| Points cannot be farmed | One open round at a time under an advisory lock per user; a daily cap from settings (default 30, `WZ823`); only the first five rounds started on an India day earn points, and an abandoned round uses a slot. Totals are worked out on read from the rounds; nothing is stored | Done |
+| The weekly top ten follows the leaderboard's privacy rule | First name and initial only, students only (staff are left out), capped at ten rows plus the caller's own | Done |
+| The MBA corner is closed until an admin opens it | Seeded as "Coming soon"; meant to be switched to "specific courses". Every MBA read and the PDF link check `feature_allowed('mba_corner')` in the database | Done. `test_mba_corner.py` |
+| MBA PDFs use the existing upload register and signed links | A new purpose `mba_document` (PDF only, 20 MB, staff only, stored under `mba/`). The file columns can be written only by `attach_mba_upload` / `remove_mba_document`; a replaced, removed or deleted file is queued for deletion from storage. Students get a short-lived link bound to their user and session with its own token purpose (`mba`), minted only for a published item | Done |
+| Links are plain https, checked twice | `app/core/content.py` and the column check `app.external_url_is_safe` (no credentials, no other scheme, 500 characters). The web shows them with the shared external-link component, in a new tab | Done |
+| Text is text | Every field is stored and rendered as plain text. No HTML, no markdown, no `dangerouslySetInnerHTML` in the new screens | Done |
+| Staff writes are recorded; only admins delete | Every create, update, publish, reorder, paste and delete writes an audit row. Delete policies are admin only at the database; movies are admin only throughout | Done |
+| Writes are rate limited and devices are bound | Start and submit routes use the sensitive limiter and the device check, like quizzes | Done |
+
 ## Attack tests
 
 `apps/api/tests/test_attacks.py` calls the API the way an attacker would, with real signed tokens, against a real Postgres with the real migrations.
@@ -214,6 +236,10 @@ The `Server-Timing` header lets whoever can read the API's response headers see 
 | Student opens content they are not enrolled in | `test_student_cannot_open_a_lesson_of_another_course`, `test_general_user_cannot_open_any_lesson` | 403 / 404 |
 | Reusing an expired media URL | `test_expired_media_link_is_refused` | Refused |
 | Using someone else's media URL | `test_media_link_cannot_be_used_by_another_user_or_session` | Refused |
+| Student reads a practice key, a trainer note or the word bank through the API's database role | `sql/test_client_features_database.py::test_a_student_reads_no_key_no_note_and_no_bank_word` | 0 rows; the round key and points view are permission denied |
+| Student writes content or edits a score with raw SQL as the API role | `sql/test_client_features_database.py::test_a_student_cannot_write_content_or_touch_scores` | Permission denied / 0 rows |
+| Signed out, wrong role, feature off, not enrolled, blocked, another student's attempt or round | The "attacks" tests in `test_practice.py`, `test_notice_board.py`, `test_cat_corner.py`, `test_movies.py`, `test_mba_corner.py`, `test_fun_fact.py` | 401 / 403 / 404 |
+| Trainer deletes content or manages movies | `test_only_admins_delete_staff_content`, `test_movies.py` | Refused |
 | Blocked student with a still-valid session | `test_blocking_ends_access_on_the_next_request` | 403 |
 | Forged or unsigned token | `test_unsigned_token_is_rejected`, `test_bad_tokens_are_rejected` | 401 |
 | Self-promotion to admin | `test_student_cannot_promote_themselves`, `test_user_cannot_change_their_own_role_through_profile_update` | Refused |
