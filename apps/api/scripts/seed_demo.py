@@ -198,6 +198,9 @@ LEVELS = ("basic", "intermediate", "advanced")
 PAYMENT_MODES = ("cash", "upi", "bank_transfer", "card", "other")
 LIBRARY_KINDS = ("newsletter", "article", "youtube", "novel")
 QUIZ_STATES = ("closed", "open", "scheduled", "draft")
+PARTS_OF_SPEECH = ("noun", "verb", "adjective", "adverb", "phrase", "idiom", "other")
+MOVIE_DIFFICULTIES = ("easy", "medium", "hard")
+QUESTION_RANGE = {"rc": (3, 8), "parajumble": (5, 20)}
 BOOKING_STATES = ("upcoming", "completed", "cancelled_by_student", "cancelled_by_trainer")
 # Days in a row, ending today, on which the showcase student opened a lesson;
 # and the same for the next few students in the file (0: no run, just their
@@ -230,6 +233,8 @@ class Content:
     quizzes: list[dict[str, Any]]
     library: list[dict[str, Any]]
     counselling: dict[str, Any]
+    weekly: dict[str, Any]
+    corners: dict[str, Any]
 
     @property
     def students(self) -> list[dict[str, Any]]:
@@ -272,6 +277,8 @@ def load_content(directory: Path = CONTENT) -> Content:
         quizzes=[read(f"quizzes/{path.name}") for path in quiz_files],
         library=list(read("library.json")["items"]),
         counselling=read("counselling.json"),
+        weekly=read("weekly.json"),
+        corners=read("corners.json"),
     )
 
 
@@ -304,6 +311,185 @@ def _strings(value: Any) -> list[str]:
     if isinstance(value, list):
         return [s for v in value for s in _strings(v)]
     return []
+
+
+def _text_ok(value: Any, low: int, high: int) -> bool:
+    return isinstance(value, str) and low <= len(value.strip()) <= high
+
+
+def _list_ok(value: Any, low: int, high: int, longest: int) -> bool:
+    return (
+        isinstance(value, list)
+        and low <= len(value) <= high
+        and all(_text_ok(item, 1, longest) for item in value)
+        and len({str(item).lower() for item in value}) == len(value)
+    )
+
+
+def _lint_weekly(weekly: Mapping[str, Any], say: Any) -> None:  # noqa: PLR0912
+    """The banks and the boards: the same limits the database enforces, so a
+    bad edit is reported by name instead of failing in the middle of a seed."""
+    topics, words, sets = weekly["gd_topics"], weekly["words"], weekly["practice_sets"]
+    for topic in topics:
+        where = f"GD topic '{topic.get('title', '?')}'"
+        if not _text_ok(topic.get("title"), 1, 200) or not _text_ok(topic.get("category"), 1, 60):
+            say(f"{where}: a title (200) and a category (60) are required")
+        if not _text_ok(topic.get("background"), 20, 1000):
+            say(f"{where}: a background of 20 to 1000 characters is required")
+        for part in ("arguments_for", "arguments_against", "facts"):
+            if not _text_ok(topic.get(part, ""), 0, 4000):
+                say(f"{where}: {part} must be 4000 characters or fewer")
+    if len({t["title"].lower() for t in topics}) != len(topics):
+        say("weekly.json: a GD topic appears twice")
+
+    for word in words:
+        where = f"word '{word.get('word', '?')}'"
+        text = str(word.get("word", ""))
+        if not _text_ok(text, 1, 60) or text != text.strip():
+            say(f"{where}: the word must be 1 to 60 characters")
+        if word.get("part_of_speech") not in PARTS_OF_SPEECH:
+            say(f"{where}: part_of_speech must be one of {', '.join(PARTS_OF_SPEECH)}")
+        if word.get("level") not in LEVELS:
+            say(f"{where}: level must be one of {', '.join(LEVELS)}")
+        if not _text_ok(word.get("meaning"), 1, 300) or not _text_ok(word.get("example"), 1, 400):
+            say(f"{where}: a meaning (300) and an example (400) are required")
+        elif not re.search(rf"\b{re.escape(text)}\b", str(word["example"]), re.IGNORECASE):
+            say(f"{where}: the example must use the word as written (Fill the Blank needs it)")
+    names = [str(w.get("word", "")).lower() for w in words]
+    if len(set(names)) != len(names):
+        say("weekly.json: a word appears twice")
+
+    keys = [str(s.get("key", "")) for s in sets]
+    if len(set(keys)) != len(keys) or not all(keys):
+        say("weekly.json: every practice set needs its own key")
+    for item in sets:
+        where = f"practice set '{item.get('key', '?')}'"
+        kind = item.get("kind")
+        if kind not in QUESTION_RANGE or item.get("track") not in ("general", "cat"):
+            say(f"{where}: kind must be rc or parajumble and track general or cat")
+            continue
+        if item.get("level") not in LEVELS or not _text_ok(item.get("title"), 1, 200):
+            say(f"{where}: a title and a level are required")
+        limit = item.get("time_limit_minutes")
+        if limit is not None and not 1 <= int(limit) <= 180:
+            say(f"{where}: the time limit must be 1 to 180 minutes")
+        low, high = QUESTION_RANGE[kind]
+        questions = item.get("questions", [])
+        if not low <= len(questions) <= high:
+            say(f"{where}: {low} to {high} questions are required")
+        if kind == "rc":
+            if not _text_ok(item.get("passage"), 200, 8000):
+                say(f"{where}: a passage of 200 to 8000 characters is required")
+            for number, question in enumerate(questions, start=1):
+                if (
+                    not _text_ok(question.get("prompt"), 1, 2000)
+                    or not _list_ok(question.get("options"), 4, 4, 500)
+                    or question.get("answer") not in (0, 1, 2, 3)
+                    or not _text_ok(question.get("explanation"), 1, 2000)
+                ):
+                    say(f"{where} question {number}: a prompt, 4 different options, "
+                        "an answer from 0 to 3 and an explanation are required")  # fmt: skip
+        else:
+            if item.get("passage") is not None or item.get("source_credit") is not None:
+                say(f"{where}: a parajumble set has no passage")
+            if item["track"] != "cat":
+                say(f"{where}: only reading sets go on a board, so a parajumble set must be CAT")
+            for number, question in enumerate(questions, start=1):
+                if not _list_ok(question.get("sentences"), 4, 6, 500) or not _text_ok(
+                    question.get("explanation"), 1, 2000
+                ):
+                    say(f"{where} question {number}: 4 to 6 different sentences and an "
+                        "explanation are required")  # fmt: skip
+
+    general = {s["key"] for s in sets if s.get("kind") == "rc" and s.get("track") == "general"}
+    known = set(names)
+    weeks = [b.get("week") for b in weekly["boards"]]
+    if len(set(weeks)) != len(weeks) or 0 not in weeks:
+        say("weekly.json: one board for each week, and one for this week (week 0)")
+    for board in weekly["boards"]:
+        where = f"board for week {board.get('week')}"
+        picked_topics, picked_sets, picked_words = (
+            board.get("gd_topics", []), board.get("rc_sets", []), board.get("words", [])
+        )  # fmt: skip
+        if not 1 <= len(set(picked_topics)) == len(picked_topics) <= 5 or not all(
+            isinstance(i, int) and 0 <= i < len(topics) for i in picked_topics
+        ):
+            say(f"{where}: 1 to 5 different GD topics, by their place in the list")
+        if (
+            not 1 <= len(set(picked_sets)) == len(picked_sets) <= 5
+            or not set(picked_sets) <= general
+        ):
+            say(f"{where}: 1 to 5 different general reading sets, by key")
+        if (
+            not 10 <= len(set(picked_words)) == len(picked_words) <= 30
+            or not {str(w).lower() for w in picked_words} <= known
+        ):
+            say(f"{where}: 10 to 30 different words from the word list")
+        if not -8 <= int(board.get("week", 99)) <= 8:
+            say(f"{where}: week must be within 8 weeks of this one")
+        if int(board.get("week", 0)) <= 0 and not board.get("published"):
+            say(f"{where}: this week's board and the past ones are published")
+
+
+def _lint_corners(corners: Mapping[str, Any], say: Any) -> None:  # noqa: PLR0912
+    for movie in corners["movies"]:
+        where = f"movie '{movie.get('title', '?')}'"
+        if (
+            not _text_ok(movie.get("title"), 1, 200)
+            or not 1900 <= int(movie.get("year", 0)) <= 2100
+        ):
+            say(f"{where}: a title and a year are required")
+        if not _list_ok(movie.get("genres"), 1, 5, 30):
+            say(f"{where}: 1 to 5 genres are required")
+        if movie.get("difficulty") not in MOVIE_DIFFICULTIES:
+            say(f"{where}: difficulty must be one of {', '.join(MOVIE_DIFFICULTIES)}")
+        if not _text_ok(movie.get("why_watch"), 20, 500):
+            say(f"{where}: why_watch must be 20 to 500 characters")
+        if not _list_ok(movie.get("phrases"), 5, 10, 120):
+            say(f"{where}: 5 to 10 different phrases are required")
+        if movie.get("task") is not None and not _text_ok(movie["task"], 1, 500):
+            say(f"{where}: the task must be 500 characters or fewer")
+        if movie.get("watch_url") is not None and not MEETING_URL.match(str(movie["watch_url"])):
+            say(f"{where}: the link must be a plain https address")
+    titles = [(m.get("title"), m.get("year")) for m in corners["movies"]]
+    if len(set(titles)) != len(titles):
+        say("corners.json: a movie appears twice")
+
+    mba = corners["mba"]
+    for case in mba["case_studies"]:
+        where = f"case study '{case.get('title', '?')}'"
+        if not _text_ok(case.get("title"), 1, 200) or not _text_ok(case.get("topic"), 1, 60):
+            say(f"{where}: a title and a topic are required")
+        if not _text_ok(case.get("summary"), 20, 500) or not _text_ok(case.get("body"), 200, 20000):
+            say(f"{where}: a summary (20 to 500) and the case text (200 to 20000) are required")
+        if not _list_ok(case.get("questions"), 1, 10, 300):
+            say(f"{where}: 1 to 10 discussion questions are required")
+    for topic in mba["presentation_topics"]:
+        where = f"presentation topic '{topic.get('title', '?')}'"
+        if (
+            not _text_ok(topic.get("title"), 1, 200)
+            or not _text_ok(topic.get("category"), 1, 60)
+            or not _text_ok(topic.get("brief"), 20, 1000)
+            or not _list_ok(topic.get("points"), 1, 8, 200)
+        ):
+            say(f"{where}: a title, a category, a brief and 1 to 8 points are required")
+        minutes = topic.get("suggested_minutes")
+        if minutes is not None and not 1 <= int(minutes) <= 120:
+            say(f"{where}: suggested_minutes must be 1 to 120")
+    for deck in mba["presentations"]:
+        where = f"presentation '{deck.get('title', '?')}'"
+        if (
+            not _text_ok(deck.get("title"), 1, 200)
+            or not _text_ok(deck.get("what_works"), 20, 1500)
+            or not _list_ok(deck.get("tips"), 1, 8, 200)
+        ):
+            say(f"{where}: a title, what makes it effective and 1 to 8 tips are required")
+        if not MEETING_URL.match(str(deck.get("slides_url", ""))):
+            say(f"{where}: the demo set holds links only, so a plain https link is required")
+    for name in ("case_studies", "presentation_topics", "presentations"):
+        names = [str(i.get("title", "")).lower() for i in mba[name]]
+        if len(set(names)) != len(names):
+            say(f"corners.json: a title appears twice in {name}")
 
 
 def lint_content(content: Content) -> list[str]:  # noqa: PLR0912 - one rule after another
@@ -471,6 +657,9 @@ def lint_content(content: Content) -> list[str]:  # noqa: PLR0912 - one rule aft
     if len(set(urls)) != len(urls):
         say("library.json: a url appears twice")
 
+    _lint_weekly(content.weekly, say)
+    _lint_corners(content.corners, say)
+
     # Counselling.
     trainers = {t["email"]: t for t in content.counselling["trainers"]}
     if set(trainers) != {t["email"] for t in content.trainers}:
@@ -540,7 +729,7 @@ def lint_content(content: Content) -> list[str]:  # noqa: PLR0912 - one rule aft
 
     # Nothing a real institute would be embarrassed by.
     everything = (content.people, content.lessons, content.quizzes, content.library,
-                  content.counselling)  # fmt: skip
+                  content.counselling, content.weekly, content.corners)  # fmt: skip
     for text in _strings(list(everything)):
         if FILLER.search(text):
             say(f"placeholder text found: {text[:60]!r}")
@@ -561,6 +750,15 @@ def planned_counts(content: Content) -> list[tuple[str, int]]:
         ("quiz attempts", sum(len(q["attempts"]) for q in content.quizzes)),
         ("library items", len(content.library)),
         ("counselling sessions", len(content.counselling["bookings"])),
+        ("GD topics", len(content.weekly["gd_topics"])),
+        ("words", len(content.weekly["words"])),
+        ("practice sets", len(content.weekly["practice_sets"])),
+        ("practice questions", sum(len(s["questions"]) for s in content.weekly["practice_sets"])),
+        ("notice boards", len(content.weekly["boards"])),
+        ("movies", len(content.corners["movies"])),
+        ("MBA case studies", len(content.corners["mba"]["case_studies"])),
+        ("MBA presentation topics", len(content.corners["mba"]["presentation_topics"])),
+        ("MBA presentations", len(content.corners["mba"]["presentations"])),
     ]
 
 
@@ -861,10 +1059,338 @@ SEEDED_TABLES: tuple[str, ...] = (
     "trainer_availability",
     "trainer_availability_exceptions",
     "bookings",
+    "gd_topics",
+    "gd_topic_notes",
+    "words",
+    "practice_sets",
+    "practice_questions",
+    "practice_answer_keys",
+    "notice_boards",
+    "notice_board_gd_topics",
+    "notice_board_rc_sets",
+    "notice_board_words",
+    "movies",
+    "mba_case_studies",
+    "mba_presentation_topics",
+    "mba_presentations",
     "email_outbox",
     "access_log",
     "audit_log",
 )
+
+
+def _display_order(key: str, size: int) -> list[int]:
+    """Where the sentences of a parajumble are shown: order[j] is the sentence
+    (0-based, in the correct order) at display position j. The same every run,
+    and never the correct order itself."""
+    rng = random.Random(f"parajumble:{key}")  # noqa: S311 - not a secret
+    order = list(range(size))
+    rng.shuffle(order)
+    if order == sorted(order):
+        order = order[1:] + order[:1]
+    return order
+
+
+async def _seed_weekly(
+    conn: asyncpg.Connection[Any],
+    weekly: Mapping[str, Any],
+    clock: Clock,
+    author: UUID,
+    record: Any,
+) -> None:
+    """GD topics, words, practice sets and the weekly boards built from them."""
+    monday = clock.today - timedelta(days=clock.today.isoweekday() - 1)
+    weeks = [monday + timedelta(weeks=int(b["week"])) for b in weekly["boards"]]
+    board_ids = [uid("board", int(b["week"])) for b in weekly["boards"]]
+    set_ids = {s["key"]: uid("practice-set", s["key"]) for s in weekly["practice_sets"]}
+    topic_ids = [uid("gd-topic", t["title"]) for t in weekly["gd_topics"]]
+    word_ids = {w["word"].lower(): uid("word", w["word"].lower()) for w in weekly["words"]}
+
+    # What a previous run left: the boards go first (they hold the bank rows),
+    # then the sets with their questions, keys and any attempts on them.
+    await conn.execute(
+        "delete from app.notice_boards where id = any($1::uuid[]) or week_start = any($2::date[])",
+        board_ids,
+        weeks,
+    )
+    await conn.execute(
+        "delete from app.notice_board_rc_sets where set_id = any($1::uuid[])",
+        list(set_ids.values()),
+    )
+    await conn.execute(
+        "delete from app.practice_sets where id = any($1::uuid[])", list(set_ids.values())
+    )
+    await conn.execute(
+        "delete from app.words where lower(word) = any($1::text[]) and id <> all($2::uuid[])",
+        list(word_ids),
+        list(word_ids.values()),
+    )
+
+    for index, topic in enumerate(weekly["gd_topics"]):
+        at = _moment(clock, 40 - index * 2, f"gd:{topic['title']}")
+        await conn.execute(
+            """
+            insert into app.gd_topics
+              (id, title, background, category, is_published, created_by, created_at, updated_at)
+            values ($1, $2, $3, $4, true, $5, $6, $6)
+            on conflict (id) do update
+              set title = excluded.title, background = excluded.background,
+                  category = excluded.category, is_published = true,
+                  created_at = excluded.created_at, updated_at = excluded.updated_at
+            """,
+            topic_ids[index],
+            topic["title"],
+            topic["background"],
+            topic["category"],
+            author,
+            at,
+        )
+        await conn.execute(
+            """
+            insert into app.gd_topic_notes
+              (topic_id, arguments_for, arguments_against, facts, updated_at)
+            values ($1, $2, $3, $4, $5)
+            on conflict (topic_id) do update
+              set arguments_for = excluded.arguments_for,
+                  arguments_against = excluded.arguments_against,
+                  facts = excluded.facts, updated_at = excluded.updated_at
+            """,
+            topic_ids[index],
+            topic.get("arguments_for", ""),
+            topic.get("arguments_against", ""),
+            topic.get("facts", ""),
+            at,
+        )
+
+    for index, word in enumerate(weekly["words"]):
+        at = _moment(clock, 42 - index // 4, f"word:{word['word']}")
+        await conn.execute(
+            """
+            insert into app.words
+              (id, word, part_of_speech, meaning, example, level, is_published, created_by,
+               created_at, updated_at)
+            values ($1, $2, $3, $4, $5, $6::app.level, true, $7, $8, $8)
+            on conflict (id) do update
+              set word = excluded.word, part_of_speech = excluded.part_of_speech,
+                  meaning = excluded.meaning, example = excluded.example,
+                  level = excluded.level, is_published = true,
+                  created_at = excluded.created_at, updated_at = excluded.updated_at
+            """,
+            word_ids[word["word"].lower()],
+            word["word"],
+            word["part_of_speech"],
+            word["meaning"],
+            word["example"],
+            word["level"],
+            author,
+            at,
+        )
+
+    for index, item in enumerate(weekly["practice_sets"]):
+        set_id = set_ids[item["key"]]
+        at = _moment(clock, 30 - index * 2, f"set:{item['key']}")
+        await conn.execute(
+            """
+            insert into app.practice_sets
+              (id, kind, track, title, level, passage, source_credit, time_limit_minutes,
+               is_published, created_by, created_at, updated_at)
+            values ($1, $2::app.practice_kind, $3::app.practice_track, $4, $5::app.level, $6, $7,
+                    $8, false, $9, $10, $10)
+            """,
+            set_id,
+            item["kind"],
+            item["track"],
+            item["title"],
+            item["level"],
+            item.get("passage"),
+            item.get("source_credit"),
+            item.get("time_limit_minutes"),
+            author,
+            at,
+        )
+        for position, question in enumerate(item["questions"], start=1):
+            question_id = uid("practice-question", item["key"], position)
+            if item["kind"] == "rc":
+                prompt, options = question["prompt"], list(question["options"])
+                correct_index, correct_order = int(question["answer"]), None
+            else:
+                sentences = list(question["sentences"])
+                shown = _display_order(f"{item['key']}:{position}", len(sentences))
+                prompt, options = "", [sentences[k] for k in shown]
+                # For each sentence of the correct order, where it is displayed.
+                correct_index = None
+                correct_order = [shown.index(k) for k in range(len(sentences))]
+            await conn.execute(
+                "insert into app.practice_questions (id, set_id, position, prompt, options) "
+                "values ($1, $2, $3, $4, $5::jsonb)",
+                question_id,
+                set_id,
+                position,
+                prompt,
+                json.dumps(options),
+            )
+            await conn.execute(
+                "insert into app.practice_answer_keys "
+                "(question_id, correct_index, correct_order, explanation) "
+                "values ($1, $2, $3::smallint[], $4)",
+                question_id,
+                correct_index,
+                correct_order,
+                question["explanation"],
+            )
+        await conn.execute(
+            "update app.practice_sets set is_published = true, updated_at = $2 where id = $1",
+            set_id,
+            at,
+        )
+        record(f"set:{item['key']}", at, author, "admin", "practice_set.published",
+               "practice_set", set_id, {"kind": item["kind"], "track": item["track"]})  # fmt: skip
+
+    for board, board_id, week in zip(weekly["boards"], board_ids, weeks, strict=True):
+        # Built on the Friday before its week, as a trainer would.
+        built = min(
+            datetime.combine(week - timedelta(days=3), time(16, 30), tzinfo=INDIA),
+            clock.now - timedelta(hours=2),
+        )
+        published = bool(board["published"])
+        await conn.execute(
+            "insert into app.notice_boards "
+            "(id, week_start, is_published, published_at, created_by, created_at, updated_at) "
+            "values ($1, $2, false, null, $3, $4, $4)",
+            board_id,
+            week,
+            author,
+            built,
+        )
+        for table, column, picked in (
+            ("notice_board_gd_topics", "topic_id", [topic_ids[i] for i in board["gd_topics"]]),
+            ("notice_board_rc_sets", "set_id", [set_ids[k] for k in board["rc_sets"]]),
+            ("notice_board_words", "word_id", [word_ids[w.lower()] for w in board["words"]]),
+        ):
+            await conn.executemany(
+                f"insert into app.{table} (board_id, {column}, position) values ($1, $2, $3)",
+                [(board_id, item_id, place) for place, item_id in enumerate(picked, start=1)],
+            )
+        if published:
+            await conn.execute(
+                "update app.notice_boards set is_published = true, published_at = $2, "
+                "updated_at = $2 where id = $1",
+                board_id,
+                built,
+            )
+            record(f"board:{board['week']}", built, author, "admin", "notice_board.published",
+                   "notice_board", board_id, {"week_start": week.isoformat()})  # fmt: skip
+
+
+async def _seed_corners(
+    conn: asyncpg.Connection[Any], corners: Mapping[str, Any], clock: Clock, author: UUID
+) -> None:
+    """Movies and the MBA corner: text and links only, nothing that needs storage."""
+    movies = corners["movies"]
+    for index, movie in enumerate(movies):
+        at = _moment(clock, 28 - index * 2, f"movie:{movie['title']}")
+        await conn.execute(
+            """
+            insert into app.movies
+              (id, title, year, genres, difficulty, why_watch, phrases, task, watch_url,
+               is_featured, is_published, sort_order, created_by, created_at, updated_at)
+            values ($1, $2, $3, $4::text[], $5::app.movie_difficulty, $6, $7::text[], $8, $9,
+                    $10, true, $11, $12, $13, $13)
+            on conflict (id) do update
+              set title = excluded.title, year = excluded.year, genres = excluded.genres,
+                  difficulty = excluded.difficulty, why_watch = excluded.why_watch,
+                  phrases = excluded.phrases, task = excluded.task,
+                  watch_url = excluded.watch_url, is_featured = excluded.is_featured,
+                  is_published = true, sort_order = excluded.sort_order,
+                  created_at = excluded.created_at, updated_at = excluded.updated_at
+            """,
+            uid("movie", movie["title"], movie["year"]),
+            movie["title"],
+            int(movie["year"]),
+            list(movie["genres"]),
+            movie["difficulty"],
+            movie["why_watch"],
+            list(movie["phrases"]),
+            movie.get("task"),
+            movie.get("watch_url"),
+            bool(movie.get("featured")),
+            (index + 1) * 10,
+            author,
+            at,
+        )
+
+    mba = corners["mba"]
+    for index, case in enumerate(mba["case_studies"]):
+        at = _moment(clock, 26 - index * 3, f"case:{case['title']}")
+        await conn.execute(
+            """
+            insert into app.mba_case_studies
+              (id, title, topic, summary, body, questions, is_published, sort_order, created_by,
+               created_at, updated_at)
+            values ($1, $2, $3, $4, $5, $6::text[], true, $7, $8, $9, $9)
+            on conflict (id) do update
+              set title = excluded.title, topic = excluded.topic, summary = excluded.summary,
+                  body = excluded.body, questions = excluded.questions, is_published = true,
+                  sort_order = excluded.sort_order, created_at = excluded.created_at,
+                  updated_at = excluded.updated_at
+            """,
+            uid("mba-case", case["title"]),
+            case["title"],
+            case["topic"],
+            case["summary"],
+            case["body"],
+            list(case["questions"]),
+            (index + 1) * 10,
+            author,
+            at,
+        )
+    for index, topic in enumerate(mba["presentation_topics"]):
+        at = _moment(clock, 24 - index * 2, f"mba-topic:{topic['title']}")
+        await conn.execute(
+            """
+            insert into app.mba_presentation_topics
+              (id, title, category, brief, points, suggested_minutes, is_published, sort_order,
+               created_by, created_at, updated_at)
+            values ($1, $2, $3, $4, $5::text[], $6, true, $7, $8, $9, $9)
+            on conflict (id) do update
+              set title = excluded.title, category = excluded.category, brief = excluded.brief,
+                  points = excluded.points, suggested_minutes = excluded.suggested_minutes,
+                  is_published = true, sort_order = excluded.sort_order,
+                  created_at = excluded.created_at, updated_at = excluded.updated_at
+            """,
+            uid("mba-topic", topic["title"]),
+            topic["title"],
+            topic["category"],
+            topic["brief"],
+            list(topic["points"]),
+            topic.get("suggested_minutes"),
+            (index + 1) * 10,
+            author,
+            at,
+        )
+    for index, deck in enumerate(mba["presentations"]):
+        at = _moment(clock, 20 - index * 3, f"mba-deck:{deck['title']}")
+        await conn.execute(
+            """
+            insert into app.mba_presentations
+              (id, title, what_works, tips, slides_url, is_published, sort_order, created_by,
+               created_at, updated_at)
+            values ($1, $2, $3, $4::text[], $5, true, $6, $7, $8, $8)
+            on conflict (id) do update
+              set title = excluded.title, what_works = excluded.what_works, tips = excluded.tips,
+                  slides_url = excluded.slides_url, is_published = true,
+                  sort_order = excluded.sort_order, created_at = excluded.created_at,
+                  updated_at = excluded.updated_at
+            """,
+            uid("mba-deck", deck["title"]),
+            deck["title"],
+            deck["what_works"],
+            list(deck["tips"]),
+            deck["slides_url"],
+            (index + 1) * 10,
+            author,
+            at,
+        )
 
 
 def _moment(clock: Clock, days_ago: int, key: str) -> datetime:
@@ -1408,6 +1934,10 @@ async def seed(  # noqa: PLR0912 - one table after another
             )
             record(str(item_id), at, admin, "admin", "library.created", "library_item", item_id,
                    {"kind": item["kind"]})  # fmt: skip
+
+        # --- Weekly content, movies and the MBA corner ---------------------------
+        await _seed_weekly(conn, content.weekly, clock, admin, record)
+        await _seed_corners(conn, content.corners, clock, admin)
 
         # --- Counselling ---------------------------------------------------------
         trainers = {t["email"]: t for t in content.counselling["trainers"]}

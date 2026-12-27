@@ -1,0 +1,438 @@
+{
+  "movies": [
+    {
+      "title": "The Intern",
+      "year": 2015,
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "difficulty": "easy",
+      "why_watch": "Clear, slow office English between a young founder and a seventy-year-old intern. Excellent for polite workplace phrases and small talk.",
+      "phrases": [
+        "I'd be happy to help.",
+        "Let me get back to you on that.",
+        "to be on top of things",
+        "a good fit for the role",
+        "Sorry to bother you.",
+        "to take something off someone's plate"
+      ],
+      "task": "Write down three polite ways Ben offers help, and use each in a sentence about your own class.",
+      "watch_url": null,
+      "featured": true
+    },
+    {
+      "title": "English Vinglish",
+      "year": 2012,
+      "genres": [
+        "Drama",
+        "Comedy"
+      ],
+      "difficulty": "easy",
+      "why_watch": "A homemaker joins an English class in New York. Half the film is in Hindi, so it is a gentle start, and the classroom scenes show exactly how beginners gain confidence.",
+      "phrases": [
+        "May I have a coffee, please?",
+        "to feel left out",
+        "to make fun of someone",
+        "judgmental",
+        "to give a toast",
+        "I am learning, please be patient."
+      ],
+      "task": "Listen to Shashi's final speech twice. Note two sentences you could use in a wedding toast.",
+      "watch_url": null,
+      "featured": true
+    },
+    {
+      "title": "The Pursuit of Happyness",
+      "year": 2006,
+      "genres": [
+        "Drama",
+        "Biography"
+      ],
+      "difficulty": "medium",
+      "why_watch": "A salesman struggles to build a career while caring for his son. The interview scenes are a lesson in answering honestly under pressure.",
+      "phrases": [
+        "to make ends meet",
+        "an unpaid internship",
+        "to cold-call a client",
+        "Don't ever let somebody tell you that you can't.",
+        "to land a job",
+        "to be broke",
+        "to go the extra mile"
+      ],
+      "task": "Watch the interview scene. How does Chris answer the question about his clothes? Rewrite his answer in your own words.",
+      "watch_url": null,
+      "featured": false
+    },
+    {
+      "title": "The King's Speech",
+      "year": 2010,
+      "genres": [
+        "Drama",
+        "History"
+      ],
+      "difficulty": "hard",
+      "why_watch": "A king with a stammer works with a speech therapist. Formal British English, with useful scenes on breathing, pausing and speaking in public.",
+      "phrases": [
+        "to have a stammer",
+        "to address the nation",
+        "Take your time.",
+        "to find one's voice",
+        "I have a right to be heard.",
+        "tongue twister",
+        "to rehearse a speech"
+      ],
+      "task": "Try the breathing exercise from the film before your next speaking practice and note what changes.",
+      "watch_url": null,
+      "featured": false
+    },
+    {
+      "title": "The Social Network",
+      "year": 2010,
+      "genres": [
+        "Drama",
+        "Biography"
+      ],
+      "difficulty": "hard",
+      "why_watch": "Very fast American dialogue about the founding of a technology company. Good listening practice for advanced students, and full of business vocabulary.",
+      "phrases": [
+        "to drop out of college",
+        "a start-up",
+        "to raise funding",
+        "a term sheet",
+        "to dilute someone's shares",
+        "to go viral",
+        "a non-disclosure agreement"
+      ],
+      "task": "Watch the opening scene with subtitles, then without. How many sentences can you catch the second time?",
+      "watch_url": null,
+      "featured": false
+    },
+    {
+      "title": "Forrest Gump",
+      "year": 1994,
+      "genres": [
+        "Drama",
+        "Romance"
+      ],
+      "difficulty": "medium",
+      "why_watch": "A simple man tells his life story on a park bench. The narration is slow and the sentences are short, though the Southern accent takes a few minutes to get used to.",
+      "phrases": [
+        "Life is like a box of chocolates.",
+        "to keep a promise",
+        "That's all I have to say about that.",
+        "to run into someone",
+        "to be drafted into the army",
+        "peas and carrots"
+      ],
+      "task": "Forrest tells stories in the past tense. Tell a two-minute story from your childhood in the same way.",
+      "watch_url": null,
+      "featured": false
+    },
+    {
+      "title": "Dead Poets Society",
+      "year": 1989,
+      "genres": [
+        "Drama"
+      ],
+      "difficulty": "medium",
+      "why_watch": "An English teacher asks his students to think for themselves. Rich vocabulary about ambition and conformity, and a model of how to read aloud with feeling.",
+      "phrases": [
+        "Seize the day.",
+        "to make your life extraordinary",
+        "to conform",
+        "to stand on one's own feet",
+        "a different point of view",
+        "O Captain! My Captain!",
+        "to find your own walk"
+      ],
+      "task": "Choose four lines of any poem and read them aloud three times: flat, too dramatic, then naturally.",
+      "watch_url": null,
+      "featured": false
+    },
+    {
+      "title": "The Devil Wears Prada",
+      "year": 2006,
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "difficulty": "medium",
+      "why_watch": "A graduate takes a demanding first job at a fashion magazine. Useful for office instructions, telephone English and handling a difficult manager.",
+      "phrases": [
+        "That's all.",
+        "to be in over your head",
+        "By all means.",
+        "to run an errand",
+        "a million girls would kill for this job",
+        "to step up",
+        "Details of your incompetence do not interest me."
+      ],
+      "task": "List five instructions Miranda gives. Rewrite each as a polite request.",
+      "watch_url": null,
+      "featured": false
+    },
+    {
+      "title": "12 Angry Men",
+      "year": 1957,
+      "genres": [
+        "Drama",
+        "Crime"
+      ],
+      "difficulty": "hard",
+      "why_watch": "Twelve jurors argue in one room. It is the best film there is on group discussion: listening, disagreeing politely and changing a group's mind with questions.",
+      "phrases": [
+        "beyond a reasonable doubt",
+        "I just want to talk.",
+        "Let's take a vote.",
+        "It's possible, but not very probable.",
+        "to play devil's advocate",
+        "to jump to conclusions",
+        "You're entitled to your opinion."
+      ],
+      "task": "Note three phrases Juror 8 uses to disagree without attacking anyone. Use them in your next GD.",
+      "watch_url": null,
+      "featured": true
+    },
+    {
+      "title": "The Terminal",
+      "year": 2004,
+      "genres": [
+        "Comedy",
+        "Drama"
+      ],
+      "difficulty": "easy",
+      "why_watch": "A traveller is stuck in an airport and learns English from signs and guidebooks. Simple vocabulary, lots of repetition and every airport phrase you will need.",
+      "phrases": [
+        "boarding pass",
+        "to go through customs",
+        "Next, please.",
+        "Unacceptable.",
+        "connecting flight",
+        "Keep the change.",
+        "to wait in line"
+      ],
+      "task": "Make a list of ten airport words from the film and check that you can pronounce each one.",
+      "watch_url": null,
+      "featured": false
+    }
+  ],
+  "mba": {
+    "case_studies": [
+      {
+        "title": "Chai Point Express: growing beyond the first city",
+        "topic": "Strategy",
+        "summary": "A tea-delivery chain is profitable in its home city and must choose between opening in three new cities at once or deepening its hold at home.",
+        "body": "Sudha Rao started Chai Point Express with one kitchen that delivered flasks of fresh tea to offices. Five years later the company runs fourteen kitchens in one city, serves 600 offices and makes a small profit.\n\nInvestors now offer money on one condition: faster growth. The operations head proposes opening in three large cities within a year. Each city needs at least four kitchens before delivery times fall under twenty minutes, the promise on which the brand is built. The finance head disagrees. He points out that only a third of offices in the home city are customers, that each existing kitchen is running at about sixty per cent of its capacity, and that the company has never managed staff it cannot visit in a day.\n\nA third voice, the marketing head, suggests selling a packaged tea mix through supermarkets, which needs no kitchens at all but puts the company in competition with large consumer brands.\n\nSudha must present one plan to the board in two weeks.",
+        "questions": [
+          "What is the company's real advantage: tea, delivery speed, or office relationships?",
+          "Which option uses the capacity the company already has?",
+          "What would have to be true for the three-city plan to succeed?",
+          "What should Sudha ask the investors before she decides?"
+        ]
+      },
+      {
+        "title": "Suraksha Helmets: a price cut that backfired",
+        "topic": "Marketing",
+        "summary": "A helmet maker cuts prices by a fifth to win share from cheaper rivals, and sales fall. The team has to work out why.",
+        "body": "Suraksha made mid-priced motorcycle helmets and was known among riders for safety. When unbranded helmets at half the price began to appear at roadside shops, the sales team pressed for a price cut. Management reduced prices by twenty per cent and removed the inner padding upgrade to protect margins.\n\nOver the next two quarters, sales fell by eight per cent. Dealers reported that customers who wanted the cheapest helmet still bought the unbranded one, which remained far cheaper. Customers who had bought Suraksha for safety now asked whether the quality had dropped, since the price had.\n\nA survey of 400 riders found that most could not judge a helmet's safety by looking at it. They relied on three signals: the price, the weight in the hand, and whether the shopkeeper recommended it. Dealer margins on Suraksha had also been cut along with the price.",
+        "questions": [
+          "Who was the price cut meant to attract, and did those buyers ever consider Suraksha?",
+          "What did the lower price signal to existing customers?",
+          "How did the change affect the dealer's reason to recommend the helmet?",
+          "What would you do now: restore the price, launch a second brand, or something else?"
+        ]
+      },
+      {
+        "title": "GreenCart: the last mile in a hill town",
+        "topic": "Operations",
+        "summary": "An online grocer loses money on every delivery in a hill town where addresses are vague and roads are narrow.",
+        "body": "GreenCart delivers groceries in several plains cities using vans that complete about thirty drops a day. In its newest market, a hill town of 150,000 people, a van completes eleven. Lanes are too narrow for vans, many houses have no number, and customers are often reached by a flight of steps from the road.\n\nThe town manager has tried three things. Hiring local riders on scooters raised drops to nineteen a day but damaged goods rose. Asking customers to collect from four pick-up shops cut costs sharply, but a third of customers stopped ordering. Charging a delivery fee reduced orders of small value and had little effect on the rest.\n\nOrder data shows that sixty per cent of orders come from four neighbourhoods, and that most customers order on the same two days each week.",
+        "questions": [
+          "Which cost is the real problem: distance, time per drop, or failed deliveries?",
+          "How could the pattern of order days be used?",
+          "What could a pick-up point offer that would make customers prefer it?",
+          "Should GreenCart serve the whole town?"
+        ]
+      },
+      {
+        "title": "Navya Finance: lending to shopkeepers without paperwork",
+        "topic": "Finance",
+        "summary": "A small lender wants to use digital payment histories instead of documents to give loans to shopkeepers, and must weigh growth against risk.",
+        "body": "Navya Finance lends to small shopkeepers. Its officers visit each shop, look at the stock and ask for two years of accounts, which few applicants have. Nine out of ten applications are rejected for lack of documents, and each visit costs the company more than it earns on a small loan.\n\nA product manager proposes a new method. Most shops now accept digital payments, and with the owner's permission Navya can read twelve months of these receipts. Steady daily receipts would stand in for accounts. In a pilot of 500 loans approved this way, repayment was as good as in the old method, at a quarter of the cost.\n\nThe risk head raises three concerns. The pilot ran during a good season. Receipts show sales, not debts owed to other lenders. And a shopkeeper who knows the rule could route a relative's payments through the shop for a few months before applying.",
+        "questions": [
+          "What does a digital receipt history prove, and what does it not prove?",
+          "How would you test the method in a bad season before lending widely?",
+          "What limit on loan size would make the risk acceptable?",
+          "How should Navya explain a rejection to a shopkeeper under the new method?"
+        ]
+      },
+      {
+        "title": "Kalam Tutorials: when the best teacher leaves",
+        "topic": "Human Resources",
+        "summary": "A coaching institute depends on one star teacher who announces he is leaving to start his own. The owner has ninety days.",
+        "body": "Kalam Tutorials prepares students for engineering entrance tests. Of its 900 students, more than half enrolled because of one physics teacher, whose recorded lectures are also the institute's most watched. He has given three months' notice and intends to open his own centre across the road.\n\nThe owner has always paid teachers a fixed salary. There are no contracts restricting where a teacher may work afterwards, and the recorded lectures were made on the institute's equipment without any written agreement about who owns them.\n\nTwo younger physics teachers are well liked but unknown to parents. The admission season for the next year begins in four months. Several parents have already asked whether fees will be refunded if the teacher leaves mid-year.",
+        "questions": [
+          "What exactly were parents buying: a teacher, a result, or a system?",
+          "What can the owner do in ninety days, and what should have been done years ago?",
+          "How should the institute speak to parents, and when?",
+          "Would a profit share have kept the teacher? What would it have cost?"
+        ]
+      },
+      {
+        "title": "Blue Lotus Hotels: reviews, ratings and a rainy season",
+        "topic": "Service",
+        "summary": "A small hotel chain's online rating drops in the monsoon although nothing inside the hotels has changed.",
+        "body": "Blue Lotus runs six budget hotels near railway stations. Its average online rating is 4.3 for most of the year and falls to 3.6 between July and September. Bookings follow the rating down.\n\nManagers first blamed leaks and damp, and spent on repairs. The rating did not recover. A trainee then read every monsoon review. Few mentioned the rooms. Most complaints were about arrival: guests reached the hotel wet after walking from the station, waited at reception while papers were checked, and were given rooms that had been cleaned but not aired.\n\nThe trainee also noticed that guests who had been met with a towel and tea at one hotel, where the manager did this on his own initiative, gave it 4.5 in the same months.",
+        "questions": [
+          "Why did repairs not fix the rating?",
+          "Which moments of a stay decide what a guest writes?",
+          "What would it cost to copy the one manager's practice across six hotels?",
+          "How would you find the next such problem before it shows in ratings?"
+        ]
+      }
+    ],
+    "presentation_topics": [
+      {
+        "title": "How UPI changed the way India pays",
+        "category": "Fintech",
+        "brief": "Explain to a general audience how a payment moves from one phone to another, why it spread so quickly and what risks remain.",
+        "points": [
+          "What problem existed before",
+          "How a payment works, in three steps",
+          "Who benefits: customers, shops, banks",
+          "Risks and how users can stay safe"
+        ],
+        "suggested_minutes": 8
+      },
+      {
+        "title": "Should a start-up chase growth or profit first?",
+        "category": "Strategy",
+        "brief": "Take a clear position and defend it with one real or invented company as your example. End with the conditions under which you would change your mind.",
+        "points": [
+          "Define growth and profit simply",
+          "Your position",
+          "One example",
+          "When the opposite is right"
+        ],
+        "suggested_minutes": 7
+      },
+      {
+        "title": "A product I would relaunch",
+        "category": "Marketing",
+        "brief": "Choose a product that failed or faded. Say who it was for, why it did not work and what you would change in the product, price, place and promotion.",
+        "points": [
+          "The product and its buyer",
+          "Why it failed",
+          "Your changes",
+          "How you would measure success"
+        ],
+        "suggested_minutes": 8
+      },
+      {
+        "title": "Reading a balance sheet in five minutes",
+        "category": "Finance",
+        "brief": "Teach classmates from other streams what assets, liabilities and equity mean, using the accounts of a small shop.",
+        "points": [
+          "The one equation",
+          "A shop example",
+          "Three warning signs",
+          "What a balance sheet cannot tell you"
+        ],
+        "suggested_minutes": 6
+      },
+      {
+        "title": "The supply chain of a mango",
+        "category": "Operations",
+        "brief": "Trace a mango from orchard to plate. Show where time and value are lost and suggest one improvement.",
+        "points": [
+          "Stages from farm to shop",
+          "Where losses happen",
+          "One improvement and its cost"
+        ],
+        "suggested_minutes": 7
+      },
+      {
+        "title": "What makes a team trust its leader?",
+        "category": "Leadership",
+        "brief": "Use one leader you have worked under, in college or elsewhere, and describe specific behaviour rather than qualities.",
+        "points": [
+          "One story",
+          "Three behaviours",
+          "What you will do differently"
+        ],
+        "suggested_minutes": 5
+      },
+      {
+        "title": "Is remote work good for productivity?",
+        "category": "Human Resources",
+        "brief": "Present the evidence on both sides and a recommendation for a 200-person services company.",
+        "points": [
+          "What we mean by productivity",
+          "Evidence for",
+          "Evidence against",
+          "Recommendation"
+        ],
+        "suggested_minutes": 8
+      },
+      {
+        "title": "Pricing a cup of coffee",
+        "category": "Economics",
+        "brief": "Explain why the same coffee costs very different amounts at a stall, a cafe and an airport, using cost, value and competition.",
+        "points": [
+          "Three prices",
+          "Cost-based view",
+          "Value-based view",
+          "What the customer is really paying for"
+        ],
+        "suggested_minutes": 6
+      }
+    ],
+    "presentations": [
+      {
+        "title": "The secret structure of great talks",
+        "slides_url": "https://www.ted.com/talks/nancy_duarte_the_secret_structure_of_great_talks",
+        "what_works": "Nancy Duarte shows that memorable talks move back and forth between 'what is' and 'what could be', and she uses that very shape in her own talk. Watch how each slide carries one idea, how she draws the structure as a simple line, and how the ending returns to the audience rather than to herself.",
+        "tips": [
+          "Contrast the present with a better future, more than once.",
+          "Make the audience the hero, not yourself.",
+          "One idea per slide.",
+          "End with what they can do tomorrow."
+        ]
+      },
+      {
+        "title": "How great leaders inspire action",
+        "slides_url": "https://www.ted.com/talks/simon_sinek_how_great_leaders_inspire_action",
+        "what_works": "Simon Sinek uses almost no slides: one flip chart and three circles. The talk works because a single idea, 'start with why', is stated early, repeated in the same words and proved with three short stories. Notice the pauses after each key sentence.",
+        "tips": [
+          "State your main idea in one short sentence.",
+          "Repeat it in the same words.",
+          "Three examples are enough.",
+          "Pause after the line you want remembered."
+        ]
+      },
+      {
+        "title": "The best stats you've ever seen",
+        "slides_url": "https://www.ted.com/talks/hans_rosling_the_best_stats_you_ve_ever_seen",
+        "what_works": "Hans Rosling presents decades of health and income data without losing a single listener. He begins with a question the audience gets wrong, animates one chart instead of showing many, and narrates the numbers like a sports commentator. Data becomes a story with characters and surprises.",
+        "tips": [
+          "Open with a question that challenges what people assume.",
+          "Show one chart and explain its axes first.",
+          "Describe what is changing while it changes.",
+          "Let your energy show that the numbers matter."
+        ]
+      },
+      {
+        "title": "How to speak so that people want to listen",
+        "slides_url": "https://www.ted.com/talks/julian_treasure_how_to_speak_so_that_people_want_to_listen",
+        "what_works": "Julian Treasure organises the talk as short lists: habits to avoid, foundations to stand on, and tools of the voice. Each list has a memorable label, and he demonstrates every vocal tool as he names it. The warm-up exercises at the end can be used before any presentation.",
+        "tips": [
+          "Group your points into short, named lists.",
+          "Demonstrate, do not only describe.",
+          "Vary pace, pitch and volume on purpose.",
+          "Warm up your voice before you speak."
+        ]
+      }
+    ]
+  }
+}

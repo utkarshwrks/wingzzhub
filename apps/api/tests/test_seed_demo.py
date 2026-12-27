@@ -134,6 +134,28 @@ def test_every_seeded_topic_has_lessons_with_text(content: Content) -> None:
             "more than the fee",
         ),
         (lambda c: c.counselling["bookings"][0].update(start="03:00"), "no slot"),
+        (lambda c: c.weekly["words"][0].update(example="An honest answer."), "as written"),
+        (lambda c: c.weekly["words"].append(dict(c.weekly["words"][0])), "a word appears twice"),
+        (lambda c: c.weekly["practice_sets"][0]["questions"][0].update(answer=4), "0 to 3"),
+        (
+            lambda c: c.weekly["practice_sets"][-1].update(
+                questions=c.weekly["practice_sets"][-1]["questions"][:4]
+            ),
+            "5 to 20 questions",
+        ),
+        (lambda c: c.weekly["boards"][1].update(words=["candid"]), "10 to 30 different words"),
+        (lambda c: c.weekly["boards"][1].update(rc_sets=["pj-ideas"]), "general reading sets"),
+        (lambda c: c.weekly["boards"][0].update(published=False), "are published"),
+        (lambda c: c.corners["movies"][0].update(phrases=["one", "two"]), "5 to 10"),
+        (
+            lambda c: c.corners["movies"][0].update(watch_url="http://example.com/film"),
+            "plain https",
+        ),
+        (
+            lambda c: c.corners["mba"]["presentations"][0].update(slides_url="javascript:void(0)"),
+            "plain https",
+        ),
+        (lambda c: c.corners["mba"]["case_studies"][0].update(body="Short."), "case text"),
     ],
 )
 def test_the_lint_catches_a_bad_edit(content: Content, change: Any, expected: str) -> None:
@@ -625,6 +647,87 @@ async def test_seed_loads_the_whole_demo_set(
     assert seeded["report"].notes  # counselling is still "coming soon" after the migrations
 
 
+async def test_the_weekly_content_is_what_the_brief_asks_for(
+    demo_db: asyncpg.Connection[Any], seeded: dict[str, Any], content: Content
+) -> None:
+    found = seeded["counts"]
+    assert (found["gd_topics"], found["gd_topic_notes"], found["words"]) == (12, 12, 80)
+    assert found["movies"] == 10
+    assert found["mba_case_studies"] == 6
+    assert found["mba_presentation_topics"] == 8 and found["mba_presentations"] == 4
+    kinds = await demo_db.fetch(
+        "select kind::text as kind, track::text as track, count(*) as n, "
+        "bool_and(is_published) as live from app.practice_sets group by 1, 2"
+    )
+    assert {(r["kind"], r["track"]): (r["n"], r["live"]) for r in kinds} == {
+        ("rc", "general"): (3, True),
+        ("rc", "cat"): (3, True),
+        ("parajumble", "cat"): (4, True),
+    }
+    # Every question has its key, in the table students have no policy on.
+    assert found["practice_questions"] == found["practice_answer_keys"] > 40
+
+    # Three boards: last week and this week published, next week still a draft.
+    today = NOW.astimezone(INDIA).date()
+    monday = today - timedelta(days=today.isoweekday() - 1)
+    boards = await demo_db.fetch(
+        """
+        select b.week_start - $1::date as offset_days, b.is_published,
+               (select count(*) from app.notice_board_gd_topics x where x.board_id = b.id) as gd,
+               (select count(*) from app.notice_board_rc_sets x where x.board_id = b.id) as rc,
+               (select count(*) from app.notice_board_words x where x.board_id = b.id) as words
+        from app.notice_boards b order by b.week_start
+        """,
+        monday,
+    )
+    assert [(r["offset_days"], r["is_published"]) for r in boards] == [
+        (-7, True),
+        (0, True),
+        (7, False),
+    ]
+    for row in boards:
+        assert 1 <= row["gd"] <= 5 and 1 <= row["rc"] <= 5 and 10 <= row["words"] <= 30
+    # A board never carries a set a student could not open from it.
+    assert not await demo_db.fetchval(
+        "select count(*) from app.notice_board_rc_sets x join app.practice_sets s "
+        "on s.id = x.set_id where s.kind <> 'rc' or not s.is_published"
+    )
+
+    # Nothing in the demo set needs a stored file.
+    assert not await demo_db.fetchval(
+        "select (select count(*) from app.mba_case_studies where storage_key is not null) + "
+        "(select count(*) from app.mba_presentations where storage_key is not null)"
+    )
+    # Every word can be played in Meaning Match; most in the other two games.
+    playable = await demo_db.fetchval(
+        "select count(*) from app.words w where app.word_blank(w.word, w.example) is not null"
+    )
+    assert playable == 80
+
+
+async def test_a_parajumble_key_puts_the_shuffled_sentences_back_in_order(
+    demo_db: asyncpg.Connection[Any], seeded: dict[str, Any], content: Content
+) -> None:
+    written = {
+        (s["title"], position): q["sentences"]
+        for s in content.weekly["practice_sets"]
+        if s["kind"] == "parajumble"
+        for position, q in enumerate(s["questions"], start=1)
+    }
+    rows = await demo_db.fetch(
+        "select s.title, q.position, q.options, k.correct_order, k.correct_index "
+        "from app.practice_questions q join app.practice_sets s on s.id = q.set_id "
+        "join app.practice_answer_keys k on k.question_id = q.id where s.kind = 'parajumble'"
+    )
+    assert len(rows) == len(written) == 21
+    for row in rows:
+        shown, order = json.loads(row["options"]), list(row["correct_order"])
+        sentences = written[(row["title"], row["position"])]
+        assert row["correct_index"] is None
+        assert [shown[place] for place in order] == sentences
+        assert shown != sentences  # never handed over already solved
+
+
 async def test_the_showcase_student_lands_on_a_full_account(
     demo_db: asyncpg.Connection[Any],
     seeded: dict[str, Any],
@@ -940,7 +1043,9 @@ async def test_seeding_again_changes_nothing(
     accounts: AccountsFile,
 ) -> None:
     tables = ("profiles", "enrollments", "payments", "lessons", "quizzes", "quiz_questions",
-              "quiz_attempts", "library_items", "bookings", "audit_log")  # fmt: skip
+              "quiz_attempts", "library_items", "bookings", "audit_log", "gd_topics", "words",
+              "practice_sets", "practice_questions", "notice_boards", "movies",
+              "mba_case_studies", "mba_presentation_topics", "mba_presentations")  # fmt: skip
 
     async def snapshot() -> dict[str, list[Any]]:
         return {

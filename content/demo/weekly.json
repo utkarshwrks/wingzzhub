@@ -1,0 +1,1338 @@
+{
+  "gd_topics": [
+    {
+      "title": "Is remote work good for people starting their careers?",
+      "category": "Workplace",
+      "background": "Many companies now let new graduates work from home for part or all of the week. Supporters point to saved travel time and wider hiring. Critics say beginners learn fastest by sitting near experienced colleagues.",
+      "arguments_for": "No commute, so more time for study and family.\nCompanies can hire from small towns.\nWritten communication improves when everything is typed.",
+      "arguments_against": "Beginners miss informal learning from seniors.\nHarder to build a network.\nHome may lack a quiet place and steady internet.",
+      "facts": "Ask the group to separate 'remote', 'hybrid' and 'office' before they argue. A strong close proposes hybrid with fixed mentoring days."
+    },
+    {
+      "title": "Should social media have a minimum age of 16?",
+      "category": "Technology",
+      "background": "Several countries are debating laws that keep children under 16 off social media. The discussion is about mental health, online safety and whether a ban can be enforced at all.",
+      "arguments_for": "Protects sleep, attention and self-image in early teens.\nReduces contact with strangers and harmful content.",
+      "arguments_against": "Age checks are easy to cheat and may need ID from everyone.\nTeenagers also learn, create and find community online.\nParents, not the state, should decide.",
+      "facts": "Good speakers move from 'ban or no ban' to design changes: default privacy, time limits, no night notifications."
+    },
+    {
+      "title": "Is a college degree still necessary for a good job?",
+      "category": "Education",
+      "background": "Some large employers have dropped degree requirements for certain roles and hire on skills tests and portfolios instead. At the same time, most job advertisements still ask for a degree.",
+      "arguments_for": "Skills can be learned online at low cost.\nPortfolios show real ability better than marks.",
+      "arguments_against": "A degree is still the first filter for most recruiters.\nCollege gives a network, campus placements and time to mature.\nProfessions such as medicine and law require it.",
+      "facts": "Push the group to name which jobs they mean. The answer differs for a designer, a nurse and a bank officer."
+    },
+    {
+      "title": "Electric vehicles: ready for Indian roads?",
+      "category": "Environment",
+      "background": "Sales of electric two-wheelers and cars are rising, helped by subsidies and lower running costs. Charging points, battery prices and the source of electricity remain common worries.",
+      "arguments_for": "Lower running cost per kilometre.\nCleaner air in crowded cities.\nLess dependence on imported oil.",
+      "arguments_against": "Charging stations are few outside big cities.\nHigher purchase price.\nMuch of the electricity still comes from coal.",
+      "facts": "Two-wheelers and three-wheelers are the strongest case; ask the group why."
+    },
+    {
+      "title": "Should companies hire for attitude and train for skill?",
+      "category": "Workplace",
+      "background": "A popular hiring idea says that skills can be taught but attitude cannot. Recruiters for entry-level roles often repeat it; technical teams often disagree.",
+      "arguments_for": "Willing learners catch up quickly.\nA bad attitude damages a whole team.",
+      "arguments_against": "Some skills take years to build.\n'Attitude' can hide bias towards people who are like the interviewer.\nTraining costs money and time.",
+      "facts": "Ask for an example from a college project or internship. Reward speakers who define attitude in observable behaviour."
+    },
+    {
+      "title": "Cashless economy: convenience or risk?",
+      "category": "Economy",
+      "background": "Digital payments through UPI and cards have grown very fast and many small shops now prefer them. Fraud, network failures and people without smartphones are part of the same story.",
+      "arguments_for": "Fast, traceable and no need for change.\nSmall businesses build a record that helps them get loans.",
+      "arguments_against": "Online fraud targets new users.\nPayments stop when the network is down.\nElderly and low-income users can be left out.",
+      "facts": "A balanced conclusion keeps cash as a choice while improving fraud protection."
+    },
+    {
+      "title": "Is artificial intelligence a threat to entry-level jobs?",
+      "category": "Technology",
+      "background": "AI tools can now draft emails, write simple code and answer customer questions. These are the tasks that many graduates did in their first job.",
+      "arguments_for": "Routine tasks are the easiest to automate.\nCompanies may hire fewer trainees.",
+      "arguments_against": "New roles appear around checking and directing AI.\nPeople who use the tools well become more productive.\nJudgement, trust and client contact stay human.",
+      "facts": "Steer the group from fear to preparation: what should a final-year student learn this year?"
+    },
+    {
+      "title": "Should English be the medium of instruction in all colleges?",
+      "category": "Education",
+      "background": "English opens doors to higher studies and many jobs, yet most students think and learn fastest in their mother tongue. States and colleges have chosen different paths.",
+      "arguments_for": "Common language for national and global jobs.\nMost technical material is in English.",
+      "arguments_against": "Concepts are understood better in a familiar language.\nStudents from regional-medium schools start at a disadvantage.",
+      "facts": "Watch for respectful language here; the topic is personal for many students."
+    },
+    {
+      "title": "Work-life balance: a right or a luxury?",
+      "category": "Workplace",
+      "background": "Long working hours are praised by some founders as the price of growth and criticised by others as harmful and unproductive. Young employees increasingly ask about hours before they accept an offer.",
+      "arguments_for": "Rested people make fewer mistakes.\nHealth and family are not optional.",
+      "arguments_against": "Early career years are when learning is fastest.\nStart-ups and deadlines sometimes need extra hours.",
+      "facts": "Ask speakers to give a number: how many hours, for how long, and who decides?"
+    },
+    {
+      "title": "Online classes versus classroom learning",
+      "category": "Education",
+      "background": "After several years of mixing both, students and teachers know the strengths of each. Recorded lessons can be replayed; classrooms give discipline and discussion.",
+      "arguments_for": "Learn at your own speed and replay hard parts.\nAccess to good teachers from anywhere.",
+      "arguments_against": "Easy to get distracted.\nLess practice in speaking and teamwork.\nNot every home has a device for each child.",
+      "facts": "The best groups end with a blend: recorded theory, live practice."
+    },
+    {
+      "title": "Should start-ups be preferred over stable jobs by fresh graduates?",
+      "category": "Careers",
+      "background": "A start-up may offer wide responsibility and fast learning, with a real chance that the company fails. An established employer offers training, a known brand and slower growth.",
+      "arguments_for": "Broader work and quick responsibility.\nPossible ownership through stock options.",
+      "arguments_against": "Salary delays and layoffs are more common.\nLess formal training and mentoring.\nFamily responsibilities may need a steady income.",
+      "facts": "Invite speakers to say what they would ask a founder before joining."
+    },
+    {
+      "title": "Is competition among students healthy?",
+      "category": "Society",
+      "background": "Rank lists, entrance examinations and placement seasons make comparison a daily part of student life. The question is whether it pushes people forward or wears them down.",
+      "arguments_for": "Targets and deadlines bring out effort.\nIt prepares students for a competitive job market.",
+      "arguments_against": "Constant comparison causes anxiety.\nIt can discourage sharing and teamwork.",
+      "facts": "Listen for the difference between competing with others and improving on your own last result."
+    }
+  ],
+  "words": [
+    {
+      "word": "candid",
+      "part_of_speech": "adjective",
+      "meaning": "honest and direct, even when the truth is uncomfortable",
+      "example": "She gave a candid answer about why she left her last job.",
+      "level": "basic"
+    },
+    {
+      "word": "brief",
+      "part_of_speech": "adjective",
+      "meaning": "short in time or length",
+      "example": "Please keep your introduction brief and clear.",
+      "level": "basic"
+    },
+    {
+      "word": "confident",
+      "part_of_speech": "adjective",
+      "meaning": "sure about your own ability",
+      "example": "He sounded confident during the interview.",
+      "level": "basic"
+    },
+    {
+      "word": "polite",
+      "part_of_speech": "adjective",
+      "meaning": "showing good manners and respect",
+      "example": "A polite email gets a faster reply.",
+      "level": "basic"
+    },
+    {
+      "word": "improve",
+      "part_of_speech": "verb",
+      "meaning": "to become better or make something better",
+      "example": "Reading aloud every day will improve your pronunciation.",
+      "level": "basic"
+    },
+    {
+      "word": "explain",
+      "part_of_speech": "verb",
+      "meaning": "to make something clear by giving details",
+      "example": "Can you explain the last step again?",
+      "level": "basic"
+    },
+    {
+      "word": "deadline",
+      "part_of_speech": "noun",
+      "meaning": "the latest time by which something must be finished",
+      "example": "The deadline for the report is Friday evening.",
+      "level": "basic"
+    },
+    {
+      "word": "feedback",
+      "part_of_speech": "noun",
+      "meaning": "comments about how well something was done",
+      "example": "The trainer gave useful feedback on my speech.",
+      "level": "basic"
+    },
+    {
+      "word": "schedule",
+      "part_of_speech": "noun",
+      "meaning": "a plan that lists when things will happen",
+      "example": "The interview schedule was sent by email.",
+      "level": "basic"
+    },
+    {
+      "word": "attend",
+      "part_of_speech": "verb",
+      "meaning": "to be present at an event or class",
+      "example": "All students must attend the Saturday workshop.",
+      "level": "basic"
+    },
+    {
+      "word": "borrow",
+      "part_of_speech": "verb",
+      "meaning": "to take something and promise to return it",
+      "example": "May I borrow your notes until tomorrow?",
+      "level": "basic"
+    },
+    {
+      "word": "describe",
+      "part_of_speech": "verb",
+      "meaning": "to say what something or someone is like",
+      "example": "Describe a challenge you faced in college.",
+      "level": "basic"
+    },
+    {
+      "word": "effort",
+      "part_of_speech": "noun",
+      "meaning": "the energy needed to do something",
+      "example": "Learning a language takes steady effort.",
+      "level": "basic"
+    },
+    {
+      "word": "fluent",
+      "part_of_speech": "adjective",
+      "meaning": "able to speak a language easily and smoothly",
+      "example": "She became fluent after a year of daily practice.",
+      "level": "basic"
+    },
+    {
+      "word": "goal",
+      "part_of_speech": "noun",
+      "meaning": "something you want to achieve",
+      "example": "My goal is to speak without translating in my head.",
+      "level": "basic"
+    },
+    {
+      "word": "habit",
+      "part_of_speech": "noun",
+      "meaning": "something you do regularly, often without thinking",
+      "example": "Listening to English news became a daily habit.",
+      "level": "basic"
+    },
+    {
+      "word": "introduce",
+      "part_of_speech": "verb",
+      "meaning": "to tell people someone's name when they first meet",
+      "example": "Let me introduce my teammate from Pune.",
+      "level": "basic"
+    },
+    {
+      "word": "journey",
+      "part_of_speech": "noun",
+      "meaning": "the act of travelling from one place to another",
+      "example": "The journey to the campus takes forty minutes.",
+      "level": "basic"
+    },
+    {
+      "word": "mistake",
+      "part_of_speech": "noun",
+      "meaning": "something done in the wrong way",
+      "example": "Every mistake in practice is one less in the exam.",
+      "level": "basic"
+    },
+    {
+      "word": "opinion",
+      "part_of_speech": "noun",
+      "meaning": "what you think or believe about something",
+      "example": "In my opinion the second design is clearer.",
+      "level": "basic"
+    },
+    {
+      "word": "prepare",
+      "part_of_speech": "verb",
+      "meaning": "to get ready for something",
+      "example": "Prepare three questions to ask the interviewer.",
+      "level": "basic"
+    },
+    {
+      "word": "reply",
+      "part_of_speech": "verb",
+      "meaning": "to answer someone in speech or writing",
+      "example": "Please reply to the invitation by Monday.",
+      "level": "basic"
+    },
+    {
+      "word": "suggest",
+      "part_of_speech": "verb",
+      "meaning": "to offer an idea for others to consider",
+      "example": "I suggest we practise the opening once more.",
+      "level": "basic"
+    },
+    {
+      "word": "team",
+      "part_of_speech": "noun",
+      "meaning": "a group of people who work together",
+      "example": "Our team finished the project two days early.",
+      "level": "basic"
+    },
+    {
+      "word": "useful",
+      "part_of_speech": "adjective",
+      "meaning": "helping you to do or get something",
+      "example": "This phrase is useful in formal emails.",
+      "level": "basic"
+    },
+    {
+      "word": "vocabulary",
+      "part_of_speech": "noun",
+      "meaning": "all the words a person knows or uses",
+      "example": "A wide vocabulary makes reading faster.",
+      "level": "basic"
+    },
+    {
+      "word": "advice",
+      "part_of_speech": "noun",
+      "meaning": "an opinion about what someone should do",
+      "example": "My mentor gave me good advice about my resume.",
+      "level": "basic"
+    },
+    {
+      "word": "manage",
+      "part_of_speech": "verb",
+      "meaning": "to succeed in doing something difficult",
+      "example": "She can manage a full-time job and evening classes.",
+      "level": "basic"
+    },
+    {
+      "word": "punctual",
+      "part_of_speech": "adjective",
+      "meaning": "arriving or doing something at the right time",
+      "example": "Being punctual is the easiest way to look professional.",
+      "level": "basic"
+    },
+    {
+      "word": "calm",
+      "part_of_speech": "adjective",
+      "meaning": "relaxed and not worried or angry",
+      "example": "Stay calm if you do not understand a question.",
+      "level": "basic"
+    },
+    {
+      "word": "articulate",
+      "part_of_speech": "adjective",
+      "meaning": "able to express thoughts clearly in words",
+      "example": "An articulate speaker needs fewer slides.",
+      "level": "intermediate"
+    },
+    {
+      "word": "concise",
+      "part_of_speech": "adjective",
+      "meaning": "giving a lot of information in few words",
+      "example": "A concise summary fits in three lines.",
+      "level": "intermediate"
+    },
+    {
+      "word": "persuade",
+      "part_of_speech": "verb",
+      "meaning": "to make someone agree by giving good reasons",
+      "example": "Data will persuade the panel better than opinion.",
+      "level": "intermediate"
+    },
+    {
+      "word": "collaborate",
+      "part_of_speech": "verb",
+      "meaning": "to work together with others on a task",
+      "example": "Designers and engineers collaborate from the first day.",
+      "level": "intermediate"
+    },
+    {
+      "word": "initiative",
+      "part_of_speech": "noun",
+      "meaning": "the ability to act without being told what to do",
+      "example": "She showed initiative by fixing the form herself.",
+      "level": "intermediate"
+    },
+    {
+      "word": "prioritise",
+      "part_of_speech": "verb",
+      "meaning": "to decide which tasks are most important",
+      "example": "When time is short, prioritise the questions you know.",
+      "level": "intermediate"
+    },
+    {
+      "word": "relevant",
+      "part_of_speech": "adjective",
+      "meaning": "closely connected with the subject",
+      "example": "Mention only relevant experience in your answer.",
+      "level": "intermediate"
+    },
+    {
+      "word": "reluctant",
+      "part_of_speech": "adjective",
+      "meaning": "not willing to do something",
+      "example": "He was reluctant to speak first in the group.",
+      "level": "intermediate"
+    },
+    {
+      "word": "clarify",
+      "part_of_speech": "verb",
+      "meaning": "to make something easier to understand",
+      "example": "Could you clarify what you mean by flexible hours?",
+      "level": "intermediate"
+    },
+    {
+      "word": "consistent",
+      "part_of_speech": "adjective",
+      "meaning": "always behaving or happening in the same way",
+      "example": "Small but consistent practice beats long weekend sessions.",
+      "level": "intermediate"
+    },
+    {
+      "word": "convey",
+      "part_of_speech": "verb",
+      "meaning": "to communicate an idea or feeling",
+      "example": "Your tone can convey respect even when you disagree.",
+      "level": "intermediate"
+    },
+    {
+      "word": "diverse",
+      "part_of_speech": "adjective",
+      "meaning": "including many different types of people or things",
+      "example": "A diverse team notices problems that others miss.",
+      "level": "intermediate"
+    },
+    {
+      "word": "elaborate",
+      "part_of_speech": "verb",
+      "meaning": "to give more details about something",
+      "example": "The interviewer asked me to elaborate on my project.",
+      "level": "intermediate"
+    },
+    {
+      "word": "feasible",
+      "part_of_speech": "adjective",
+      "meaning": "possible and practical to do",
+      "example": "A weekly test is feasible for a class of thirty.",
+      "level": "intermediate"
+    },
+    {
+      "word": "hesitate",
+      "part_of_speech": "verb",
+      "meaning": "to pause before doing or saying something",
+      "example": "Do not hesitate to ask for the question again.",
+      "level": "intermediate"
+    },
+    {
+      "word": "impact",
+      "part_of_speech": "noun",
+      "meaning": "a strong effect on something or someone",
+      "example": "The internship had a big impact on her career choice.",
+      "level": "intermediate"
+    },
+    {
+      "word": "justify",
+      "part_of_speech": "verb",
+      "meaning": "to give a good reason for something",
+      "example": "Be ready to justify every number on your slide.",
+      "level": "intermediate"
+    },
+    {
+      "word": "negotiate",
+      "part_of_speech": "verb",
+      "meaning": "to discuss something to reach an agreement",
+      "example": "You can negotiate the joining date politely.",
+      "level": "intermediate"
+    },
+    {
+      "word": "objective",
+      "part_of_speech": "noun",
+      "meaning": "something you plan to achieve",
+      "example": "The objective of the meeting is to choose a vendor.",
+      "level": "intermediate"
+    },
+    {
+      "word": "perspective",
+      "part_of_speech": "noun",
+      "meaning": "a particular way of thinking about something",
+      "example": "Travel gave him a new perspective on his own city.",
+      "level": "intermediate"
+    },
+    {
+      "word": "proactive",
+      "part_of_speech": "adjective",
+      "meaning": "acting before a problem appears",
+      "example": "A proactive student asks for feedback early.",
+      "level": "intermediate"
+    },
+    {
+      "word": "rapport",
+      "part_of_speech": "noun",
+      "meaning": "a friendly relationship with good understanding",
+      "example": "A smile helps to build rapport in the first minute.",
+      "level": "intermediate"
+    },
+    {
+      "word": "resilient",
+      "part_of_speech": "adjective",
+      "meaning": "able to recover quickly after difficulty",
+      "example": "Resilient candidates treat a rejection as practice.",
+      "level": "intermediate"
+    },
+    {
+      "word": "summarise",
+      "part_of_speech": "verb",
+      "meaning": "to give the main points in a short form",
+      "example": "Summarise the discussion before you conclude.",
+      "level": "intermediate"
+    },
+    {
+      "word": "tentative",
+      "part_of_speech": "adjective",
+      "meaning": "not certain or fixed yet",
+      "example": "The dates are tentative until the hall is booked.",
+      "level": "intermediate"
+    },
+    {
+      "word": "versatile",
+      "part_of_speech": "adjective",
+      "meaning": "able to do many different things",
+      "example": "A versatile employee can move between teams.",
+      "level": "intermediate"
+    },
+    {
+      "word": "acknowledge",
+      "part_of_speech": "verb",
+      "meaning": "to accept or admit that something is true",
+      "example": "Acknowledge the other view before you answer it.",
+      "level": "intermediate"
+    },
+    {
+      "word": "assertive",
+      "part_of_speech": "adjective",
+      "meaning": "expressing opinions firmly without being rude",
+      "example": "Being assertive is different from being loud.",
+      "level": "intermediate"
+    },
+    {
+      "word": "credible",
+      "part_of_speech": "adjective",
+      "meaning": "able to be believed or trusted",
+      "example": "Cite a credible source for every statistic.",
+      "level": "intermediate"
+    },
+    {
+      "word": "constraint",
+      "part_of_speech": "noun",
+      "meaning": "something that limits what you can do",
+      "example": "Budget was the main constraint in our project.",
+      "level": "intermediate"
+    },
+    {
+      "word": "ambiguous",
+      "part_of_speech": "adjective",
+      "meaning": "having more than one possible meaning",
+      "example": "The instruction was ambiguous, so we asked the client.",
+      "level": "advanced"
+    },
+    {
+      "word": "pragmatic",
+      "part_of_speech": "adjective",
+      "meaning": "dealing with things in a practical way",
+      "example": "A pragmatic plan starts with what we already have.",
+      "level": "advanced"
+    },
+    {
+      "word": "meticulous",
+      "part_of_speech": "adjective",
+      "meaning": "very careful about small details",
+      "example": "Her meticulous notes saved the team hours.",
+      "level": "advanced"
+    },
+    {
+      "word": "plausible",
+      "part_of_speech": "adjective",
+      "meaning": "reasonable and likely to be true",
+      "example": "Both options sounded plausible in the passage.",
+      "level": "advanced"
+    },
+    {
+      "word": "substantiate",
+      "part_of_speech": "verb",
+      "meaning": "to provide evidence that proves something",
+      "example": "You must substantiate that claim with figures.",
+      "level": "advanced"
+    },
+    {
+      "word": "alleviate",
+      "part_of_speech": "verb",
+      "meaning": "to make a problem less severe",
+      "example": "Flexible fees alleviate the pressure on families.",
+      "level": "advanced"
+    },
+    {
+      "word": "candour",
+      "part_of_speech": "noun",
+      "meaning": "the quality of being open and honest",
+      "example": "The founder spoke with candour about early failures.",
+      "level": "advanced"
+    },
+    {
+      "word": "contentious",
+      "part_of_speech": "adjective",
+      "meaning": "likely to cause disagreement",
+      "example": "Reservation in private jobs is a contentious topic.",
+      "level": "advanced"
+    },
+    {
+      "word": "discrepancy",
+      "part_of_speech": "noun",
+      "meaning": "a difference between things that should match",
+      "example": "We found a discrepancy between the invoice and the order.",
+      "level": "advanced"
+    },
+    {
+      "word": "eloquent",
+      "part_of_speech": "adjective",
+      "meaning": "able to use language in a clear, powerful way",
+      "example": "Her eloquent reply won over the audience.",
+      "level": "advanced"
+    },
+    {
+      "word": "impartial",
+      "part_of_speech": "adjective",
+      "meaning": "not supporting any side",
+      "example": "A moderator must stay impartial during the debate.",
+      "level": "advanced"
+    },
+    {
+      "word": "inference",
+      "part_of_speech": "noun",
+      "meaning": "a conclusion reached from evidence",
+      "example": "The question asks for an inference, not a stated fact.",
+      "level": "advanced"
+    },
+    {
+      "word": "mitigate",
+      "part_of_speech": "verb",
+      "meaning": "to make something less harmful",
+      "example": "Backups mitigate the risk of losing data.",
+      "level": "advanced"
+    },
+    {
+      "word": "nuance",
+      "part_of_speech": "noun",
+      "meaning": "a very small difference in meaning or tone",
+      "example": "A good translator keeps every nuance of the original.",
+      "level": "advanced"
+    },
+    {
+      "word": "paradox",
+      "part_of_speech": "noun",
+      "meaning": "a statement that seems impossible but may be true",
+      "example": "It is a paradox that more choice can make us less happy.",
+      "level": "advanced"
+    },
+    {
+      "word": "redundant",
+      "part_of_speech": "adjective",
+      "meaning": "not needed because something else does the same",
+      "example": "The second paragraph is redundant and can be removed.",
+      "level": "advanced"
+    },
+    {
+      "word": "scrutiny",
+      "part_of_speech": "noun",
+      "meaning": "careful and detailed examination",
+      "example": "The budget came under scrutiny from the board.",
+      "level": "advanced"
+    },
+    {
+      "word": "succinct",
+      "part_of_speech": "adjective",
+      "meaning": "expressed clearly in a few words",
+      "example": "Her succinct answer impressed the panel.",
+      "level": "advanced"
+    },
+    {
+      "word": "tangible",
+      "part_of_speech": "adjective",
+      "meaning": "real and able to be measured or touched",
+      "example": "The course gave tangible results within a month.",
+      "level": "advanced"
+    },
+    {
+      "word": "viable",
+      "part_of_speech": "adjective",
+      "meaning": "able to work successfully",
+      "example": "Solar pumps are a viable option for small farms.",
+      "level": "advanced"
+    }
+  ],
+  "practice_sets": [
+    {
+      "key": "tea-stall",
+      "track": "general",
+      "level": "basic",
+      "title": "The tea stall near the station",
+      "time_limit_minutes": null,
+      "source_credit": null,
+      "passage": "Every morning at six, Raju opens his tea stall outside the railway station. He has done this for twenty years. In the beginning he sold only tea and biscuits, and he wrote every sale in a small notebook. Two years ago his daughter, who studies commerce, asked him to put a payment code on the counter. Raju was not sure. Most of his customers were porters and drivers who paid with coins.\n\nHe agreed to try it for one month. To his surprise, office workers who never carried change began to stop at the stall. By the end of the month his sales had grown by nearly a third. The notebook is still there, but now his daughter checks it against the phone every Sunday. Raju says the code did not change his tea. It changed who could buy it.",
+      "questions": [
+        {
+          "prompt": "How long has Raju run his tea stall?",
+          "options": [
+            "Two years",
+            "Six years",
+            "Twenty years",
+            "One month"
+          ],
+          "answer": 2,
+          "explanation": "The passage says he has done this for twenty years."
+        },
+        {
+          "prompt": "Who suggested the payment code?",
+          "options": [
+            "A porter",
+            "His daughter",
+            "An office worker",
+            "The station master"
+          ],
+          "answer": 1,
+          "explanation": "His daughter, a commerce student, asked him to put the code on the counter."
+        },
+        {
+          "prompt": "Why was Raju unsure at first?",
+          "options": [
+            "He did not own a phone",
+            "The code was expensive",
+            "Most of his customers paid with coins",
+            "His daughter was too busy"
+          ],
+          "answer": 2,
+          "explanation": "He was not sure because porters and drivers paid with coins."
+        },
+        {
+          "prompt": "What does Raju mean by 'It changed who could buy it'?",
+          "options": [
+            "The tea became cheaper",
+            "People without change could now pay",
+            "Only office workers were allowed",
+            "He moved the stall"
+          ],
+          "answer": 1,
+          "explanation": "Office workers who never carried change could now buy tea, so the code widened his customers."
+        }
+      ],
+      "kind": "rc"
+    },
+    {
+      "key": "library-hours",
+      "track": "general",
+      "level": "basic",
+      "title": "A library that stays open late",
+      "time_limit_minutes": 10,
+      "source_credit": null,
+      "passage": "The public library in our town used to close at five in the evening. For students this was a problem, because classes ended at four and the bus took half an hour. Last year a group of college students wrote a letter to the town council. They did not only complain. They counted how many students lived in rooms without a table or good light, and they offered to help at the desk as volunteers.\n\nThe council agreed to keep the reading room open until nine for three months as a trial. The volunteers kept a simple register. On an average evening, sixty readers came after five o'clock, more than during the whole morning. When the trial ended, the council made the new hours permanent and bought twenty more chairs.",
+      "questions": [
+        {
+          "prompt": "Why were the old closing hours a problem for students?",
+          "options": [
+            "The library was far from town",
+            "They reached the library only shortly before it closed",
+            "Books could not be borrowed",
+            "The bus stopped running at four"
+          ],
+          "answer": 1,
+          "explanation": "Classes ended at four and the bus took half an hour, leaving very little time before five."
+        },
+        {
+          "prompt": "What made the students' letter effective?",
+          "options": [
+            "It was very long",
+            "It was signed by teachers",
+            "It gave numbers and offered help",
+            "It was printed in a newspaper"
+          ],
+          "answer": 2,
+          "explanation": "They counted students without a study space and offered to volunteer."
+        },
+        {
+          "prompt": "How long was the trial?",
+          "options": [
+            "One month",
+            "Three months",
+            "Six months",
+            "One year"
+          ],
+          "answer": 1,
+          "explanation": "The council agreed to a three-month trial."
+        },
+        {
+          "prompt": "What did the register show?",
+          "options": [
+            "Evening readers were more than morning readers",
+            "Volunteers were often absent",
+            "Few people came after five",
+            "Most readers were children"
+          ],
+          "answer": 0,
+          "explanation": "Sixty readers came after five on an average evening, more than during the whole morning."
+        },
+        {
+          "prompt": "What happened when the trial ended?",
+          "options": [
+            "The library returned to old hours",
+            "The volunteers were paid",
+            "The late hours became permanent",
+            "A new library was built"
+          ],
+          "answer": 2,
+          "explanation": "The council made the new hours permanent and bought more chairs."
+        }
+      ],
+      "kind": "rc"
+    },
+    {
+      "key": "second-language",
+      "track": "general",
+      "level": "intermediate",
+      "title": "Thinking in a second language",
+      "time_limit_minutes": 12,
+      "source_credit": null,
+      "passage": "People who learn a second language as adults often report a strange experience: decisions feel different in the new language. Researchers who study this have a simple explanation. A first language is learned at home, tied to family, praise and scolding. A second language is usually learned in a classroom, tied to textbooks and examinations. Words in the second language therefore carry less emotional weight.\n\nThis has practical effects. When a problem is presented in a foreign language, people tend to slow down and weigh costs and benefits more evenly, because they cannot rely on a quick gut reaction. The same distance can be a disadvantage in a conversation that needs warmth, such as comforting a friend. Fluent speakers eventually close the gap, but not by studying more grammar. The gap closes when the language is used for real life: jokes, arguments, apologies and all.",
+      "questions": [
+        {
+          "prompt": "According to the passage, why do second-language words carry less emotional weight?",
+          "options": [
+            "They are harder to pronounce",
+            "They are learned in classrooms rather than in family life",
+            "They have fewer meanings",
+            "Adults forget words quickly"
+          ],
+          "answer": 1,
+          "explanation": "The passage contrasts a first language tied to family with a second language tied to textbooks."
+        },
+        {
+          "prompt": "What tends to happen when people solve a problem in a foreign language?",
+          "options": [
+            "They give up sooner",
+            "They react more emotionally",
+            "They consider costs and benefits more evenly",
+            "They always choose the safer option"
+          ],
+          "answer": 2,
+          "explanation": "They slow down and weigh costs and benefits more evenly."
+        },
+        {
+          "prompt": "In which situation does the passage say the 'distance' is a disadvantage?",
+          "options": [
+            "Writing an examination",
+            "Comforting a friend",
+            "Reading a textbook",
+            "Solving a puzzle"
+          ],
+          "answer": 1,
+          "explanation": "A conversation that needs warmth, such as comforting a friend."
+        },
+        {
+          "prompt": "How does the gap finally close?",
+          "options": [
+            "By studying more grammar",
+            "By translating from the first language",
+            "By using the language in real life",
+            "By avoiding the first language"
+          ],
+          "answer": 2,
+          "explanation": "The gap closes when the language is used for jokes, arguments and apologies."
+        }
+      ],
+      "kind": "rc"
+    },
+    {
+      "key": "attention-economy",
+      "track": "cat",
+      "level": "intermediate",
+      "title": "The price of free",
+      "time_limit_minutes": 12,
+      "source_credit": null,
+      "passage": "A service that charges nothing is not thereby free. When a product is paid for by advertising, the buyer is the advertiser and the thing sold is the user's attention. This arrangement is older than the internet; newspapers and broadcast television relied on it for a century. What is new is the precision. A newspaper could only guess which reader noticed which advertisement. A phone application can record how long a thumb rests on a picture.\n\nPrecision changes incentives. A newspaper editor wanted readers to finish the paper satisfied and buy it again tomorrow. An application that earns by the minute wants the session never to end, and it can test thousands of small changes to find the ones that delay the moment of leaving. None of this requires bad intentions. It requires only that the measure of success be time spent, and that the system be allowed to optimise for it. The remedy, if one is wanted, is therefore unlikely to come from asking designers to be kinder. It lies in changing what is measured, or who pays.",
+      "questions": [
+        {
+          "prompt": "The central point of the first paragraph is that",
+          "options": [
+            "advertising is a recent invention",
+            "free services are paid for with users' attention, now measured precisely",
+            "newspapers were more honest than applications",
+            "phones record everything a user does"
+          ],
+          "answer": 1,
+          "explanation": "The paragraph explains who pays for 'free' services and identifies precision as what is new."
+        },
+        {
+          "prompt": "Why does the author mention the newspaper editor?",
+          "options": [
+            "To show that editors disliked advertising",
+            "To contrast an incentive to satisfy with an incentive to prolong",
+            "To argue that newspapers should return",
+            "To prove that readers prefer paper"
+          ],
+          "answer": 1,
+          "explanation": "The editor wanted satisfied readers; a per-minute application wants sessions never to end."
+        },
+        {
+          "prompt": "'None of this requires bad intentions' implies that the outcome is driven by",
+          "options": [
+            "dishonest designers",
+            "careless users",
+            "the measure being optimised",
+            "government rules"
+          ],
+          "answer": 2,
+          "explanation": "The next sentence says it requires only that success be measured as time spent."
+        },
+        {
+          "prompt": "Which remedy would the author most likely support?",
+          "options": [
+            "A campaign asking designers to care more",
+            "Charging users a subscription instead of selling advertising",
+            "Banning phones for adults",
+            "Making advertisements longer"
+          ],
+          "answer": 1,
+          "explanation": "The author locates the remedy in changing what is measured or who pays."
+        }
+      ],
+      "kind": "rc"
+    },
+    {
+      "key": "maps-and-territory",
+      "track": "cat",
+      "level": "advanced",
+      "title": "What the map leaves out",
+      "time_limit_minutes": 15,
+      "source_credit": null,
+      "passage": "Every map is useful precisely because it omits. A map that recorded each pebble would be as unwieldy as the ground it described, and the traveller would be no better off. The cartographer's skill is therefore one of exclusion: to decide, for a given purpose, what may safely be ignored. A road map drops contour lines; a trekking map keeps them and drops the petrol stations.\n\nThe difficulty begins when a map outlives its purpose. Administrators inherit simplifications made for one task and apply them to another. A register that counted households in order to collect a tax is later used to plan schools, though it never recorded children. The figures look authoritative because they are old and tabulated, and their original omissions have been forgotten. Decisions made on such a basis fail in a characteristic way: not randomly, but in exactly the places the map was silent.\n\nIt would be a mistake to conclude that simplification is the enemy. The alternative to a map is not the territory, which cannot be held in the mind, but a worse map, drawn hastily and without admitting what it leaves out. The honest course is to keep the legend attached: to carry forward, with every summary, a statement of what it was for.",
+      "questions": [
+        {
+          "prompt": "According to the passage, a map is valuable because it",
+          "options": [
+            "records every detail accurately",
+            "leaves out what is irrelevant to its purpose",
+            "is drawn by skilled administrators",
+            "never becomes outdated"
+          ],
+          "answer": 1,
+          "explanation": "The opening sentence: every map is useful precisely because it omits."
+        },
+        {
+          "prompt": "The household register is used as an example of",
+          "options": [
+            "a simplification applied to a task it was not made for",
+            "a map that included too much detail",
+            "careless tax collection",
+            "the superiority of old records"
+          ],
+          "answer": 0,
+          "explanation": "It was made to collect tax and later used to plan schools though it never recorded children."
+        },
+        {
+          "prompt": "Decisions based on an outlived map fail 'not randomly' because",
+          "options": [
+            "administrators are biased",
+            "errors cluster where the original left things out",
+            "old figures are always wrong",
+            "plans are rarely followed"
+          ],
+          "answer": 1,
+          "explanation": "They fail in exactly the places the map was silent."
+        },
+        {
+          "prompt": "The author's attitude to simplification is best described as",
+          "options": [
+            "hostile",
+            "indifferent",
+            "accepting, provided its limits are stated",
+            "uncritically enthusiastic"
+          ],
+          "answer": 2,
+          "explanation": "Simplification is not the enemy; the honest course is to keep the legend attached."
+        },
+        {
+          "prompt": "'Keep the legend attached' most nearly means",
+          "options": [
+            "preserve old maps in archives",
+            "record the purpose and omissions along with any summary",
+            "add more symbols to maps",
+            "let only experts read data"
+          ],
+          "answer": 1,
+          "explanation": "The final clause explains it: carry forward a statement of what the summary was for."
+        }
+      ],
+      "kind": "rc"
+    },
+    {
+      "key": "village-ponds",
+      "track": "cat",
+      "level": "intermediate",
+      "title": "Who looks after the pond?",
+      "time_limit_minutes": 12,
+      "source_credit": null,
+      "passage": "For generations many villages kept a shared pond in working order without any written rule. Each household sent someone for a few days before the monsoon to clear silt from the bed and repair the bank. Those who did not come were noticed, and being noticed was penalty enough.\n\nWhen piped water arrived, the pond lost its daily importance and the custom weakened. Officials, seeing ponds fill with silt, proposed that the village council hire contractors. The work was done, but only in the years when funds were released, and nobody felt entitled to complain when it was done badly. The older arrangement had been cheap not because labour was free but because supervision was: every user was also an inspector.\n\nSome villages have since found a middle path. The council pays for machines, which shortens the work from weeks to days, while a committee of users decides the date and signs off on the result. The pond is no longer essential to anyone, yet it is cared for, because the people who notice its condition have been given a say again.",
+      "questions": [
+        {
+          "prompt": "Under the old custom, what made households take part?",
+          "options": [
+            "A written fine",
+            "Payment from the council",
+            "The social cost of being seen to stay away",
+            "Orders from officials"
+          ],
+          "answer": 2,
+          "explanation": "Those who did not come were noticed, and being noticed was penalty enough."
+        },
+        {
+          "prompt": "Why did the contractor system work poorly?",
+          "options": [
+            "Contractors lacked machines",
+            "Work depended on funds and users did not feel able to object",
+            "Villagers refused to pay",
+            "The monsoon failed"
+          ],
+          "answer": 1,
+          "explanation": "Work happened only when funds came, and nobody felt entitled to complain."
+        },
+        {
+          "prompt": "'Supervision was free' means that",
+          "options": [
+            "officials inspected without charge",
+            "users themselves checked the work as part of using the pond",
+            "no supervision was needed",
+            "contractors supervised each other"
+          ],
+          "answer": 1,
+          "explanation": "Every user was also an inspector."
+        },
+        {
+          "prompt": "The 'middle path' combines",
+          "options": [
+            "piped water with pond water",
+            "council money for machines with control by users",
+            "contractors with officials",
+            "old tools with new rules"
+          ],
+          "answer": 1,
+          "explanation": "The council pays for machines while a users' committee decides and signs off."
+        }
+      ],
+      "kind": "rc"
+    },
+    {
+      "key": "pj-everyday",
+      "level": "basic",
+      "title": "Everyday sequences",
+      "time_limit_minutes": null,
+      "questions": [
+        {
+          "sentences": [
+            "Meera wanted to open a bank account.",
+            "She collected her identity card and two photographs.",
+            "At the branch, an officer checked the papers and gave her a form.",
+            "A week later her passbook arrived by post."
+          ],
+          "explanation": "The order follows time: the wish, the preparation, the visit, the result."
+        },
+        {
+          "sentences": [
+            "The college announced a debate competition.",
+            "Arjun signed up on the first day.",
+            "He practised his speech in front of a mirror every evening.",
+            "On the day, he spoke without looking at his notes."
+          ],
+          "explanation": "Announcement, registration, practice, then the event."
+        },
+        {
+          "sentences": [
+            "It had rained all night.",
+            "By morning the main road was under water.",
+            "Because of this, the buses did not run.",
+            "Most students reached the examination hall late."
+          ],
+          "explanation": "Each sentence is the cause of the next."
+        },
+        {
+          "sentences": [
+            "First, boil two cups of water.",
+            "Then add the tea leaves and a little ginger.",
+            "After two minutes, pour in the milk.",
+            "Finally, strain the tea into cups and serve."
+          ],
+          "explanation": "'First', 'Then', 'After' and 'Finally' mark the order."
+        },
+        {
+          "sentences": [
+            "Many people think good speakers are born, not made.",
+            "In fact, most of them were once afraid of the stage.",
+            "What changed them was regular practice in front of small groups.",
+            "So anyone who is willing to practise can become a good speaker."
+          ],
+          "explanation": "A belief, its correction, the reason, and the conclusion marked by 'So'."
+        }
+      ],
+      "kind": "parajumble",
+      "track": "cat"
+    },
+    {
+      "key": "pj-ideas",
+      "level": "intermediate",
+      "title": "Linking ideas",
+      "time_limit_minutes": 12,
+      "questions": [
+        {
+          "sentences": [
+            "Cities often build wider roads to reduce traffic jams.",
+            "For a few months, travel does become faster.",
+            "However, the easier journey encourages more people to drive.",
+            "Soon the wider road is as crowded as the old one."
+          ],
+          "explanation": "A measure, its first effect, the turn marked by 'However', and the outcome."
+        },
+        {
+          "sentences": [
+            "A resume is usually read for less than a minute.",
+            "This means the first few lines decide whether the rest is read.",
+            "Those lines should therefore say what you can do, not what you hope for.",
+            "An objective such as 'seeking a challenging role' wastes that chance."
+          ],
+          "explanation": "'This' and 'Those lines' point back to the sentence before each."
+        },
+        {
+          "sentences": [
+            "Honey bees tell each other where food is by dancing.",
+            "The angle of the dance shows the direction of the flowers.",
+            "Its length shows how far away they are.",
+            "With these two signals, the whole hive can find a field it has never seen."
+          ],
+          "explanation": "The general fact, then direction, then distance ('Its'), then 'these two signals'."
+        },
+        {
+          "sentences": [
+            "Early trains ran on local time, which differed from town to town.",
+            "As a result, a timetable was a puzzle of small corrections.",
+            "Railway companies solved this by agreeing on a single standard time.",
+            "Governments later adopted the same idea for everyone."
+          ],
+          "explanation": "Problem, consequence, the companies' solution, and its wider adoption."
+        },
+        {
+          "sentences": [
+            "Listening is often treated as the easy half of a conversation.",
+            "Yet most of us are planning our reply while the other person speaks.",
+            "A simple test is to repeat their point before giving your own.",
+            "If you cannot, you were waiting, not listening."
+          ],
+          "explanation": "A common view, the objection ('Yet'), a test, and what failing it shows."
+        },
+        {
+          "sentences": [
+            "Glass looks solid, but it does not have the ordered structure of a crystal.",
+            "Its atoms are arranged irregularly, as in a liquid.",
+            "For this reason it softens gradually when heated instead of melting at one temperature.",
+            "Glass-blowers rely on exactly this property to shape it."
+          ],
+          "explanation": "'Its atoms' explains the first sentence; 'For this reason' and 'this property' follow."
+        }
+      ],
+      "kind": "parajumble",
+      "track": "cat"
+    },
+    {
+      "key": "pj-arguments",
+      "level": "advanced",
+      "title": "Following an argument",
+      "time_limit_minutes": 15,
+      "questions": [
+        {
+          "sentences": [
+            "It is tempting to judge a decision by how it turned out.",
+            "But a sound choice can end badly and a reckless one can succeed.",
+            "What can fairly be judged is the reasoning available at the time.",
+            "Organisations that forget this end up rewarding luck and punishing prudence.",
+            "Over time, their people learn to avoid blame rather than to decide well."
+          ],
+          "explanation": "Temptation, objection, the better standard, the organisational consequence and its long-run effect."
+        },
+        {
+          "sentences": [
+            "Standardised tests were introduced to make selection fairer.",
+            "A common paper, it was thought, would ignore a candidate's family and school.",
+            "In practice, preparation for the paper became something that money could buy.",
+            "The test thus came to measure, in part, the very advantage it was meant to ignore.",
+            "This does not show that tests are useless, only that no single measure stays neutral once much depends on it."
+          ],
+          "explanation": "Purpose, the reasoning behind it, what happened, the irony ('thus'), and a careful conclusion."
+        },
+        {
+          "sentences": [
+            "A language does not die when its last speaker dies.",
+            "It has usually stopped living a generation earlier, when children no longer learn it at home.",
+            "By then it survives only in the memories of the old.",
+            "Efforts at revival therefore succeed only where they reach the young.",
+            "Dictionaries preserve a language; only daily use keeps it alive."
+          ],
+          "explanation": "The claim, its correction in time, the state that follows, the implication, and a closing contrast."
+        },
+        {
+          "sentences": [
+            "Experts are most reliable where feedback is quick and clear.",
+            "A chess player learns within minutes whether a move was good.",
+            "A forecaster of political events may wait years, and by then many causes are tangled together.",
+            "In such fields, confidence grows with experience while accuracy does not.",
+            "We should therefore ask of any expert not how sure they are, but how often they have been checked."
+          ],
+          "explanation": "Principle, a clear-feedback example, a contrasting one, the consequence, and the recommendation."
+        },
+        {
+          "sentences": [
+            "When a measure is made a target, people begin to work on the measure.",
+            "A hospital judged by waiting time may keep patients in ambulances outside the door.",
+            "The number improves while the thing it stood for gets worse.",
+            "The fault is not in counting but in treating one count as the whole of the goal.",
+            "Several measures, read together and with judgement, are harder to game."
+          ],
+          "explanation": "General rule, an example, its result, the diagnosis and the remedy."
+        }
+      ],
+      "kind": "parajumble",
+      "track": "cat"
+    },
+    {
+      "key": "pj-short",
+      "level": "intermediate",
+      "title": "Four-sentence paragraphs",
+      "time_limit_minutes": 10,
+      "questions": [
+        {
+          "sentences": [
+            "Coffee was first grown widely in Yemen.",
+            "From its ports the beans travelled to Cairo and Istanbul.",
+            "European traders met the drink there and carried it home.",
+            "Within a century, coffee houses had become the meeting places of London and Paris."
+          ],
+          "explanation": "The order follows the spread from origin to Europe."
+        },
+        {
+          "sentences": [
+            "A good meeting begins before anyone enters the room.",
+            "The organiser sends the questions to be decided in advance.",
+            "People therefore arrive having already thought about them.",
+            "The meeting itself is then spent choosing, not explaining."
+          ],
+          "explanation": "Claim, action, its effect ('therefore'), and the result ('then')."
+        },
+        {
+          "sentences": [
+            "Salt was once so valuable that soldiers were sometimes paid in it.",
+            "The word 'salary' is said to come from this practice.",
+            "Today the same substance costs almost nothing.",
+            "What changed was not our need for salt but the ease of producing it."
+          ],
+          "explanation": "'This practice' needs the first sentence; 'Today' turns to the present; the last explains the change."
+        },
+        {
+          "sentences": [
+            "Most people overestimate what they can do in a day.",
+            "They fill the list with twelve tasks and finish four.",
+            "The unfinished eight then feel like failure.",
+            "A shorter list, fully done, does more for confidence and for work."
+          ],
+          "explanation": "A tendency, its example, its emotional result, and the advice."
+        },
+        {
+          "sentences": [
+            "The first photograph of a person was taken by accident.",
+            "A street scene needed an exposure of several minutes.",
+            "Moving carriages and walkers left no trace on the plate.",
+            "Only a man standing still to have his shoes polished was recorded."
+          ],
+          "explanation": "The surprising claim, the technical reason, its effect on moving things, and the one exception."
+        }
+      ],
+      "kind": "parajumble",
+      "track": "cat"
+    }
+  ],
+  "boards": [
+    {
+      "week": -1,
+      "published": true,
+      "gd_topics": [
+        0,
+        5,
+        9
+      ],
+      "rc_sets": [
+        "tea-stall"
+      ],
+      "words": [
+        "brief",
+        "confident",
+        "polite",
+        "improve",
+        "deadline",
+        "feedback",
+        "schedule",
+        "attend",
+        "fluent",
+        "habit",
+        "concise",
+        "clarify"
+      ]
+    },
+    {
+      "week": 0,
+      "published": true,
+      "gd_topics": [
+        6,
+        2,
+        4
+      ],
+      "rc_sets": [
+        "library-hours",
+        "second-language"
+      ],
+      "words": [
+        "candid",
+        "articulate",
+        "persuade",
+        "collaborate",
+        "initiative",
+        "prioritise",
+        "relevant",
+        "consistent",
+        "convey",
+        "elaborate",
+        "rapport",
+        "resilient",
+        "pragmatic",
+        "succinct"
+      ]
+    },
+    {
+      "week": 1,
+      "published": false,
+      "gd_topics": [
+        1,
+        8
+      ],
+      "rc_sets": [
+        "second-language"
+      ],
+      "words": [
+        "hesitate",
+        "justify",
+        "negotiate",
+        "perspective",
+        "proactive",
+        "tentative",
+        "versatile",
+        "assertive",
+        "credible",
+        "ambiguous",
+        "meticulous",
+        "nuance"
+      ]
+    }
+  ]
+}
