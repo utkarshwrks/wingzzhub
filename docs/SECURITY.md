@@ -204,19 +204,21 @@ The `Server-Timing` header lets whoever can read the API's response headers see 
 
 ### 10. Notice board, practice sets, corners, movies and Fun Fact (client features, phase 1)
 
+Reviewed as an attacker would on 27 Dec 2026, after the build: 0 Critical, 0 High, 1 Medium, 9 Low. The Medium (full names on the academy-wide Fun Fact table) and four of the Low findings are fixed in migration `20261229000608` with tests; the rest are listed under Known gaps.
+
 The rules these features were built to are in [CLIENT_FEATURES_RULES.md](CLIENT_FEATURES_RULES.md). Tests named below are in `apps/api/tests/`.
 
 | Control | Where | Status |
 | --- | --- | --- |
-| Answers to a practice set never reach a student before they submit | Keys and explanations are in `app.practice_answer_keys`, which has no student policy. `start_practice_attempt` returns prompts and options only; parajumble sentences are stored already shuffled, so the stored order tells nothing. The review is returned by `submit` and only for the caller's own closed attempt | Done. `test_practice.py`, `sql/test_client_features_database.py` |
-| The database scores, and the clock is the server's | `submit_practice_attempt` locks the attempt, refuses a second submit (`WZ802`), counts nothing after the deadline plus a 30 second grace, and ignores answers of the wrong shape. The browser's countdown is display only | Done |
+| Answers to a practice set never reach a student before they submit | Keys and explanations are in `app.practice_answer_keys`, which has no student policy. `start_practice` returns prompts and options only; parajumble sentences are stored already shuffled, so the stored order tells nothing. The review is returned by `submit_practice`, only for the caller's own attempt, and only while the set is still open to them (an attempt already submitted returns its stored result) | Done. `test_practice.py`, `sql/test_client_features_database.py` |
+| The database scores, and the clock is the server's | `submit_practice` locks the attempt, scores once (a second submit returns the first result and ignores what is sent), counts nothing after the deadline plus a 30 second grace, and ignores answers of the wrong shape. The browser's countdown is display only | Done |
 | A practice set opens only where it is published to the student | `app.can_open_practice_set`: a CAT set needs the CAT corner; a general set needs a published board whose week has begun and the notice board feature. Otherwise 404, the same as a set that does not exist | Done. `test_practice.py`, `test_notice_board.py`, `test_cat_corner.py` |
 | A board is all or nothing | `save_notice_board` and `publish_notice_board` run in one transaction and refuse a board with a draft part or the wrong counts (`WZ811`). Students get a board only when it is published and its week has started; future weeks and drafts are not visible | Done |
-| Trainer notes on a GD topic stay with staff | They are in `app.gd_topic_notes`, a separate table with a staff-only policy; no student query joins it | Done |
+| Trainer notes on a GD topic stay with staff | They are in `app.gd_topic_notes`, a separate table with a staff-only policy; no student query joins it. A student's policy on the topics themselves covers only topics on a live board | Done |
 | The word bank is not readable by students | `app.words` has no student policy. Students see words only through a published board or a dealt round | Done |
-| A Fun Fact round cannot be read ahead or replayed | The round's answers are in `app.game_round_items`: no policy and no grant, so the API role cannot select it at all. Two calls: `start_fun_fact_round` deals 10 questions; `submit_fun_fact_round` scores once (`WZ824` on a second submit) | Done. `test_fun_fact.py` |
+| A Fun Fact round cannot be read ahead or replayed | The round's answers are in `app.game_round_items`: no policy and no grant, so the API role cannot select it at all. Two calls: `start_fun_fact_round` deals 10 questions; `submit_fun_fact_round` scores once (a second submit returns the stored result; `WZ824` for a round that was abandoned) | Done. `test_fun_fact.py` |
 | Points cannot be farmed | One open round at a time under an advisory lock per user; a daily cap from settings (default 30, `WZ823`); only the first five rounds started on an India day earn points, and an abandoned round uses a slot. Totals are worked out on read from the rounds; nothing is stored | Done |
-| The weekly top ten follows the leaderboard's privacy rule | First name and initial only, students only (staff are left out), capped at ten rows plus the caller's own | Done |
+| The weekly top ten shows less than the quiz leaderboard | It is academy-wide, not per course, so it shows a first name and an initial (`app.short_name`), students only (staff are left out), capped at ten rows plus the caller's own | Done |
 | The MBA corner is closed until an admin opens it | Seeded as "Coming soon"; meant to be switched to "specific courses". Every MBA read and the PDF link check `feature_allowed('mba_corner')` in the database | Done. `test_mba_corner.py` |
 | MBA PDFs use the existing upload register and signed links | A new purpose `mba_document` (PDF only, 20 MB, staff only, stored under `mba/`). The file columns can be written only by `attach_mba_upload` / `remove_mba_document`; a replaced, removed or deleted file is queued for deletion from storage. Students get a short-lived link bound to their user and session with its own token purpose (`mba`), minted only for a published item | Done |
 | Links are plain https, checked twice | `app/core/content.py` and the column check `app.external_url_is_safe` (no credentials, no other scheme, 500 characters). The web shows them with the shared external-link component, in a new tab | Done |
@@ -340,6 +342,12 @@ In rough order of importance:
 22. **A provider outage costs students their daily use.** A use is refunded only when no provider accepted a request; server errors and timeouts are not refunded, because refunding them reopens the allowance drain.
 23. **Backups, restore, the old-data migration and the backup workflow have never run against real services** (R2, Supabase Auth tables, GitHub Actions in its current form, the real dump).
 24. **The API's own start-up check against the live project** (`config.py`) is a plain text match and is off when `PRODUCTION_SUPABASE_REF` is unset; the operator scripts have the stronger check.
+
+**Accepted from the review of the client features (all Low):**
+
+- A trainer can replace or remove the PDF on an MBA item an admin made; the old file is then deleted from storage. Trainers manage this content by design, and each change is in the audit log with the trainer's name.
+- Fun Fact rounds have no timer, and a round played after the day's five point rounds shows answers that could come up again. Points measure practice, not a test; they never mix with quiz rankings.
+- The Fun Fact home screen checks each published word against each game on every load. This is fine for a bank of hundreds of words; index or cache it before the bank reaches several thousand.
 
 ## Before going live
 

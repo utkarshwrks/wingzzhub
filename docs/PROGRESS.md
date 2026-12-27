@@ -57,7 +57,7 @@ Content sections, their staff screens and the vocabulary games. No AI. Rules: [C
 | 9 | Demo data | done | `content/demo/weekly.json`, `corners.json` |
 | 10 | Checks and review | done | See below |
 
-**Tests.** API: 1,126 before, 1,333 after. Web unit: 1,626 before, 1,691 after. End-to-end smoke: 10 before, 29 after (every new page and a sample of the new routes signed out; the notice board and Fun Fact screens pass the accessibility and contrast checks in both themes at phone width).
+**Tests.** API: 1,126 before, 1,340 after. Web unit: 1,626 before, 1,692 after. End-to-end smoke: 10 before, 29 after (every new page and a sample of the new routes signed out; the notice board and Fun Fact screens pass the accessibility and contrast checks in both themes at phone width).
 
 **JavaScript on each new student page** (gzip of the built files a first load requests, against the 170 kB budget; Brotli in brackets):
 

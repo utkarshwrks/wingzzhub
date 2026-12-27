@@ -225,7 +225,7 @@ All tables live in the Postgres schema `app`, which Supabase's public data API d
 
 Phase 3 dropped seven empty first-draft tables. Four are gone for good (`ai_messages`, `counselling_slots`, `question_bank_items`, `question_bank_answers`); three were recreated in their final shape (`bookings`, `companies`, `ai_sessions`).
 
-**Migrations (38 files)**
+**Migrations (39 files)**
 
 | Group | Files | Contents |
 | --- | --- | --- |
@@ -235,7 +235,7 @@ Phase 3 dropped seven empty first-draft tables. Four are gone for good (`ai_mess
 | Phase 3 fixes | `20261226000302` to `…305` | AI call caps, counselling fixes, policies evaluated once per statement, reschedule limits |
 | Speed and dashboard | `20261227000401` to `…403` | `request_context`, student dashboard function, asked-features variant |
 | Referrals | `20261228000501` | Referral codes and redemptions |
-| Client features, phase 1 | `20261229000601` to `…607` | GD topics, word bank, practice sets, notice board, CAT corner and `courses.corner`, movies, MBA corner with its upload purpose, Fun Fact |
+| Client features, phase 1 | `20261229000601` to `…608` | GD topics, word bank, practice sets, notice board, CAT corner and `courses.corner`, movies, MBA corner with its upload purpose, Fun Fact |
 
 **Design rules in the schema**
 - **Fee totals are worked out, never stored.** The views `enrollment_fee_summary` and `student_fee_summary` add up enrolments and payments on read.
@@ -585,7 +585,7 @@ Full detail and reasons: `docs/DECISIONS.md`.
 - **Phase 2** (content, media, progress, quizzes, leaderboard, students, fees, reviews, library, team, audit, hardening): done. Browser QA found 1 blocker, 4 major and 19 smaller defects; 22 are fixed.
 - **Phase 3** (settings, outbox, counselling, question bank, AI practice, backups, load test, launch docs): done. Task 12, the independent re-review of the fixes and the staging security scan, is still in progress.
 - **After Phase 3:** new visual identity and public landing page, API round-trip reductions, student progress dashboard, staging deployment.
-- **Client features, phase 1** (notice board, practice sets, CAT and MBA corners, movies, Fun Fact, with their staff screens): done on branch `client-features`. Seven migrations, twelve API modules, ten student routes and six staff routes. Detail in `docs/PROGRESS.md` and decision 36. Phase 2 (Writing section, GD brainstorming with AI review) and phase 3 (internships and jobs) are not started.
+- **Client features, phase 1** (notice board, practice sets, CAT and MBA corners, movies, Fun Fact, with their staff screens): done on branch `client-features`. Eight migrations, twelve API modules, ten student routes and six staff routes. Detail in `docs/PROGRESS.md` and decision 36. Phase 2 (Writing section, GD brainstorming with AI review) and phase 3 (internships and jobs) are not started.
 - **Referral codes** (committed on branch `client-features`). 22 modified files and 10 new ones (about 2,186 lines added): migration `20261228000501`, `referrals.py`, `admin_referrals.py`, `test_referrals.py`, the admin referrals screen, the sign-up form, and docs.
 
 **How referral codes work**

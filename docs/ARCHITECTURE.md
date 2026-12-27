@@ -111,6 +111,7 @@ Client features, phase 1 (`20261229000601` to `…607`):
 | `…604_movies.sql` | `movies`, the shared text-list and https-link checks, ordering |
 | `…605_mba_upload_purpose.sql` | the `mba_document` upload purpose (an enum value needs its own migration) |
 | `…606_mba_corner.sql` | `mba_case_studies`, `mba_presentation_topics`, `mba_presentations`; a 20 MB PDF rule in the upload register; attaching, replacing and removing a PDF; ordering |
+| `…608_client_feature_fixes.sql` | fixes from the security review: first name and initial on the Fun Fact table, every use of a word blanked, no key for a withdrawn set, GD topics readable only while on a live board |
 | `…607_fun_fact.sql` | `game_rounds`, `game_round_items` (the round's key: no policy, no grant), and the functions that deal, score and summarise a round, with the daily cap, points, streak and weekly top ten |
 
 Every one of these tables has row-level security on, is denied by default, and gives `wingz_api` only the rights its routes use. Tables that only database functions write (attempts, rounds, board parts, questions and keys) are read-only or closed to the API role. `tests/sql/test_client_features_database.py` checks the grants table by table.
