@@ -55,7 +55,8 @@ jobs:
         working-directory: apps/api
     services:
       postgres:
-        image: postgres:17
+        # Postgres 17 with the pgvector extension the AI search needs.
+        image: pgvector/pgvector:pg17
         env:
           POSTGRES_PASSWORD: postgres
         ports:
