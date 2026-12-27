@@ -8,6 +8,7 @@ is a fake that writes to the stub auth.users table.
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 import re
 import uuid
@@ -495,6 +496,17 @@ insert into app.ai_feature_usage (user_id, day, feature, calls)
 values ($1, current_date, 'gd_review', 1);
 insert into app.ai_daily_totals (day, feature, calls) values (current_date, 'gd_review', 1);
 insert into app.ai_call_log (feature, outcome) values ('gd_review', 'ok');
+insert into app.jobs (id, source, external_id, title, company, kind, description, apply_url)
+values ('00000000-0000-4000-8000-000000000015', 'himalayas', 'qa-1', 'QA job', 'QA company',
+        'internship', 'QA description', 'https://example.org/apply');
+insert into app.job_sync_runs (source, ok) values ('himalayas', true);
+insert into app.career_profiles (user_id, source, experience_level, target_roles)
+values ($1, 'form', 'student', '{QA role}');
+insert into app.career_extractions (user_id, source, resume_text) values ($1, 'text', 'QA');
+insert into app.job_matches (user_id, job_id, profile_version, score, strength)
+values ($1, '00000000-0000-4000-8000-000000000015', 1, 0.5, 'low');
+insert into app.job_explanations (user_id, job_id, profile_version, explanation)
+values ($1, '00000000-0000-4000-8000-000000000015', 1, '{}');
 """
 
 
@@ -1191,3 +1203,23 @@ def test_the_writing_demo_rules_are_checked(content: Content) -> None:
     assert "a PPDT stays a draft until a picture is attached by hand" in problems
     assert "reviewer notes of 40 to 4,000 characters are required" in problems
     assert "it must be for a published essay or story prompt" in problems
+
+
+async def test_the_showcase_student_has_a_career_profile_and_no_listing_is_ever_seeded(
+    demo_db: asyncpg.Connection[Any], seeded: dict[str, Any], content: Content
+) -> None:
+    assert seeded["counts"]["career_profiles"] == 1
+    row = await demo_db.fetchrow(
+        "select c.*, p.email from app.career_profiles c join app.profiles p on p.id = c.user_id"
+    )
+    assert row["email"] == content.showcase
+    assert (row["source"], row["use_for_matching"], row["version"]) == ("form", True, 1)
+    assert list(row["skills"]) == content.career["skills"]
+    assert list(row["target_roles"]) == content.career["target_roles"]
+    # Listings must be genuine: the demo set holds none, from any source.
+    for table in ("jobs", "job_sync_runs", "job_matches", "job_explanations"):
+        assert await demo_db.fetchval(f"select count(*) from app.{table}") == 0, table
+    # ...and the lint refuses a file that tries to carry one.
+    bad = dataclasses.replace(content, career={**content.career, "jobs": [{"title": "x"}]})
+    problems = seed_demo.lint_content(bad)
+    assert any("never demo data" in problem for problem in problems)

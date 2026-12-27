@@ -1,0 +1,22 @@
+{
+  "note": "The showcase student's career profile, as if filled in on the form. No job or internship is ever part of the demo set: listings come only from the official sources and from openings staff really post.",
+  "student": "student@wingzhub.dev",
+  "use_for_matching": true,
+  "experience_level": "student",
+  "wants": "both",
+  "remote_ok": true,
+  "skills": [
+    "excel",
+    "sql",
+    "python",
+    "power bi",
+    "data analysis",
+    "communication",
+    "presentation",
+    "market research"
+  ],
+  "education": [{ "degree": "B.Com", "field": "Commerce", "year": 2027 }],
+  "past_roles": ["Campus ambassador", "College fest finance volunteer"],
+  "target_roles": ["Data analyst intern", "Business analyst", "Marketing intern"],
+  "locations": ["Lucknow", "Bengaluru"]
+}

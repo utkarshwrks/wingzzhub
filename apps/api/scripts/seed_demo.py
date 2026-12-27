@@ -133,6 +133,14 @@ SEEDED_MODULES: dict[str, tuple[str, ...]] = {
 # reset: emptied, in this order (rows that point at others go first; uploads
 # after the two tables whose delete trigger writes to it).
 EMPTIED_TABLES: tuple[str, ...] = (
+    # Listings are real ones from the job sources: reset drops them and the
+    # next sync fetches them again. Nothing here is ever seeded.
+    "job_explanations",
+    "job_matches",
+    "career_extractions",
+    "career_profiles",
+    "jobs",
+    "job_sync_runs",
     "gd_turns",
     "gd_sessions",
     "writing_reviews",
@@ -207,6 +215,7 @@ KEPT_TABLES: tuple[str, ...] = (
     "company_rounds",
     "questions",
     "service_keys",
+    "job_sources",
 )
 # reset: kept in part (the seeded courses and topics, lessons under them, the
 # two sign-ins).
@@ -256,6 +265,7 @@ class Content:
     weekly: dict[str, Any]
     corners: dict[str, Any]
     writing: dict[str, Any]
+    career: dict[str, Any]
 
     @property
     def students(self) -> list[dict[str, Any]]:
@@ -301,6 +311,7 @@ def load_content(directory: Path = CONTENT) -> Content:
         weekly=read("weekly.json"),
         corners=read("corners.json"),
         writing=read("writing.json"),
+        career=read("career_profile.json"),
     )
 
 
@@ -451,6 +462,54 @@ def _lint_weekly(weekly: Mapping[str, Any], say: Any) -> None:  # noqa: PLR0912
             say(f"{where}: week must be within 8 weeks of this one")
         if int(board.get("week", 0)) <= 0 and not board.get("published"):
             say(f"{where}: this week's board and the past ones are published")
+
+
+def _lint_career(content: Content, say: Any) -> None:  # noqa: PLR0912 - one rule after another
+    """One career profile, the showcase student's. The demo set never carries a listing."""
+    career = content.career
+    where = "career_profile.json"
+    if career.get("student") != content.showcase:
+        say(f"{where}: the profile belongs to the showcase student")
+    for key in ("jobs", "openings", "listings", "internships", "matches"):
+        if key in career:
+            say(f"{where}: '{key}' is not allowed. Job listings are never demo data")
+    limits = {"skills": (40, 40), "past_roles": (10, 100), "target_roles": (5, 100),
+              "locations": (5, 60)}  # fmt: skip
+    for key, (most, length) in limits.items():
+        items = career.get(key)
+        if not isinstance(items, list) or len(items) > most:
+            say(f"{where}: {key} is a list of at most {most}")
+            continue
+        for item in items:
+            if not isinstance(item, str) or not item or item != item.strip() or len(item) > length:
+                say(f"{where}: {key} has an entry that is empty, padded or too long")
+        if len({str(i).lower() for i in items}) != len(items):
+            say(f"{where}: {key} repeats an entry")
+    if career.get("skills") != [str(x).lower() for x in career.get("skills", [])]:
+        say(f"{where}: skills are written in lower case")
+    if not career.get("target_roles"):
+        say(f"{where}: at least one target role is needed")
+    if career.get("experience_level") not in ("student", "fresher", "junior", "mid", "senior"):
+        say(f"{where}: experience_level is not one of the choices")
+    if career.get("wants") not in ("internships", "jobs", "both"):
+        say(f"{where}: wants is internships, jobs or both")
+    for key in ("use_for_matching", "remote_ok"):
+        if not isinstance(career.get(key), bool):
+            say(f"{where}: {key} is true or false")
+    education = career.get("education")
+    if not isinstance(education, list) or len(education) > 3:
+        say(f"{where}: education is a list of at most 3")
+    else:
+        for row in education:
+            year = row.get("year") if isinstance(row, dict) else None
+            if (
+                not isinstance(row, dict)
+                or not row.get("degree")
+                or set(row) - {"degree", "field", "year"}
+            ):
+                say(f"{where}: an education entry needs a degree, and may have a field and a year")
+            elif year is not None and not (isinstance(year, int) and 1980 <= year <= 2040):
+                say(f"{where}: an education year is between 1980 and 2040")
 
 
 def _lint_writing(content: Content, say: Any) -> None:  # noqa: PLR0912 - one rule after another
@@ -729,6 +788,7 @@ def lint_content(content: Content) -> list[str]:  # noqa: PLR0912 - one rule aft
     _lint_weekly(content.weekly, say)
     _lint_corners(content.corners, say)
     _lint_writing(content, say)
+    _lint_career(content, say)
 
     # Counselling.
     trainers = {t["email"]: t for t in content.counselling["trainers"]}
@@ -1147,6 +1207,7 @@ SEEDED_TABLES: tuple[str, ...] = (
     "writing_prompt_notes",
     "writing_attempts",
     "writing_reviews",
+    "career_profiles",
     "email_outbox",
     "access_log",
     "audit_log",
@@ -1354,6 +1415,41 @@ async def _seed_weekly(
             )
             record(f"board:{board['week']}", built, author, "admin", "notice_board.published",
                    "notice_board", board_id, {"week_start": week.isoformat()})  # fmt: skip
+
+
+async def _seed_career(
+    conn: asyncpg.Connection[Any], content: Content, clock: Clock, ids: Mapping[str, UUID]
+) -> None:
+    """The showcase student's career profile, and nothing else.
+
+    No job, internship or opening is seeded: listings are real ones, fetched by
+    `scripts.sync_jobs` or posted by staff. The profile's matches appear once
+    such listings exist.
+    """
+    career = content.career
+    at = _waking(_moment(clock, 3, "career_profile"))
+    await conn.execute(
+        """
+        insert into app.career_profiles
+          (user_id, id, source, use_for_matching, skills, education, experience_level,
+           past_roles, target_roles, locations, remote_ok, wants, created_at, updated_at)
+        values ($1, $2, 'form', $3, $4, $5::jsonb, $6, $7, $8, $9, $10, $11, $12, $12)
+        on conflict (user_id) do update
+          set created_at = excluded.created_at, updated_at = excluded.updated_at
+        """,
+        ids[career["student"]],
+        uid("career_profile", career["student"]),
+        career["use_for_matching"],
+        career["skills"],
+        json.dumps(career["education"]),
+        career["experience_level"],
+        career["past_roles"],
+        career["target_roles"],
+        career["locations"],
+        career["remote_ok"],
+        career["wants"],
+        at,
+    )
 
 
 async def _seed_writing(
@@ -2134,6 +2230,7 @@ async def seed(  # noqa: PLR0912 - one table after another
         await _seed_weekly(conn, content.weekly, clock, admin, record)
         await _seed_corners(conn, content.corners, clock, admin)
         await _seed_writing(conn, content, clock, admin, ids)
+        await _seed_career(conn, content, clock, ids)
 
         # --- Counselling ---------------------------------------------------------
         trainers = {t["email"]: t for t in content.counselling["trainers"]}
