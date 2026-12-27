@@ -1,0 +1,296 @@
+{
+  "about": "Labelled set for scripts/eval_ai.py: documents, queries with the document that must be found, and writing and GD samples for the reply checks. Invented text; no real people.",
+  "documents": [
+    {
+      "id": "gd1",
+      "source_type": "gd_topic",
+      "title": "Gig economy: boon or bane",
+      "text": "Arguments for: flexible hours let students and homemakers earn; low entry barriers. Arguments against: no social security, unpredictable income, algorithmic control of delivery workers. Facts: NITI Aayog counted about 7.7 million gig workers in 2020-21."
+    },
+    {
+      "id": "gd2",
+      "source_type": "gd_topic",
+      "title": "Should social media be regulated",
+      "text": "Arguments for: misinformation spreads fast, children need protection, platforms profit from outrage. Arguments against: free speech, risk of censorship, hard to enforce across borders."
+    },
+    {
+      "id": "gd3",
+      "source_type": "gd_topic",
+      "title": "Work from home versus office",
+      "text": "Arguments for: saves commuting time, wider hiring, better family balance. Arguments against: weaker teamwork, blurred working hours, loneliness for new employees."
+    },
+    {
+      "id": "gd4",
+      "source_type": "gd_topic",
+      "title": "Is artificial intelligence a threat to jobs",
+      "text": "Arguments for: automation replaces routine clerical and call-centre tasks. Arguments against: new roles appear, productivity rises, reskilling programmes help workers adapt."
+    },
+    {
+      "id": "gd5",
+      "source_type": "gd_topic",
+      "title": "Electric vehicles in India",
+      "text": "Arguments for: lower tailpipe pollution, cheaper running cost, less oil import. Arguments against: few charging stations, battery cost, electricity still made from coal."
+    },
+    {
+      "id": "gd6",
+      "source_type": "gd_topic",
+      "title": "Should voting be compulsory",
+      "text": "Arguments for: higher turnout, governments represent everyone. Arguments against: freedom includes the right not to vote, uninformed ballots, enforcement cost."
+    },
+    {
+      "id": "gd7",
+      "source_type": "gd_topic",
+      "title": "Online education versus classroom teaching",
+      "text": "Arguments for: reach to villages, recorded lectures, lower fees. Arguments against: screen fatigue, poor internet, no laboratory practice or peer discussion."
+    },
+    {
+      "id": "gd8",
+      "source_type": "gd_topic",
+      "title": "Cashless economy",
+      "text": "Arguments for: UPI payments are instant, less black money, easier records for small shops. Arguments against: fraud, digital illiteracy among the elderly, network failures."
+    },
+    {
+      "id": "w1",
+      "source_type": "word",
+      "title": "meticulous",
+      "text": "adjective. Showing great attention to detail; very careful and precise. Example: She kept meticulous records of every experiment."
+    },
+    {
+      "id": "w2",
+      "source_type": "word",
+      "title": "resilient",
+      "text": "adjective. Able to recover quickly from difficulty or setback. Example: The resilient team won after losing the first two matches."
+    },
+    {
+      "id": "w3",
+      "source_type": "word",
+      "title": "ambiguous",
+      "text": "adjective. Open to more than one meaning; not clear. Example: The ambiguous instruction confused the candidates."
+    },
+    {
+      "id": "w4",
+      "source_type": "word",
+      "title": "procrastinate",
+      "text": "verb. To delay or postpone doing something. Example: Do not procrastinate when the exam is a week away."
+    },
+    {
+      "id": "w5",
+      "source_type": "word",
+      "title": "eloquent",
+      "text": "adjective. Fluent and persuasive in speaking or writing. Example: An eloquent speaker holds the audience."
+    },
+    {
+      "id": "w6",
+      "source_type": "word",
+      "title": "frugal",
+      "text": "adjective. Careful with money; avoiding waste. Example: A frugal student cooks at home."
+    },
+    {
+      "id": "c1",
+      "source_type": "case_study",
+      "title": "A dairy cooperative that scaled",
+      "text": "Farmers pooled milk through village societies, cut out middlemen and built a national brand. Lessons: ownership by producers, cold chain logistics, patient pricing."
+    },
+    {
+      "id": "c2",
+      "source_type": "case_study",
+      "title": "A budget airline's turnaround",
+      "text": "The airline kept one aircraft type, fast gate turnarounds and no free meals. Lessons: cost discipline, on-time performance, simple fleet maintenance."
+    }
+  ],
+  "queries": [
+    {
+      "query": "delivery workers have no social security and unpredictable income",
+      "types": [
+        "gd_topic"
+      ],
+      "expect": "gd1"
+    },
+    {
+      "query": "misinformation and censorship on platforms",
+      "types": [
+        "gd_topic"
+      ],
+      "expect": "gd2"
+    },
+    {
+      "query": "commuting time and teamwork for new employees",
+      "types": [
+        "gd_topic"
+      ],
+      "expect": "gd3"
+    },
+    {
+      "query": "automation replaces routine tasks but reskilling helps",
+      "types": [
+        "gd_topic"
+      ],
+      "expect": "gd4"
+    },
+    {
+      "query": "charging stations and battery cost",
+      "types": [
+        "gd_topic"
+      ],
+      "expect": "gd5"
+    },
+    {
+      "query": "turnout and the right not to vote",
+      "types": [
+        "gd_topic"
+      ],
+      "expect": "gd6"
+    },
+    {
+      "query": "recorded lectures and poor internet in villages",
+      "types": [
+        "gd_topic"
+      ],
+      "expect": "gd7"
+    },
+    {
+      "query": "UPI payments and fraud among the elderly",
+      "types": [
+        "gd_topic"
+      ],
+      "expect": "gd8"
+    },
+    {
+      "query": "very careful attention to detail",
+      "types": [
+        "word"
+      ],
+      "expect": "w1"
+    },
+    {
+      "query": "recover quickly from a setback",
+      "types": [
+        "word"
+      ],
+      "expect": "w2"
+    },
+    {
+      "query": "not clear, more than one meaning",
+      "types": [
+        "word"
+      ],
+      "expect": "w3"
+    },
+    {
+      "query": "delay or postpone work before the exam",
+      "types": [
+        "word"
+      ],
+      "expect": "w4"
+    },
+    {
+      "query": "fluent persuasive speaker",
+      "types": [
+        "word"
+      ],
+      "expect": "w5"
+    },
+    {
+      "query": "careful with money and avoiding waste",
+      "types": [
+        "word"
+      ],
+      "expect": "w6"
+    },
+    {
+      "query": "farmers cut out middlemen and built a brand",
+      "types": [
+        "case_study"
+      ],
+      "expect": "c1"
+    },
+    {
+      "query": "one aircraft type and fast turnarounds",
+      "types": [
+        "case_study"
+      ],
+      "expect": "c2"
+    },
+    {
+      "query": "flexible hours for students who want to earn",
+      "types": null,
+      "expect": "gd1"
+    },
+    {
+      "query": "cost discipline and on-time performance",
+      "types": null,
+      "expect": "c2"
+    }
+  ],
+  "writing": [
+    {
+      "kind": "essay",
+      "title": "Mobile phones in classrooms",
+      "instructions": "Should mobile phones be allowed in classrooms? Give your view with reasons.",
+      "min_words": 150,
+      "max_words": 300,
+      "level": "intermediate",
+      "reviewer_notes": "Look for a clear stand, one example from Indian classrooms and a balanced conclusion.",
+      "model_answer": "Phones can help learning when teachers set rules. They also distract. A sensible policy allows them for set tasks only.",
+      "body": "Mobile phones is useful for students because they can search informations quickly. However many student use it for games during the class. I think phones should be allow only when teacher ask. This way the class remain focused and technology also help."
+    },
+    {
+      "kind": "story",
+      "title": "The last bus",
+      "instructions": "Write a short story that begins: The last bus had already left.",
+      "min_words": 120,
+      "max_words": 300,
+      "level": "beginner",
+      "reviewer_notes": "Reward a beginning, a problem and an ending. Past tense should be consistent.",
+      "model_answer": "",
+      "body": "The last bus had already left. Meera stand alone at the stop with her heavy bag. A shopkeeper was closing his shop and he ask where she go. He called his brother who drive an auto. Meera reached home late but safe, and next day she bring sweets for the shopkeeper."
+    },
+    {
+      "kind": "ppdt",
+      "title": "Picture 1",
+      "instructions": "",
+      "min_words": 60,
+      "max_words": 200,
+      "level": "intermediate",
+      "reviewer_notes": "The picture shows two young men beside a bicycle with a broken chain on a village road at dusk.",
+      "model_answer": "",
+      "body": "Ravi and Arun were returning from college when the chain of the cycle broke. They repaired it together using a stone and a wire. They reached home before dark and decided to start a small repair club in the village.",
+      "characters": [
+        {
+          "sex": "male",
+          "age": 20,
+          "mood": "positive"
+        },
+        {
+          "sex": "male",
+          "age": 21,
+          "mood": "neutral"
+        }
+      ],
+      "action": "Repairing a bicycle chain."
+    }
+  ],
+  "gd": [
+    {
+      "doc": "gd1",
+      "turn_no": 1,
+      "point": "I believe the gig economy is good for India because it gives flexible work to students. However companies must provide insurance to delivery workers who have unpredictable income."
+    },
+    {
+      "doc": "gd5",
+      "turn_no": 1,
+      "point": "Electric vehicles reduce pollution in cities and save money on fuel. But without enough charging stations people in small towns will not buy them, so the government should invest first."
+    },
+    {
+      "doc": "gd7",
+      "turn_no": 2,
+      "point": "Online classes reach villages, but a laboratory cannot be replaced by a video. I would mix recorded lectures with monthly practical sessions at a local college.",
+      "earlier": [
+        {
+          "point": "Online education is better because it is cheaper and reaches everyone in the country.",
+          "question": "What is lost when there is no classroom?"
+        }
+      ]
+    }
+  ]
+}
