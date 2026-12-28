@@ -59,3 +59,4 @@ uv run python -m scripts.restore_db --from <backup> --verify-only
 OLD_DATABASE_URL=<old database url> uv run python -m scripts.migrate_old_data   # dry run by default
 uv run python -m scripts.seed_demo seed                       # demo data, never for the live project: docs/DEMO_DATA.md
 ```
+...
