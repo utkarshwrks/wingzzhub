@@ -10,7 +10,8 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
 }
 
 export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={cn(controlClasses, "pr-8", className)} {...props} />;
+  // A long option ends in an ellipsis instead of being cut off mid-letter.
+  return <select className={cn(controlClasses, "truncate pr-8", className)} {...props} />;
 }
 
 interface FieldProps {
@@ -29,7 +30,7 @@ interface FieldProps {
  */
 export function Field({ id, label, hint, error, optional, children, className }: FieldProps) {
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
       <label htmlFor={id} className="text-text text-sm font-semibold">
         {label}
         {optional ? <span className="text-muted font-normal"> (optional)</span> : null}

@@ -154,7 +154,8 @@ export default async function OpportunitiesPage({
       <form
         method="get"
         action="/opportunities"
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+        // As many columns as fit with each control wide enough for its text.
+        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))] gap-3"
       >
         {tab === "jobs" ? <input type="hidden" name="tab" value="jobs" /> : null}
         <Field id="f-location" label="Open to">
