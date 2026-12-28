@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { IntentLink } from "@/components/ui/intent-link";
 import { cn } from "@/lib/utils";
@@ -31,7 +31,11 @@ export function NavLink({
   disabled?: boolean;
 }) {
   const pathname = usePathname();
-  const active = isActive(pathname, href);
+  // The link lights up on the click itself, before the page has arrived, so a
+  // slow page never looks like a click that did nothing. `asked` remembers the
+  // page the click was made on; once the address changes it no longer applies.
+  const [asked, setAsked] = useState<string | null>(null);
+  const active = isActive(pathname, href) || asked === pathname;
   if (disabled) {
     return (
       <span aria-disabled="true" className={cn(className, "cursor-default")}>
@@ -42,7 +46,12 @@ export function NavLink({
   return (
     <IntentLink
       href={href}
-      aria-current={active ? "page" : undefined}
+      aria-current={isActive(pathname, href) ? "page" : undefined}
+      aria-busy={asked === pathname && !isActive(pathname, href) ? true : undefined}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+        setAsked(pathname);
+      }}
       className={cn(className, active && activeClassName)}
     >
       {children}
