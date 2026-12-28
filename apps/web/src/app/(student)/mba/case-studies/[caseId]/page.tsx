@@ -42,7 +42,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ case
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title={study.title} description="Case study" />
-      <Card>
+      <Card className="p-4 sm:p-6">
         <Badge>{study.topic}</Badge>
         <p className="mt-3 font-semibold break-words whitespace-pre-wrap">{study.summary}</p>
         {study.body ? (
@@ -58,7 +58,7 @@ export default async function CaseStudyPage({ params }: { params: Promise<{ case
         ) : null}
       </Card>
       {study.questions.length > 0 ? (
-        <Card>
+        <Card className="p-4 sm:p-6">
           <h2 className="text-lg font-semibold">Discussion questions</h2>
           <ol className="mt-2 list-decimal pl-5">
             {study.questions.map((question, index) => (

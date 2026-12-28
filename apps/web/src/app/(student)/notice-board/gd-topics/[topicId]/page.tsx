@@ -44,7 +44,7 @@ export default async function GdTopicPage({ params }: { params: Promise<{ topicI
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title={topic.title} description="Group discussion topic" />
-      <Card>
+      <Card className="p-4 sm:p-6">
         <Badge>{topic.category}</Badge>
         <h2 className="mt-3 text-lg font-semibold">Background</h2>
         {topic.background ? (

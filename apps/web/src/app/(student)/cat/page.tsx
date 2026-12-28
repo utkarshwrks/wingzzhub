@@ -26,7 +26,7 @@ const PAGE_SIZE = 20;
 
 function ProgressCard({ title, progress }: { title: string; progress: Progress }) {
   return (
-    <Card>
+    <Card className="p-4 sm:p-6">
       <h3 className="text-muted text-sm font-semibold">{title}</h3>
       <p className="mt-1 text-2xl font-semibold tabular-nums">
         {progress.sets_attempted} / {progress.sets_total}

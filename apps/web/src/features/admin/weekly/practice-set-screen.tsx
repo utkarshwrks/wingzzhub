@@ -141,7 +141,7 @@ export function PracticeSetScreen({ setId, canDelete }: { setId: string; canDele
               )}
 
               {set.passage ? (
-                <Card>
+                <Card className="p-4 sm:p-6">
                   <h2 className="text-lg font-semibold">Passage</h2>
                   <p className="mt-2 leading-relaxed break-words whitespace-pre-wrap">
                     {set.passage}
@@ -226,7 +226,7 @@ function QuestionsEditor({ set, onSaved }: { set: Detail; onSaved: (set: Detail)
   };
 
   return (
-    <Card>
+    <Card className="p-4 sm:p-6">
       <h2 className="text-lg font-semibold">
         Questions <span className="text-muted text-base font-normal">({set.question_count})</span>
       </h2>

@@ -140,7 +140,7 @@ function OrderQuestion({
 function Review({ result, backHref }: { result: PracticeResult; backHref: string }) {
   return (
     <div className="flex flex-col gap-4">
-      <Card className="text-center">
+      <Card className="p-4 text-center sm:p-6">
         <p className="text-muted text-sm font-semibold">Your score</p>
         <p className="mt-1 text-4xl font-semibold tabular-nums">
           {result.score} / {result.total}
@@ -156,7 +156,7 @@ function Review({ result, backHref }: { result: PracticeResult; backHref: string
       <ol className="flex flex-col gap-3">
         {result.items.map((item) => (
           <li key={item.question_id}>
-            <Card>
+            <Card className="p-4 sm:p-6">
               <p className="flex items-start gap-2 font-semibold">
                 {item.is_correct ? (
                   <CircleCheck className="text-success mt-0.5 size-5 shrink-0" aria-hidden="true" />
@@ -286,7 +286,7 @@ export function PracticePlayer({ setId, backHref }: { setId: string; backHref: s
 
   if (!attempt) {
     return (
-      <Card className="flex flex-col items-start gap-3">
+      <Card className="flex flex-col items-start gap-3 p-4 sm:p-6">
         <h2 className="text-lg font-semibold">Ready?</h2>
         <p className="text-sm">
           Answer every question, then submit once to see your score, the right answers and the
@@ -326,7 +326,7 @@ export function PracticePlayer({ setId, backHref }: { setId: string; backHref: s
       </div>
 
       {attempt.passage ? (
-        <Card>
+        <Card className="p-4 sm:p-6">
           <h3 className="sr-only">Passage</h3>
           <p className="leading-relaxed break-words whitespace-pre-wrap">{attempt.passage}</p>
           {attempt.source_credit ? (
@@ -340,7 +340,7 @@ export function PracticePlayer({ setId, backHref }: { setId: string; backHref: s
           const answer = answers[question.id];
           return (
             <li key={question.id}>
-              <Card>
+              <Card className="p-4 sm:p-6">
                 {attempt.kind === "rc" ? (
                   <ChoiceQuestion
                     question={question}

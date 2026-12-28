@@ -65,7 +65,7 @@ export default async function BoardWordsPage({
           description="Check the notice board again soon."
         />
       ) : (
-        <Card>
+        <Card className="p-4 sm:p-6">
           <WordList words={words} />
         </Card>
       )}

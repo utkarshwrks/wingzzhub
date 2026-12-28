@@ -104,7 +104,7 @@ function Picker({
   const available = (results.data ?? []).filter((item) => !chosen.has(item.id));
 
   return (
-    <Card>
+    <Card className="p-4 sm:p-6">
       <h3 className="text-lg font-semibold">
         {PART_TITLE[part]}{" "}
         <span className="text-muted text-base font-normal">

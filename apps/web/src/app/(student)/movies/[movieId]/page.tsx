@@ -39,7 +39,7 @@ export default async function MoviePage({ params }: { params: Promise<{ movieId:
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title={movie.title} description={`${movie.year} · ${movie.genres.join(" · ")}`} />
-      <Card>
+      <Card className="p-4 sm:p-6">
         <p className="flex flex-wrap gap-2">
           {movie.is_featured ? <Badge tone="accent">Featured</Badge> : null}
           <Badge tone={DIFFICULTY_TONE[movie.difficulty]}>

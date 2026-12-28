@@ -30,7 +30,7 @@ function Block({
   children: ReactNode;
 }) {
   return (
-    <Card>
+    <Card className="p-4 sm:p-6">
       <section aria-labelledby={id}>
         <h2 id={id} className="flex items-center gap-2 text-lg font-semibold">
           <span className="text-accent [&>svg]:size-5">{icon}</span>

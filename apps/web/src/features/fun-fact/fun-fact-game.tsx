@@ -214,7 +214,7 @@ function Play({
     setAnswers((current) => ({ ...current, [question.position]: value }));
 
   return (
-    <Card className="flex flex-col gap-4">
+    <Card className="flex flex-col gap-4 p-4 sm:p-6">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{gameTitle(round.game)}</h2>
         <p className="text-muted text-sm font-semibold tabular-nums" role="status">
@@ -322,7 +322,7 @@ function Result({
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <Card className="text-center">
+      <Card className="p-4 text-center sm:p-6">
         <p className="text-muted text-sm font-semibold">{gameTitle(result.game)}</p>
         <p className="mt-1 text-4xl font-semibold tabular-nums">
           {result.score} / {result.total}
