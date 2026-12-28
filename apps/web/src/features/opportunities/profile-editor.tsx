@@ -212,9 +212,10 @@ export function ProfileEditor({
           {profile ? "Read my resume again" : "Start from my resume"}
         </h2>
         <p className="text-muted text-sm">
-          An AI reads the text and suggests the profile below. Your name, email, phone number,
-          address and profile links are removed before anything is sent. The file is never opened as
-          a document or shown to anyone.
+          An AI reads the text and suggests the profile below. Your name, email addresses, phone
+          numbers and links are removed before anything is sent; a street address or another
+          person&rsquo;s name is not, so leave those out. The file is never opened as a document or
+          shown to anyone.
         </p>
         {readProblem ? <Alert tone="danger">{readProblem}</Alert> : null}
         {busy ? (
