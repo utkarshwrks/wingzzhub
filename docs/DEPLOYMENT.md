@@ -146,7 +146,7 @@ Railway was the first choice for the API but its trial had expired and it needs 
 
 - Render stops a free service after 15 minutes without a request. `.github/workflows/uptime.yml` asks the health address every five minutes, day and night, and the web app asks it whenever any page is opened (at most once a minute). Running all month uses 744 of the 750 free hours Render gives a workspace, so no second free service can run beside it. GitHub's scheduler can run late, so the first visitor after a gap may still wait about a minute.
 - GitHub's scheduler proved unreliable (two runs in seven hours on the first night), so the same health check also runs from the development database every five minutes in the same hours: a `pg_cron` job named `wingzhub-api-uptime-check` that calls the health address with `pg_net`. Remove it with `select cron.unschedule('wingzhub-api-uptime-check');` when the API moves to a host that does not stop idle services.
-- The web app is deployed from this machine with `vercel deploy --prod` in `apps/web`; it does not deploy by itself on a push. The API redeploys by itself on every push to `main`.
+- Both redeploy by themselves on every push to `main`. The Vercel project's Root Directory is `apps/web`; with it empty, every Vercel build fails with "No Next.js version detected". A manual deploy is `vercel deploy --prod` from the repository root.
 - Not connected on staging: file storage (no uploads or video), email, AI practice, CAPTCHA.
 - Still to do in the Supabase dashboard: Authentication, URL Configuration, set the Site URL to the Vercel address and add it to the redirect list.
 
